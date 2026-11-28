@@ -1022,9 +1022,9 @@ test('every grass draws at its sourced height in flower', () => {
   // sibling drawn true stood visibly lower beside its species. Every choice was solved in 0.9.133; the
   // 2 in floor is the low fescues', where one step of h is a tenth of the plant. ART2 is what a gardener
   // sees: the dev-only Classic renderer draws two plumes differently and is not held.
-  // Excused: 'Little Bunny', whose bottlebrush is a stack of florets of fixed size, about 8 in tall, on
-  // a 12 in dwarf. It keeps h 9, the floor of the audited range and 8.6 in of leaf, and stands 15 in.
-  const excused={'fountaingrass:littlebunny':1.32};
+  // 'Little Bunny' was excused until 0.9.192: its bottlebrush was a stack of florets of fixed size,
+  // about 8 in on a 12 in dwarf. A bottlebrush is now sized by the plant, and it is held like the rest.
+  const excused={};
   const was=ART2.on; let n=0;
   try { ART2.on=true;
     for (const [k,v] of [...GRASS_REFS(),['sawgrass',null]]){
@@ -3713,6 +3713,75 @@ test('splitbeard bluestem splits its racemes in pairs at the top of a long pedun
     got=null; drawPlant(nul,0,0,'splitbeardbluestem',1,'Spring',7,0,null,1);
     assertEqual(got,null,'no seed in spring');
   } finally { drawBluestemCulms=orig; ART2.on=was; }
+});
+
+test('feather reed, wild rye and fountain grass heads are spikes in the round, not arrows or bead stacks', () => {
+  // Feather reed grass and the wild ryes drew a tapered blade with a few rays at its foot, an arrowhead
+  // on a shaft; fountain grass a stack of beads with ticks off them. A feather reed's panicle is a narrow
+  // spindle with a feathered edge, a wild rye's a stout ear like wheat's, a fountain grass's a bottlebrush
+  // that carries on along its arching culm and bends over with its own weight.
+  const was=ART2.on, oR=drawReedHeads, oE=drawEarHeads, oF=drawFoxtailHeads, oB=drawBlade, oFl=drawFloret, oT=thrPush;
+  const nul=new Proxy({},{get(o,p){ if(p in o)return o[p];
+      if(p==='createLinearGradient'||p==='createRadialGradient')return ()=>({addColorStop(){}}); return ()=>{}; },
+    set(o,p,v){o[p]=v;return true;}});
+  const snap=()=>{ const h=[]; for (let j=0;j<_hdN;j++) h.push(Array.from(_hdP.slice(j*7,j*7+7))); return h; };
+  const argmax=P=>{ let m=0; for (let i=1;i<P.length;i++) if (P[i]>P[m]) m=i; return m/(P.length-1); };
+  // the profiles: a spindle, a cylinder with a rounded top, a cylinder slim at its foot
+  assert(argmax(REED_PROF)>0.25&&argmax(REED_PROF)<0.6&&REED_PROF[0]<0.45&&REED_PROF[HD_N]<0.15,'a feather reed head is a spindle, widest a third of the way up');
+  assert(EAR_PROF[0]>=0.5&&EAR_PROF[HD_N]<0.3,'an ear is full nearly from its foot and rounded at the top');
+  for (let i=0;i<=HD_N;i++){ const t=i/HD_N; if (t>=0.2&&t<=0.75) assert(EAR_PROF[i]>0.95&&FOX_PROF[i]>0.95,`ear and bottlebrush are cylinders at ${t.toFixed(2)}`); }
+  assert(FOX_PROF[0]<0.45&&FOX_PROF[HD_N]<0.35,'a bottlebrush is slim where it leaves the culm and rounded at its end');
+  let got=null, blades=0, florets=0, inFox=false, bristles=0;
+  try { ART2.on=true;
+    drawReedHeads=(...a)=>{ got=snap(); return oR(...a); };
+    drawEarHeads=(...a)=>{ got=snap(); return oE(...a); };
+    drawFoxtailHeads=(...a)=>{ got=snap(); inFox=true; try { return oF(...a); } finally { inFox=false; } };
+    drawBlade=(...a)=>{ blades++; return oB(...a); };
+    drawFloret=(...a)=>{ florets++; return oFl(...a); };
+    thrPush=(...a)=>{ if (inFox) bristles++; return oT(...a); };
+    const reeds=[['karl',null],['karl','avalanche'],['karl','eldorado'],['overdam',null],['americanbeachgrass',null]];
+    const ears=[['bluelymegrass',null],['giantwildrye',null],['giantwildrye','canyonprince']];
+    for (const [k,v,style] of [...reeds.map(r=>[...r,'reed']),...ears.map(r=>[...r,'ear'])])
+      for (const season of ['Summer','Fall','Winter']) for (const seed of [7,101,4410]){
+        const D=plantDef(k,v), H=plantVisualH(D), at=`${k}${v?':'+v:''} ${season} seed ${seed}`;
+        assertEqual(D.look.plumeStyle,style,at+': head style');
+        got=null; blades=0; drawPlant(nul,0,0,k,1,season,seed,0,v,1);
+        assert(got&&got.length>=D.look.leaves*0.7,at+`: ${got&&got.length} heads`);
+        assertEqual(blades,got.length,at+': a blade for each leaf and none for a head');
+        for (const [x0,y0,cx,cy,x1,y1,hw] of got){
+          const len=Math.hypot(x1-x0,y1-y0), r=hw/len;
+          assert(y1<y0&&Math.abs(x1-x0)/len<0.45,at+': the head stands up off its culm');
+          assert(len/H>0.12&&len/H<0.3,at+`: a head ${(len/H).toFixed(2)} of the height`);
+          assert(style==='reed'?r>0.05&&r<0.13:r>0.09&&r<0.2,at+`: half-width ${r.toFixed(3)} of its length`);
+        }
+      }
+    for (const k of ['fountaingrass','orientalfountain']) for (const v of [null,...Object.keys(PLANTS[k].cv||{})]){
+      const D=plantDef(k,v), H=plantVisualH(D), count={};
+      assertEqual(D.look.brushStyle,'foxtail',`${k}:${v}: bottlebrush`);
+      for (const season of ['Summer','Fall','Winter']) for (const seed of [7,101]){
+        const at=`${k}${v?':'+v:''} ${season} seed ${seed}`;
+        got=null; florets=0; bristles=0; drawPlant(nul,0,0,k,1,season,seed,0,v,1);
+        assertEqual(florets,0,at+': no stack of florets');
+        assert(got&&got.length===Math.round(D.look.stems||6)||got.length>=4,at+`: ${got&&got.length} heads`);
+        count[season]=(count[season]||0)+bristles;
+        let outer=0;
+        for (const [x0,y0,cx,cy,x1,y1,hw] of got){
+          const len=Math.hypot(x1-x0,y1-y0);
+          assert(len/H>0.1&&len/H<0.3&&hw/len>0.15&&hw/len<0.36,at+`: a bottlebrush ${(len/H).toFixed(2)} of the height, ${(hw/len).toFixed(2)} as wide`);
+          // the start tangent leans out with its culm; one leaning well out bends over toward its end
+          const sx=cx-x0, sy=cy-y0, ex=x1-cx, ey=y1-cy, s0=Math.hypot(sx,sy), s1=Math.hypot(ex,ey);
+          if (Math.abs(sx)/s0>0.6){ outer++; assert(ey/s1>sy/s0+0.05,at+': an outer head bends over at its end'); }
+        }
+        assert(outer>=2,at+`: ${outer} heads arch out over the sides`);
+      }
+      assert(count.Winter<count.Summer*0.75,`${k}:${v}: the bristles have shattered by winter (${count.Winter} of ${count.Summer})`);
+    }
+    // blue lyme grass flowers in a blue-green spike that turns beige (NC State)
+    const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), S=PLANTS.bluelymegrass.sea.Summer;
+    const [br,bg,bb]=rgb(S.bloom), [sr,,sb]=rgb(S.seed);
+    assert(bb>=br&&bg>=br,'blue lyme grass flowers blue-green');
+    assert(sr>sb+20,'and its seed is beige');
+  } finally { drawReedHeads=oR; drawEarHeads=oE; drawFoxtailHeads=oF; drawBlade=oB; drawFloret=oFl; thrPush=oT; ART2.on=was; }
 });
 
 test('orchard fruit uses a deterministic bounded glyph budget and respects fruitless cultivars', () => {

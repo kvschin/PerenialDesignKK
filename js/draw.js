@@ -9399,6 +9399,127 @@ function drawSmokeCloud(ctx,L,S,H,rx,rnd,sway,cloud,sn,snow){
    nine straight spears. Ribbons point all round, the outer ones reaching and falling furthest; the
    far half is laid first, unlit and a shade down, and each half's bands are one stroke laid over
    it before the near half covers them. The culms and plumes stay `vertgrass`'s own. */
+/* Heads of the grasses that carry their seed in a dense, narrow spike: a feather reed's
+   panicle (plumeStyle 'reed'), a wild rye's ear ('ear') and a fountain grass's bottlebrush
+   (brushStyle 'foxtail'). The 'spike' they had was a tapered blade with a few rays at its foot,
+   an arrowhead, and the fountain grass's a stack of beads with ticks off them. Each head is
+   collected per culm (headPush, an axis (x0,y0)-(cx,cy)-(x1,y1) and a half-width) and all of a
+   plant's are laid after its leaves, in a few fills and stroke batches, so they stand over the
+   clump. Their detail comes from a random stream of their own, so the leaves and culms stay the
+   ones the plant always had. */
+const HD_MAX = 64, HD_N = 12;
+const _hdP = new Float64Array(HD_MAX*7), _hdQ = new Float64Array(4);
+let _hdN = 0;
+function headPush(x0,y0,cx,cy,x1,y1,hw){
+  if (_hdN>=HD_MAX) return;
+  const j=_hdN*7; _hdP[j]=x0; _hdP[j+1]=y0; _hdP[j+2]=cx; _hdP[j+3]=cy; _hdP[j+4]=x1; _hdP[j+5]=y1; _hdP[j+6]=hw; _hdN++;
+}
+// point (0,1) and unit tangent (2,3) of head j's axis at t
+function headAt(j,t){
+  const k=j*7, u=1-t, x0=_hdP[k], y0=_hdP[k+1], cx=_hdP[k+2], cy=_hdP[k+3], x1=_hdP[k+4], y1=_hdP[k+5];
+  _hdQ[0]=u*u*x0+2*u*t*cx+t*t*x1; _hdQ[1]=u*u*y0+2*u*t*cy+t*t*y1;
+  const dx=2*(u*(cx-x0)+t*(x1-cx)), dy=2*(u*(cy-y0)+t*(y1-cy)), l=Math.sqrt(dx*dx+dy*dy)||1;
+  _hdQ[2]=dx/l; _hdQ[3]=dy/l;
+}
+function headLen(j){ const k=j*7; return Math.hypot(_hdP[k+4]-_hdP[k],_hdP[k+5]-_hdP[k+1]); }
+function profAt(P,t){ const f=Math.max(0,Math.min(1,t))*HD_N, i=Math.min(HD_N-1,f|0), r=f-i; return P[i]+(P[i+1]-P[i])*r; }
+// every head's outline in one path; dx,dy shifts it, k scales its width
+function headBodies(ctx,P,k,dx,dy){
+  ctx.beginPath();
+  for (let j=0;j<_hdN;j++){ const q=j*7;
+    ribbonPath(ctx,_hdP[q]+dx,_hdP[q+1]+dy,_hdP[q+2]+dx,_hdP[q+3]+dy,_hdP[q+4]+dx,_hdP[q+5]+dy,P,_hdP[q+6]*k,0,0,true); }
+}
+const REED_PROF = new Float64Array(HD_N+1), EAR_PROF = new Float64Array(HD_N+1), FOX_PROF = new Float64Array(HD_N+1);
+for (let i=0;i<=HD_N;i++){ const t=i/HD_N;
+  // a feather reed's closed panicle: a narrow spindle, fullest a third of the way up, drawn out to a point
+  REED_PROF[i] = t<0.34 ? 0.36+0.64*Math.sin(t/0.34*Math.PI/2) : t<0.54 ? 1 : 0.12+0.88*Math.pow(1-(t-0.54)/0.46,0.8);
+  // a wild rye's ear: a cylinder, full nearly from its foot, rounded at the top
+  EAR_PROF[i] = t<0.14 ? 0.55+0.45*Math.sin(t/0.14*Math.PI/2) : t<0.8 ? 1 : 0.22+0.78*Math.sqrt(Math.max(0,1-Math.pow((t-0.8)/0.2,2)));
+  // a fountain grass's bottlebrush: slim where it leaves the culm, a long cylinder, a rounded end
+  FOX_PROF[i] = t<0.2 ? 0.38+0.62*Math.sin(t/0.2*Math.PI/2) : t<0.78 ? 1 : 0.3+0.7*Math.sqrt(Math.max(0,1-Math.pow((t-0.78)/0.22,2)));
+}
+/* Spikelets and bristles are laid in the round: each leaves the axis at an angle around it, so one on
+   the far side is drawn before the head's core and one on the near side over it, and one facing the
+   viewer is foreshortened to a short dash across the core. Back ones go to bucket 0, near ones to 1
+   (shaded side) or 2 (lit side). Laid in a row on each edge they drew a herringbone or a feather. */
+function headTufts(j,m,per,prof,hw,len,reach0,reachV,fwd0,fwdV,spread,hr){
+  headAt(j,0); const litDot=-_hdQ[3]*LIT.x+_hdQ[2]*LIT.y;
+  for (let i=0;i<m;i++){
+    const t=Math.min(0.985,(i+hr())/m);
+    headAt(j,t);
+    const px=_hdQ[0], py=_hdQ[1], dx=_hdQ[2], dy=_hdQ[3], w=profAt(prof,t)*hw;
+    for (let k=0;k<per;k++){
+      const ph=hr()*6.2832, c=Math.cos(ph), z=Math.sin(ph);
+      const r=w*(reach0+reachV*hr()), f=r*(fwd0+fwdV*hr());
+      const sx=px-dy*c*w*0.3, sy=py+dx*c*w*0.3;
+      thrPush(z<0?0:(c*litDot>0?2:1), sx,sy, sx+dx*f-dy*c*r*spread, sy+dy*f+dx*c*r*spread);
+    }
+  }
+}
+/* Feather reed grass (Calamagrostis): a narrow, upright panicle of spikelets pressed to the axis,
+   a spindle with a soft, feathered edge. Open (in flower) it is a little wider and looser. */
+function drawReedHeads(ctx,col,open,hr){
+  const n=_hdN; if (!n) return;
+  const ga=ctx.globalAlpha; let wsum=0;
+  for (let j=0;j<n;j++){
+    const hw=_hdP[j*7+6], len=headLen(j), m=Math.max(8,Math.min(18,Math.round(len/0.9)));
+    wsum+=hw;
+    headTufts(j,m,3,REED_PROF,hw,len,1.1,0.9,1.5-0.5*open,0.8,0.42+0.5*open,hr);
+  }
+  const w=wsum/n;
+  ctx.lineCap='round'; ctx.lineWidth=Math.max(0.35,w*0.26);
+  ctx.globalAlpha=ga*0.85; thrStroke(ctx,0,shade(col,-26)); ctx.globalAlpha=ga;
+  headBodies(ctx,REED_PROF,0.86,0,0); ctx.fillStyle=shade(col,-16); ctx.fill();
+  headBodies(ctx,REED_PROF,0.5,LIT.x*w*0.32,LIT.y*w*0.1); ctx.fillStyle=shade(col,6); ctx.fill();
+  ctx.globalAlpha=ga*0.85; thrStroke(ctx,1,shade(col,-4)); thrStroke(ctx,2,shade(col,22));
+  ctx.globalAlpha=ga; ctx.lineCap='butt'; _hdN=0;
+}
+/* Wild rye (Leymus): a stiff, dense ear like wheat's, its spikelets in pairs at each node,
+   alternating sides, lying close against the axis and overlapping the pair above. */
+function drawEarHeads(ctx,col,hr){
+  const n=_hdN; if (!n) return;
+  let wsum=0;
+  headBodies(ctx,EAR_PROF,0.92,0,0); ctx.fillStyle=shade(col,-30); ctx.fill();
+  for (let j=0;j<n;j++){
+    const hw=_hdP[j*7+6], len=headLen(j), m=Math.max(6,Math.min(18,Math.round(len/(hw*0.95))));
+    wsum+=hw;
+    for (let i=0;i<m;i++){
+      const s=(i&1)?1:-1, t0=(i+0.1)/m*0.95, t1=Math.min(1,t0+1.9/m);
+      headAt(j,t0); const ax=_hdQ[0], ay=_hdQ[1], dx=_hdQ[2], dy=_hdQ[3];
+      headAt(j,t1); const bx=_hdQ[0], by=_hdQ[1];
+      const w0=profAt(EAR_PROF,t0)*hw, w1=profAt(EAR_PROF,t1)*hw, nx=-dy*s, ny=dx*s, lit=nx*LIT.x+ny*LIT.y>0;
+      // the spikelet on the near side of the node, then its partner turned the other way
+      thrPush(lit?2:0, ax+nx*w0*0.1, ay+ny*w0*0.1, bx+nx*w1*0.5, by+ny*w1*0.5);
+      thrPush(1, ax-nx*w0*0.05+dx*len*0.3/m, ay-ny*w0*0.05+dy*len*0.3/m, bx-nx*w1*0.34+dx*len*0.25/m, by-ny*w1*0.34+dy*len*0.25/m);
+    }
+  }
+  const w=wsum/n;
+  ctx.lineCap='round'; ctx.lineWidth=Math.max(0.45,w*0.66);
+  thrStroke(ctx,1,shade(col,-14)); thrStroke(ctx,0,shade(col,-4)); thrStroke(ctx,2,shade(col,14));
+  ctx.lineCap='butt'; _hdN=0;
+}
+/* Fountain grass (Cenchrus alopecuroides): a bottlebrush, a slim dense core of spikelets each in a
+   ring of long fine bristles, so the head is a soft cylinder of haze, the bristles leaning toward
+   its tip. By winter most of the bristles have shattered. */
+function drawFoxtailHeads(ctx,col,open,winter,hr){
+  const n=_hdN; if (!n) return;
+  const ga=ctx.globalAlpha; let wsum=0;
+  for (let j=0;j<n;j++){
+    const hw=_hdP[j*7+6], len=headLen(j), m=Math.max(8,Math.min(30,Math.round(len/0.45)));
+    wsum+=hw;
+    headTufts(j,m,winter?2:4,FOX_PROF,hw,len,(winter?0.55:0.75)*(1+0.2*open),0.35,0.5,0.4,0.95,hr);
+  }
+  const w=wsum/n;
+  ctx.lineCap='round'; ctx.lineWidth=Math.max(0.28,w*0.09);
+  ctx.globalAlpha=ga*0.7; thrStroke(ctx,0,shade(col,-12));
+  // the haze of bristles round the core, seen as one soft volume
+  ctx.globalAlpha=ga*(winter?0.18:0.34); headBodies(ctx,FOX_PROF,winter?0.7:0.95,0,0); ctx.fillStyle=shade(col,10); ctx.fill();
+  ctx.globalAlpha=ga;
+  headBodies(ctx,FOX_PROF,winter?0.32:0.48,0,0); ctx.fillStyle=shade(col,-10); ctx.fill();
+  headBodies(ctx,FOX_PROF,winter?0.17:0.26,LIT.x*w*0.14,LIT.y*w*0.06); ctx.fillStyle=shade(col,12); ctx.fill();
+  ctx.globalAlpha=ga*0.8; thrStroke(ctx,1,shade(col,2)); thrStroke(ctx,2,shade(col,28));
+  ctx.globalAlpha=ga; ctx.lineCap='butt'; _hdN=0;
+}
 function drawGrassFountain(ctx,L,S,H,rx,rnd,stemFor,a2,sn){
   const n=stemFor(L.ribbons||34), reach=H*(L.foliageHeight||0.7)*(L.ribbonLen||1.2), spread=L.ribbonSpread||0.7;
   const droop=L.ribbonDroop===undefined?0.55:L.ribbonDroop, w=L.ribbonW||1.1, half=n>>1, bands=L.bands;
@@ -10044,6 +10165,11 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
     // A culm takes on its head's colour as it flowers. Tinted off the leaves alone, a green
     // culm vanishes against a lawn and the plumes hang over nothing.
     const culmCol=folH<1&&plume?shade(S.fol?mixHex(S.fol,plume,0.4):plume,-14):null;
+    // A feather reed's panicle or a wild rye's ear is laid after the leaves, from a stream of its own.
+    const hst=a2&&plume&&mature&&(L.plumeStyle==='reed'||L.plumeStyle==='ear')?L.plumeStyle:null;
+    const hr=hst?mulberry((seed^0x5eed71)>>>0):null;
+    const open=hst==='reed'&&blooming&&plume===S.bloom?(L.plumeOpen===undefined?0.45:L.plumeOpen)*Math.min(1,blv*1.4):0;
+    if (hst) _hdN=0;
     for (let k=0;k<n;k++){
       const i = a2 ? fanIdx(k,n) : k;
       grassCrownIn(ctx,crownRx,i/(n-1),k/n,rnd);
@@ -10079,7 +10205,13 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
           const plumeNod=Math.max(-10,Math.min(10,L.plumeNod||0));
           const nodDir=tip===baseX?(i%2?1:-1):Math.sign(tip-baseX);
           const nodX=nodDir*Math.abs(plumeNod), nodY=Math.abs(plumeNod)*0.42;
-          if (st==='silk'){
+          if (hst){
+            // the culm's own direction at its tip, held nearer upright, the head bowing a little
+            let dx=(tip-baseX)*0.5*(hst==='reed'?0.7:0.85), dy=-len*0.38; const dl=Math.hypot(dx,dy)||1; dx/=dl; dy/=dl;
+            const x0=tip+_crX, y0=py0+_crY, bow=(hr()-0.5)*ph*0.06;
+            const hw=ph*(L.plumeHW||(hst==='reed'?0.075:0.12))*(1+0.5*open);
+            headPush(x0,y0, x0+dx*ph*0.5-dy*bow,y0+dy*ph*0.5+dx*bow, x0+dx*ph+sway*ph*0.06,y0+dy*ph, hw);
+          } else if (st==='silk'){
             // Miscanthus: a fan of silky racemes off a short axis, curving out and over at their
             // tips, laid twice, the second pass finer and paler for the sheen. The 'fan' plume's
             // bulb at the base read as a shuttlecock.
@@ -10132,6 +10264,8 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       }
       grassCrownOut(ctx);
     }
+    if (hst==='reed') drawReedHeads(ctx,plume,open,hr);
+    else if (hst==='ear') drawEarHeads(ctx,plume,hr);
     if (sn) snowAnchors=sn;
   }
   else if (P.form === 'turkeyfoot'){ // big bluestem: very tall, 3-pronged tips
@@ -10523,15 +10657,29 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
     }
     const brush=(blooming?S.bloom:null)||S.seed, sn=stemFor(L.stems||6);
     const snow=grassSnowOn(season,mature);
+    // A bottlebrush that follows its culm out and over, laid after the culms from a stream of its own.
+    const fox=a2&&brush&&mature&&L.brushStyle==='foxtail', fr=fox?mulberry((seed^0xf0c5a1)>>>0):null;
+    const fopen=fox&&blooming&&brush===S.bloom?Math.min(1,blv*1.4):0;
+    if (fox) _hdN=0;
     for (let i=0;i<sn;i++){
       grassCrownIn(ctx,crownRx,i/(sn-1),-1,rnd,0.7);
-      const a=(i/(sn-1)-0.5)*(L.fan||1.7)+(rnd()-0.5)*0.18, len=H*(0.74+rnd()*0.24);
+      const a=(i/(sn-1)-0.5)*((fox&&L.culmFan)||L.fan||1.7)+(rnd()-0.5)*0.18, len=H*(0.74+rnd()*0.24);
       const tip=Math.sin(a)*len*0.62+sway*len*0.06, topY=-len*(0.68+rnd()*0.08);
-      if (snow) snow.push([tip+_crX,topY-(brush?5:0)+_crY,Math.max(2.2,(L.brush||5.5)*0.5)]);
+      if (fox){
+        // it leaves the culm along the culm's own direction and bends over with its weight, the
+        // outer heads furthest, as a fountain's spray falls
+        const bl=H*(L.brushLen||0.18)*(blooming?0.5+0.5*Math.min(1,blv*1.4):1);
+        let dx=tip*0.64, dy=topY+len*0.58; const dl=Math.hypot(dx,dy)||1; dx/=dl; dy/=dl;
+        const o=Math.min(1,Math.abs(Math.sin(a))*1.4), nod=(L.brushNod===undefined?0.4:L.brushNod)*o*bl;
+        const x0=tip+_crX, y0=topY+_crY, cx=x0+dx*bl*0.55, cy=y0+dy*bl*0.55;
+        const x1=x0+dx*bl*0.92+Math.sign(dx)*o*bl*0.04, y1=y0+dy*bl*0.92+nod+(fr()-0.5)*bl*0.06;
+        headPush(x0,y0,cx,cy,x1,y1,bl*(L.brushHW||0.21));
+        if (snow) snow.push([qBez(0.5,x0,cx,x1),qBez(0.5,y0,cy,y1)-bl*0.08,Math.max(2,bl*0.16)]);
+      } else if (snow) snow.push([tip+_crX,topY-(brush?5:0)+_crY,Math.max(2.2,(L.brush||5.5)*0.5)]);
       ctx.strokeStyle=shade(S.fol||brush,-18); ctx.lineWidth=1.05;
       ctx.beginPath(); ctx.moveTo((rnd()-0.5)*4,0);
       ctx.quadraticCurveTo(tip*0.36,-len*0.58,tip,topY); ctx.stroke();
-      if (brush && mature){
+      if (brush && mature && !fox){
         ctx.fillStyle=brush;
         const br=L.brush||5.5, shown=blooming?Math.max(3,Math.ceil(7*blv)):5;
         for (let b=0;b<shown;b++){
@@ -10560,6 +10708,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       }
       grassCrownOut(ctx);
     }
+    if (fox) drawFoxtailHeads(ctx,brush,fopen,season==='Winter',fr);
     if (snow && snow.length) snowAnchors=snow;
   }
   else if (P.form === 'forestgrass'){ // Hakonechloa: a cascade, every blade flowing the same way

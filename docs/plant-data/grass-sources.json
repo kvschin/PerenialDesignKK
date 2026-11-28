@@ -1,6 +1,6 @@
 {
   "reviewed": "2026-11-17",
-  "note": "The grass audit's missing species (docs/plant-data/grass-audit.md), in four batches: 'add-first', the twelve of the 'Add first' table, added in 0.9.91, 'europe', the ten of 'Europe and design grasses', added in 0.9.92, 'worth-adding', the twelve of 'Worth adding next', added in 0.9.130, and 'decided', giant miscanthus from 'Decide before adding', added with them. The cultivars list ends in batch 'cultivars' (0.9.131), the audit's 'Missing cultivars' table: seventeen choices on the species they belong to, with the Molinia subsp. caerulea selections on the species record, the tall subsp. arundinacea ones on 'Transparent', which draws them, and the two feather reed grass sports on 'Karl Foerster'. Each row is the record as written, its sources, and where the sources disagree, what was chosen and why. Hoffman's figures come from its catalog listing at https://hoffmannursery.com/plants, read through a browser because the site refuses a plain fetch. RHS hardiness ratings are the RHS's own scale (H4 is -10 to -5 C, H5 -15 to -10, H6 -20 to -15, H7 below -20) and are not USDA zones; a European nursery gives no USDA zone at all, so the zones in the European batch lean on US nurseries. Colours are authored throughout. The 'switchgrass' list (0.9.181) reviews every Panicum virgatum choice against MBG, NVK, Chicago Botanic Garden's trial and the 'Purple Tears' patent: sizes, colours and the drawing, when switchgrass was redrawn as leafy culms under the smoke cloud; batch 'switchgrass-added' (0.9.182) is the six popular cultivars the catalog lacked.",
+  "note": "The grass audit's missing species (docs/plant-data/grass-audit.md), in four batches: 'add-first', the twelve of the 'Add first' table, added in 0.9.91, 'europe', the ten of 'Europe and design grasses', added in 0.9.92, 'worth-adding', the twelve of 'Worth adding next', added in 0.9.130, and 'decided', giant miscanthus from 'Decide before adding', added with them. The cultivars list ends in batch 'cultivars' (0.9.131), the audit's 'Missing cultivars' table: seventeen choices on the species they belong to, with the Molinia subsp. caerulea selections on the species record, the tall subsp. arundinacea ones on 'Transparent', which draws them, and the two feather reed grass sports on 'Karl Foerster'. Each row is the record as written, its sources, and where the sources disagree, what was chosen and why. Hoffman's figures come from its catalog listing at https://hoffmannursery.com/plants, read through a browser because the site refuses a plain fetch. RHS hardiness ratings are the RHS's own scale (H4 is -10 to -5 C, H5 -15 to -10, H6 -20 to -15, H7 below -20) and are not USDA zones; a European nursery gives no USDA zone at all, so the zones in the European batch lean on US nurseries. Colours are authored throughout. The 'switchgrass' list (0.9.181) reviews every Panicum virgatum choice against MBG, NVK, Chicago Botanic Garden's trial and the 'Purple Tears' patent: sizes, colours and the drawing, when switchgrass was redrawn as leafy culms under the smoke cloud; batch 'switchgrass-added' (0.9.182) is the six popular cultivars the catalog lacked. The 'heads' list (0.9.192) gives the sources for the feather reed, fountain grass and wild rye heads drawn in that release, and the fountain grass heights solved again with them.",
   "plants": [
     {
       "suggestedKey": "bottlebrushgrass",
@@ -2327,6 +2327,69 @@
         "look": "MBG: a narrow, erect, compact clump; medium green leaves to 5/8 in wide turning reddish brown by late summer; reddish brown flowers; 'Rehbraun' is German for deer brown. NVK: dark red-brown from the tips in late summer, brownish panicles. The 'Purple Tears' patent: a looser habit and more yellow-orange fall colour, so the fall leaves are an orange-tinged brown."
       },
       "batch": "switchgrass-added"
+    }
+  ],
+  "heads": [
+    {
+      "ref": "karl",
+      "batch": "heads",
+      "applies": [
+        "karl",
+        "karl|avalanche",
+        "karl|eldorado",
+        "overdam",
+        "americanbeachgrass"
+      ],
+      "proposed": {
+        "plumeStyle": "reed"
+      },
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=243336",
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=269735"
+      ],
+      "estimates": {
+        "look": "MBG: 'stiffly upright flowering stalks in summer bearing narrow flower plumes', 'feathery flower spikes', and for 'Karl Foerster' 'feathery plumes of summer-blooming pink to purple tinged flowers on narrow upright stalks'; acutiflora is 'sharp-pointed', of the inflorescence. So a narrow spindle with a feathered edge, a little looser in flower, pointed but not an arrowhead. American Beachgrass, a close relative, has the same dense spike-like panicle ('narrow straw-coloured spikes', its blurb)."
+      }
+    },
+    {
+      "ref": "fountaingrass",
+      "batch": "heads",
+      "applies": [
+        "fountaingrass and its 7 cultivars",
+        "orientalfountain",
+        "orientalfountain|karleyrose"
+      ],
+      "proposed": {
+        "brushStyle": "foxtail"
+      },
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=285289",
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=445879"
+      ],
+      "estimates": {
+        "look": "MBG: 'Showy, silvery to pinkish-white, bristly, bottle brush-like flower spikes arch outward from the clump in late summer like water spraying from a fountain'; 'Flower spikes turn brownish as the seeds form, and spikes usually persist until late fall or early winter before shattering'; the genus name is penna, feather, and seta, bristle. So a dense core in a haze of bristles, carrying on along its arching culm, ragged by winter.",
+        "h": "The cultivars' h had been set to make up for a bottlebrush of fixed size; with the head sized by the plant they drew 65-88% of their heights, so h was solved again: 'Hameln' 21 to 27, 'Little Bunny' 9 to 13, 'Red Head' 48 to 55, 'Cassian' 36 to 41, 'Burgundy Bunny' 13 to 20, 'Piglet' 13 to 20. Heights and spreads themselves are unchanged."
+      }
+    },
+    {
+      "ref": "bluelymegrass",
+      "batch": "heads",
+      "applies": [
+        "bluelymegrass",
+        "giantwildrye",
+        "giantwildrye|canyonprince"
+      ],
+      "proposed": {
+        "plumeStyle": "ear",
+        "sea.Summer.bloom": "#9db3ad"
+      },
+      "sources": [
+        "https://plants.ces.ncsu.edu/plants/leymus-arenarius/",
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=445915"
+      ],
+      "estimates": {
+        "look": "NC State: 'A narrow blue-green spike in early summer that turns beige'; inflorescence a spike. MBG (giant wild rye): 'Dense spikes of small, light green flowers bloom in summer and mature to light brown'. So a stout, dense ear like wheat's. Blue lyme's flowering spike was straw-coloured (#c8c3a0); it is blue-green now, its seed beige as before."
+      }
     }
   ]
 }

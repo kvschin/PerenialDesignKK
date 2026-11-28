@@ -9353,6 +9353,29 @@ multiplies by the species' `h`), so a species drawn shorter takes its cultivars 
 'Eldorado' 17% narrower, 'Bronzeschleier' 28%), one drawn taller takes them wider (fountain grass's, 11-24%), and a
 cultivar drawn shorter over a fixed-size cloud widens that cloud. 25 choices took a wider `sideScale`, measured on real pixels in `dev/grass-review.html?check` and on the
 recorded geometry. The dev-only Classic renderer is not held: it draws 'Red October' and Slender Indiangrass 10-12% off.
+**Feather reed, fountain grass and wild rye heads (0.9.192; `plumeStyle:'reed'|'ear'`, `brushStyle:'foxtail'`;
+`headPush`, `headAt`, `headTufts`, `drawReedHeads`, `drawEarHeads`, `drawFoxtailHeads`, `REED_PROF`/`EAR_PROF`/
+`FOX_PROF`, draw.js).** Feather reed grass, American Beachgrass, Blue Lyme Grass and Giant Wild Rye drew the `spike`
+plume, a tapered blade with five rays at its foot (an arrowhead on a shaft), and fountain grass seven florets of fixed
+size stacked 2.1 units apart with ticks off them. Each head is now collected per culm (an axis quadratic and a
+half-width) and all of a plant's are laid after its leaves, from a random stream of their own, in a few fills and three
+`thrPush` buckets. Spikelets and bristles are laid IN THE ROUND (`headTufts`): each leaves the axis at an angle round it,
+so a far one goes to bucket 0, drawn before the head's core, and a near one over it, foreshortened; laid in a row on
+each edge they drew a herringbone or a feather. `reed` is a spindle fullest a third of the way up with a feathered edge,
+looser in flower (`plumeOpen`, default 0.45; 'Eldorado' 0.75), `plumeHW` its half-width as a share of `plumeLen`
+(0.075; beach grass 0.085). `ear` is a cylinder rounded at the top, spikelets in pairs alternating up the axis (`plumeHW`
+0.12). `foxtail` (both fountain grass species) carries on along its culm's own tangent and bends over at the end
+(`brushNod` times how far the culm leans out), a dense core in a translucent haze of bristles that lean toward the tip,
+most of them gone by winter; `brushLen` 0.18 of the height, `brushHW` 0.21, and `culmFan` (1.5) fans the flower culms
+less than the leaves so the clump in flower is 96% of its spread (84% before; a fan of 2.0 put it at 110%). Turning
+the heads upward to narrow it instead made them kink off their culms. Blue lyme's flowering colour is blue-green
+(NC State). The fountain grass cultivars' `h` had made up for the fixed-size brush and drew 65-88% of their heights,
+so six were solved again and 'Little Bunny' lost its excuse in the height test; the species keep their `h`, so no
+cultivar's width moved. Only the 18 choices on these styles draw differently (1,773 hashed); heights 92-103%; 432
+sprites and 1,008 real-size pictures clean after new `sideScale` values for every fountain grass and beach grass. A
+bake (headless Chrome, software raster): 'Karl Foerster' 0.47 to 0.86 ms in Summer, Fall and Winter, fountain grass
+0.85 to 0.94, blue lyme unchanged. The classic renderer keeps the old heads. Eastern gamagrass, silky spikemelic,
+deergrass and dwarf fakahatchee keep `spike`. Sources: `grass-sources.json` `heads`.
 **Six more switchgrasses (0.9.182)**, the popular ones the catalog lacked, each on the new drawing with no
 new code: 'Cheyenne Sky' (the most compact, wine-red from the tips), 'Hot Rod' (maroon from late spring, before any
 other), Ruby Ribbons (a trade name, 'RR1' its synonym), 'Totem Pole' (a six-foot steel-blue column that keeps its

@@ -1053,6 +1053,28 @@ its sizes and colours were checked against MBG, NVK, this trial and the 'Purple 
 took new heights. `CLAUDE.md` has the detail. The six popular switchgrasses the catalog lacked ('Cheyenne Sky', 'Hot Rod',
 Ruby Ribbons, 'Totem Pole', 'Warrior', 'Rehbraun') followed in 0.9.182, batch 'switchgrass-added'.
 
+## Feather reed, fountain grass and wild rye heads (0.9.192)
+
+Three heads that read as something else:
+
+- **Feather reed grass** ('Karl Foerster', 'Avalanche', 'Eldorado', 'Overdam') and American Beachgrass drew the `spike`
+  plume: a tapered blade with five short rays at its foot, an arrowhead on a shaft. A feather reed's panicle is narrow
+  and upright with a feathered edge (MBG), so `plumeStyle:'reed'` draws a spindle, fullest a third of the way up,
+  textured with spikelets laid round its axis, a little looser in flower (`plumeOpen`; 'Eldorado' 0.75).
+- **Fountain grass** (both species and all nine cultivars) drew seven florets of fixed size 2.1 units apart, with ticks
+  off them. MBG: bristly bottlebrush spikes that arch outward like water from a fountain and shatter by early winter.
+  `brushStyle:'foxtail'` draws a dense core in a haze of bristles that carries on along its culm and bends over at its
+  end, most of its bristles gone in winter. The flower culms fan a little less (`culmFan` 1.5) so the clump in
+  flower spreads to 96% of the listed spread, where the old one reached 84%.
+- **Blue Lyme Grass** and **Giant Wild Rye** drew the same arrowhead. `plumeStyle:'ear'` draws a stout ear like wheat's,
+  spikelets in pairs alternating up the axis. NC State: blue lyme's spike is blue-green in early summer and turns
+  beige, so its flowering colour, which was straw, is blue-green now.
+
+The fountain grass cultivars' `h` had made up for the fixed-size bottlebrush; with a head sized by the plant they drew
+65-88% of their heights and were solved again ('Hameln' 21 to 27, 'Little Bunny' 9 to 13, 'Red Head' 48 to 55,
+'Cassian' 36 to 41, 'Burgundy Bunny' 13 to 20, 'Piglet' 13 to 20). 'Little Bunny' loses its excuse in the height test.
+All 18 changed choices draw at 92-103% of their heights. Sources: `grass-sources.json`, `heads`.
+
 ## Proposed order
 
 1. **Fixes with no design question.** Shipped in 0.9.88.
