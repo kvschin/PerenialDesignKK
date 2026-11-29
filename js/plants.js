@@ -246,7 +246,10 @@
            `cloudStyle:'fork'` draws Indian ricegrass's open forking panicle
            (panLen, panNodes, panSegs, glumeLen, branchW, glumeW, hairCol,
            grainCol); a `moorgrass` with `headStyle:'feather'` a soft
-           spike-like panicle (headHW, headOpen). A `fountaingrass` with
+           spike-like panicle (headHW, headOpen). An `oatgrass` with
+           `headStyle:'flag'` draws blue grama's curved comb spikes at the
+           top of the stem, all to one side (heads, headLen, teeth, toothLen,
+           headTilt, headGap, culmW, antherCol). A `fountaingrass` with
            `brushStyle:'foxtail'` draws bottlebrushes that carry on along
            their culms: brushLen, brushHW, brushNod, culmFan.
    sea     per-season appearance, the Oudolf heart of the game:
@@ -498,8 +501,8 @@ const PLANTS = {
   bluegrama:{ name:'Blue Grama', latin:'Bouteloua gracilis', form:'oatgrass', type:'grass', h:16, heightIn:16,
     group:'grama', groupLabel:'Grama', chip:'Blue',
     space:18, spread:18, zones:[3,10], _legacyNative:true, sun:'full', moist:'dry', phen:'warm',
-    look:{art2:true, sideScale:0.87, crownIn:12, hairs:26, hairLen:0.5, hairLift:0.6, headStyle:'eyelash', leaves:26, leafFan:2.25, leafLen:0.46, leafW:1.05, stems:3, stemSpread:8,
-      stemLen:0.74, heads:2, teeth:9, headLen:10, toothLen:2.4, headTilt:0.1},
+    look:{art2:true, sideScale:0.87, crownIn:12, hairs:26, hairLen:0.5, hairLift:0.6, headStyle:'flag', leaves:26, leafFan:2.25, leafLen:0.46, leafW:1.05, stems:3, stemSpread:8,
+      stemLen:0.69, heads:2, teeth:9, headLen:8, toothLen:2, headTilt:0.1},
     blurb:'A shortgrass-prairie workhorse: fine blue-green tufts with tiny eyelash seed combs, built for lean dry ground.',
     sea:{Spring:{fol:'#7d9a5f'}, Summer:{fol:'#6f8f5a',bloom:'#9c8288',seed:'#a49a68'}, Fall:{fol:'#b89a5e',seed:'#d0bc88'}, Winter:{fol:'#aa9670',seed:'#c8b890'}},
     cv:{
@@ -8865,7 +8868,7 @@ const PLANTS = {
   deergrass:{ name:'Deergrass', latin:'Muhlenbergia rigens', form:'vertgrass', type:'grass', h:43, heightIn:60,
     space:60, spread:72, zones:[7,9], _legacyNative:true, sun:'full', moist:'dry', phen:'warm',
     roles:['matrix','structure','mediterranean','dry'],
-    look:{art2:true, sideScale:0.83, crownIn:24, leaves:30, fan:1.65, bladeHW:0.48, foliageHeight:0.58, plumeStyle:'spike', plumeLen:0.23, plumeW:0.9},
+    look:{art2:true, sideScale:0.83, crownIn:24, leaves:30, fan:1.65, bladeHW:0.48, foliageHeight:0.58, plumeStyle:'reed', plumeLen:0.34, plumeW:0.9, plumeHW:0.045, plumeOpen:0.1},
     blurb:'A large California bunchgrass: a dense green fountain below slender golden flower wands. Allow a full five to six feet across; drought tolerant after establishment, with occasional deep watering in very dry gardens.',
     sea:{Spring:{fol:'#738663'}, Summer:{fol:'#6c8058',bloom:'#bfa778',seed:'#bfa778'}, Fall:{fol:'#849068',seed:'#c8b284'}, Winter:{fol:'#8c8769',seed:'#b8a37c'}}},
   purpleneedlegrass:{ name:'Purple Needlegrass', latin:'Stipa pulchra', synonyms:['Nassella pulchra'], form:'feathergrass', type:'grass', h:34, heightIn:36,

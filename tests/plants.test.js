@@ -1898,7 +1898,7 @@ test('native landscape-gap additions retain their botanical identity and intende
   }
   assertEqual(PLANTS.purpleprairieclover.group, 'prairieclover', 'both prairie clovers share a picker');
   assertEqual(PLANTS.whiteprairieclover.group, 'prairieclover', 'both prairie clovers share a picker');
-  assertEqual(PLANTS.bluegrama.look.headStyle, 'eyelash', 'blue grama needs its signature seed combs');
+  assertEqual(PLANTS.bluegrama.look.headStyle, 'flag', 'blue grama needs its signature seed combs');
   const seaOats=PLANTS.northernseaoats.look;
   assert(seaOats.headStyle==='panicle' && seaOats.spkShape==='flat' && seaOats.spkW>=2,
     'northern sea oats needs broad flat spikelets hanging from a panicle');

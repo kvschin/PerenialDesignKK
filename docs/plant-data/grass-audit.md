@@ -1090,6 +1090,23 @@ All 18 changed choices draw at 92-103% of their heights. Sources: `grass-sources
 
 All four draw at 93-105% of their heights. Sources: `grass-sources.json`, `heads`, batch 'heads-2'.
 
+## Deergrass and blue grama heads (0.9.194)
+
+- **Deergrass** drew the arrowhead spike. Its panicles are 15-60 cm long and only 0.5-1.2 cm wide, spikelike and
+  dense (the Flora of North America text, via SEINet), so it takes the feather reed's painter held slim and tight
+  (`plumeLen` 0.34, `plumeHW` 0.045): long wands in a fan.
+- **Blue Grama** and 'Blonde Ambition' drew straight rakes stuck out from 70-80% of the way up the stem, which then ran
+  on above them. MBG: mosquito-larva spikes hanging from one side of the stem; FNA: one to three curved, comb-like
+  branches of 40-130 spikelets. `headStyle:'flag'` puts the last spike at the stem's tip and the others below it, all
+  to one side, each a curved rachis with its comb on the outside of the curve, yellow anthers in flower, curling more
+  as it dries. There is no flower stem before it flowers. The species' spikes went from 10 to 8 units long.
+- **'Desert Plains'** fountain grass, with 14 bottlebrushes, overflowed the bristle batch in 0.9.192-0.9.193 and lost
+  about 320 bristle strokes; the count is now capped by the number of heads, and a test holds every grass to no
+  dropped line.
+
+Deergrass draws at 103% of its height, blue grama at 106% and 'Blonde Ambition' at 107%. Sources: `grass-sources.json`,
+`heads`, batch 'heads-3'.
+
 ## Proposed order
 
 1. **Fixes with no design question.** Shipped in 0.9.88.

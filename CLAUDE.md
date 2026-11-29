@@ -9353,6 +9353,21 @@ multiplies by the species' `h`), so a species drawn shorter takes its cultivars 
 'Eldorado' 17% narrower, 'Bronzeschleier' 28%), one drawn taller takes them wider (fountain grass's, 11-24%), and a
 cultivar drawn shorter over a fixed-size cloud widens that cloud. 25 choices took a wider `sideScale`, measured on real pixels in `dev/grass-review.html?check` and on the
 recorded geometry. The dev-only Classic renderer is not held: it draws 'Red October' and Slender Indiangrass 10-12% off.
+**Deergrass and blue grama heads (0.9.194; oatgrass `headStyle:'flag'`, `drawGramaFlags`, draw.js).** Deergrass
+drew the arrowhead spike; its panicles are 15-60 cm long and 0.5-1.2 cm wide (FNA via SEINet), so it takes the
+`reed` painter held slim (`plumeLen` 0.34, `plumeHW` 0.045, `plumeOpen` 0.1). Blue grama and 'Blonde Ambition' drew
+straight rakes stuck out from 70-80% of the way up the stem, so the stem ran on above them, as gamagrass's did.
+`flag` puts the last spike at the stem's tip and the others below it (spaced about 0.8 of a spike's length,
+`headGap`), all to one side of the stem (MBG: they hang from one side), each a curved rachis (four lines, thread
+bucket 1) with its comb of spikelets on the outside of the curve (the side the control point bulges toward; buckets
+0/2), yellow anthers (`antherCol`, `_dotP[0]`) in flower, curling more dry. No flower stem stands before it flowers.
+The species' `headLen` went 10 to 8, `toothLen` 2.4 to 2, `stemLen` 0.74 to 0.69. **A thread bucket holds `THR_MAX`
+(720) lines and `thrPush` drops the rest silently**: `drawReedHeads` lays two tufts a step on a clump of more than 24
+heads and caps its steps by the number of heads, and `drawFoxtailHeads` caps its bristles likewise, because
+'Desert Plains' (14 bottlebrushes) had been dropping about 320 lines since 0.9.192. `no grass drawing overflows a
+stroke batch` (game.test) holds every grass in every season to none, and fails on 0.9.193. Only deergrass, the two
+blue gramas and 'Desert Plains' draw differently; heights 103-107%; 72 sprites and 168 pictures clean. A bake:
+deergrass 0.7 to 1.2 ms in flower and seed, blue grama unchanged. Sources: `grass-sources.json` `heads`, 'heads-3'.
 **Indian ricegrass, gamagrass and autumn moor grass heads (0.9.193; `cloudStyle:'fork'`, `plumeStyle:'gama'`,
 moorgrass `headStyle:'feather'`; `forkPanicle`, `flushForkPanicles`, `dotPush`/`dotFill`, `drawGamaHeads`, `headSub`,
 draw.js).** Indian ricegrass drew five big glossy pearls on bare stems. `fork` lays, per stem, an open panicle about as

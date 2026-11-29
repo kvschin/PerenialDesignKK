@@ -1,6 +1,6 @@
 {
   "reviewed": "2026-11-17",
-  "note": "The grass audit's missing species (docs/plant-data/grass-audit.md), in four batches: 'add-first', the twelve of the 'Add first' table, added in 0.9.91, 'europe', the ten of 'Europe and design grasses', added in 0.9.92, 'worth-adding', the twelve of 'Worth adding next', added in 0.9.130, and 'decided', giant miscanthus from 'Decide before adding', added with them. The cultivars list ends in batch 'cultivars' (0.9.131), the audit's 'Missing cultivars' table: seventeen choices on the species they belong to, with the Molinia subsp. caerulea selections on the species record, the tall subsp. arundinacea ones on 'Transparent', which draws them, and the two feather reed grass sports on 'Karl Foerster'. Each row is the record as written, its sources, and where the sources disagree, what was chosen and why. Hoffman's figures come from its catalog listing at https://hoffmannursery.com/plants, read through a browser because the site refuses a plain fetch. RHS hardiness ratings are the RHS's own scale (H4 is -10 to -5 C, H5 -15 to -10, H6 -20 to -15, H7 below -20) and are not USDA zones; a European nursery gives no USDA zone at all, so the zones in the European batch lean on US nurseries. Colours are authored throughout. The 'switchgrass' list (0.9.181) reviews every Panicum virgatum choice against MBG, NVK, Chicago Botanic Garden's trial and the 'Purple Tears' patent: sizes, colours and the drawing, when switchgrass was redrawn as leafy culms under the smoke cloud; batch 'switchgrass-added' (0.9.182) is the six popular cultivars the catalog lacked. The 'heads' list (0.9.192) gives the sources for the feather reed, fountain grass and wild rye heads drawn in that release, and the fountain grass heights solved again with them; batch 'heads-2' (0.9.193) Indian ricegrass, the gamagrasses and autumn moor grass.",
+  "note": "The grass audit's missing species (docs/plant-data/grass-audit.md), in four batches: 'add-first', the twelve of the 'Add first' table, added in 0.9.91, 'europe', the ten of 'Europe and design grasses', added in 0.9.92, 'worth-adding', the twelve of 'Worth adding next', added in 0.9.130, and 'decided', giant miscanthus from 'Decide before adding', added with them. The cultivars list ends in batch 'cultivars' (0.9.131), the audit's 'Missing cultivars' table: seventeen choices on the species they belong to, with the Molinia subsp. caerulea selections on the species record, the tall subsp. arundinacea ones on 'Transparent', which draws them, and the two feather reed grass sports on 'Karl Foerster'. Each row is the record as written, its sources, and where the sources disagree, what was chosen and why. Hoffman's figures come from its catalog listing at https://hoffmannursery.com/plants, read through a browser because the site refuses a plain fetch. RHS hardiness ratings are the RHS's own scale (H4 is -10 to -5 C, H5 -15 to -10, H6 -20 to -15, H7 below -20) and are not USDA zones; a European nursery gives no USDA zone at all, so the zones in the European batch lean on US nurseries. Colours are authored throughout. The 'switchgrass' list (0.9.181) reviews every Panicum virgatum choice against MBG, NVK, Chicago Botanic Garden's trial and the 'Purple Tears' patent: sizes, colours and the drawing, when switchgrass was redrawn as leafy culms under the smoke cloud; batch 'switchgrass-added' (0.9.182) is the six popular cultivars the catalog lacked. The 'heads' list (0.9.192) gives the sources for the feather reed, fountain grass and wild rye heads drawn in that release, and the fountain grass heights solved again with them; batch 'heads-2' (0.9.193) Indian ricegrass, the gamagrasses and autumn moor grass; batch 'heads-3' (0.9.194) deergrass and blue grama.",
   "plants": [
     {
       "suggestedKey": "bottlebrushgrass",
@@ -2440,6 +2440,54 @@
       ],
       "estimates": {
         "look": "MBG: 'narrow flower spikes rising above the foliage clump in summer... Flowers give way in autumn to silvery-white inflorescences'. So a narrow spike-like panicle, soft and pale, drawn with the feather reed's painter held looser. It was one filled oval with a few ticks."
+      }
+    },
+    {
+      "ref": "deergrass",
+      "batch": "heads-3",
+      "proposed": {
+        "plumeStyle": "reed",
+        "plumeLen": 0.34,
+        "plumeHW": 0.045,
+        "plumeOpen": 0.1
+      },
+      "sources": [
+        "https://swbiodiversity.org/seinet/taxa/index.php?taxon=Muhlenbergia+rigens",
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=285283"
+      ],
+      "estimates": {
+        "look": "SEINet (the Flora of North America text): 'Panicles 15-60 cm long, 0.5-1.2 cm wide, spikelike, dense, grayish-green, often interrupted below; primary branches 0.2-4 cm, appressed'. MBG: 'Narrow purple to yellow flower spikes (color comes from the anthers) rise above the foliage clump in September-October to a height of 5-6 feet'; stems 'begin to arch outward as the summer progresses'. So a long, very narrow wand, which the feather reed's painter draws held slim and tight. It drew the arrowhead spike."
+      }
+    },
+    {
+      "ref": "bluegrama",
+      "batch": "heads-3",
+      "applies": [
+        "bluegrama",
+        "bluegrama|blondeambition"
+      ],
+      "proposed": {
+        "headStyle": "flag",
+        "headLen": 8,
+        "toothLen": 2,
+        "stemLen": 0.69
+      },
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=242377",
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=273234",
+        "https://swbiodiversity.org/seinet/taxa/index.php?taxon=Bouteloua+gracilis"
+      ],
+      "estimates": {
+        "look": "MBG: 'mosquito larvae-like seed spikes which hang from only one side of its flowering stems'; 'Blonde Ambition' chartreuse flowers giving way to blond seed heads. SEINet (FNA): 'Panicles with 1-3(6) branches, these racemose on 2-8.5 cm rachises or digitate; branches 13-50 mm, persistent, arcuate... with 40-130 spikelets'; spikelets pectinate; anthers yellow or purple. So curved combs at the top of the stem, the last at its tip, all to one side, with yellow anthers in flower. They drew as straight rakes stuck out from 70-80% of the way up the stem, which then ran on above them. headLen 10 to 8 and toothLen 2.4 to 2 for the species, whose spikes are about a tenth of its height; stemLen 0.74 to 0.69 so it draws at its height."
+      }
+    },
+    {
+      "ref": "fountaingrass|desertplains",
+      "batch": "heads-3",
+      "proposed": {},
+      "sources": [],
+      "estimates": {
+        "look": "No change to the record. Its 14 bottlebrushes overflowed the bristle batch in 0.9.192-0.9.193 and lost about 320 bristle strokes; the bristle count is now capped by the number of heads."
       }
     }
   ]

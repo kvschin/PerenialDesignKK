@@ -3851,6 +3851,70 @@ test('Indian ricegrass forks, gamagrass carries corn-like fingers, autumn moor g
   } finally { forkPanicle=oFP; flushForkPanicles=oFF; drawGamaHeads=oG; drawReedHeads=oR; drawFloret=oFl; thrStroke=oTS; ART2.on=was; }
 });
 
+test('deergrass carries long slim wands and blue grama curved eyelash spikes at the tops of its stems', () => {
+  // Deergrass drew the arrowhead spike; its panicles are 15-60 cm long and 0.5-1.2 cm wide, spikelike
+  // and dense (FNA, via SEINet). Blue grama drew straight rakes stuck out from partway down the stem,
+  // which then ran on above them; its spikes are curved combs, one to three at the top of the stem,
+  // hanging from one side of it (MBG).
+  const was=ART2.on, oR=drawReedHeads, oG=drawGramaFlags;
+  const nul=new Proxy({},{get(o,p){ if(p in o)return o[p];
+      if(p==='createLinearGradient'||p==='createRadialGradient')return ()=>({addColorStop(){}}); return ()=>{}; },
+    set(o,p,v){o[p]=v;return true;}});
+  const snap=()=>{ const h=[]; for (let j=0;j<_hdN;j++) h.push(Array.from(_hdP.slice(j*7,j*7+7))); return h; };
+  let got=null;
+  try { ART2.on=true;
+    drawReedHeads=(...a)=>{ got=snap(); return oR(...a); };
+    drawGramaFlags=(...a)=>{ got=snap(); return oG(...a); };
+    const D=plantDef('deergrass',null), H=plantVisualH(D);
+    assertEqual(D.look.plumeStyle,'reed','deergrass: a slim wand');
+    for (const season of ['Summer','Fall','Winter']){
+      got=null; drawPlant(nul,0,0,'deergrass',1,season,7,0,null,1);
+      assert(got&&got.length>=20,`deergrass ${season}: ${got&&got.length} wands`);
+      for (const [x0,y0,cx,cy,x1,y1,hw] of got){
+        const len=Math.hypot(x1-x0,y1-y0);
+        assert(len/H>0.28&&hw/len<0.06,`deergrass ${season}: a wand ${(len/H).toFixed(2)} of the height, ${(hw/len).toFixed(3)} as wide`);
+      }
+    }
+    for (const v of [null,'blondeambition']){
+      const B=plantDef('bluegrama',v), per=B.look.heads||2;
+      assertEqual(B.look.headStyle,'flag',`bluegrama:${v}: flags`);
+      got=null; drawPlant(nul,0,0,'bluegrama',1,'Spring',7,0,v,1);
+      assert(!got||!got.length,`bluegrama:${v}: no flower stems before it flowers`);
+      for (const season of ['Summer','Fall','Winter']) for (const seed of [7,101,4410]){
+        const at=`bluegrama:${v} ${season} seed ${seed}`;
+        got=null; drawPlant(nul,0,0,'bluegrama',1,season,seed,0,v,1);
+        assert(got&&got.length>=per*2&&got.length%per===0,at+`: ${got&&got.length} spikes, ${per} to a stem`);
+        for (let q=0;q<got.length;q+=per){
+          const stem=got.slice(q,q+per), sides=new Set(stem.map(h=>Math.sign(h[4]-h[0])));
+          assertEqual(sides.size,1,at+': a stem carries its spikes on one side');
+          for (let h=1;h<per;h++) assert(stem[h][1]>stem[0][1],at+': the first spike is at the top of the stem, the rest below it');
+          for (const [x0,y0,cx,cy,x1,y1] of stem){
+            const off=Math.abs((x1-x0)*(cy-y0)-(y1-y0)*(cx-x0))/(Math.hypot(x1-x0,y1-y0)||1);
+            assert(off>0.05,at+': a spike is curved');
+            assert(Math.abs(x1-x0)>Math.abs(y1-y0)*0.6,at+': and stands out from its stem');
+          }
+        }
+      }
+    }
+  } finally { drawReedHeads=oR; drawGramaFlags=oG; ART2.on=was; }
+});
+
+test('no grass drawing overflows a stroke batch', () => {
+  // thrPush drops a line once its bucket holds THR_MAX, silently, so a clump of many heads would lose
+  // the texture of its last ones. 'Desert Plains' (14 bottlebrushes) did, before 0.9.194.
+  const was=ART2.on, oT=thrPush; let over=0, where='';
+  const nul=new Proxy({},{get(o,p){ if(p in o)return o[p];
+      if(p==='createLinearGradient'||p==='createRadialGradient')return ()=>({addColorStop(){}}); return ()=>{}; },
+    set(o,p,v){o[p]=v;return true;}});
+  try { ART2.on=true;
+    for (const [k,v] of GRASS_REFS()) for (const season of SEASONS) for (const seed of [7,4410]){
+      thrPush=(b,...a)=>{ if (_thrN[b]>=THR_MAX){ over++; where=`${k}:${v} ${season}`; } return oT(b,...a); };
+      drawPlant(nul,0,0,k,1,season,seed,0,v,1);
+    }
+  } finally { thrPush=oT; ART2.on=was; }
+  assertEqual(over,0,`${over} lines dropped, the last in ${where}`);
+});
+
 test('orchard fruit uses a deterministic bounded glyph budget and respects fruitless cultivars', () => {
   const original=drawTreeFruit, calls=[];
   try{

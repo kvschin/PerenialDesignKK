@@ -9460,11 +9460,13 @@ function headTufts(j,m,per,prof,hw,len,reach0,reachV,fwd0,fwdV,spread,hr){
    a spindle with a soft, feathered edge. Open (in flower) it is a little wider and looser. */
 function drawReedHeads(ctx,col,open,hr){
   const n=_hdN; if (!n) return;
-  const ga=ctx.globalAlpha; let wsum=0;
+  // a thread bucket holds THR_MAX lines and a far tuft lands in bucket 0 half the time, so a clump
+  // of many heads (deergrass, 30) lays two tufts a step and caps its steps, or heads lose their texture
+  const ga=ctx.globalAlpha, per=n>24?2:3, mMax=Math.min(18,Math.floor(THR_MAX*1.9/(n*per))); let wsum=0;
   for (let j=0;j<n;j++){
-    const hw=_hdP[j*7+6], len=headLen(j), m=Math.max(8,Math.min(18,Math.round(len/0.9)));
+    const hw=_hdP[j*7+6], len=headLen(j), m=Math.max(Math.min(8,mMax),Math.min(mMax,Math.round(len/0.9)));
     wsum+=hw;
-    headTufts(j,m,3,REED_PROF,hw,len,1.1,0.9,1.5-0.5*open,0.8,0.42+0.5*open,hr);
+    headTufts(j,m,per,REED_PROF,hw,len,1.1,0.9,1.5-0.5*open,0.8,0.42+0.5*open,hr);
   }
   const w=wsum/n;
   ctx.lineCap='round'; ctx.lineWidth=Math.max(0.35,w*0.26);
@@ -9503,9 +9505,10 @@ function drawEarHeads(ctx,col,hr){
    its tip. By winter most of the bristles have shattered. */
 function drawFoxtailHeads(ctx,col,open,winter,hr){
   const n=_hdN; if (!n) return;
-  const ga=ctx.globalAlpha; let wsum=0;
+  // capped so the back bristles (bucket 0, half of them) stay inside THR_MAX on a clump of many heads
+  const ga=ctx.globalAlpha, mMax=Math.min(30,Math.floor(THR_MAX*1.9/(n*(winter?2:4)))); let wsum=0;
   for (let j=0;j<n;j++){
-    const hw=_hdP[j*7+6], len=headLen(j), m=Math.max(8,Math.min(30,Math.round(len/0.45)));
+    const hw=_hdP[j*7+6], len=headLen(j), m=Math.max(Math.min(8,mMax),Math.min(mMax,Math.round(len/0.45)));
     wsum+=hw;
     headTufts(j,m,winter?2:4,FOX_PROF,hw,len,(winter?0.55:0.75)*(1+0.2*open),0.35,0.5,0.4,0.95,hr);
   }
@@ -9638,6 +9641,40 @@ function flushForkPanicles(ctx,col,L){
   ctx.globalAlpha=ga*0.6; dotFill(ctx,0,L.hairCol||'#f4f0e6'); ctx.globalAlpha=ga;
   dotFill(ctx,1,L.grainCol||'#3c3226');
   ctx.lineCap='butt';
+}
+/* Blue grama (Bouteloua gracilis): one to three spikes along the top of the flower stem, the last
+   at its tip, each a curved rachis with its spikelets crowded in a comb along one side, like an
+   eyelash or a mosquito larva (MBG; the Flora of North America: branches arcuate, pectinate, 40-130
+   spikelets). They stand out like flags in flower and curl as they dry. They drew as straight
+   rakes stuck out from partway down the stem, which then ran on above them. Each spike is an axis
+   in the head scratch, its tooth length in the width slot; all of a plant's are drawn at once. */
+function drawGramaFlags(ctx,L,col,blooming,hr){
+  const n=_hdN; if (!n) return;
+  const m=Math.max(8,Math.min(30,Math.round((L.teeth||9)*1.6)));
+  let tsum=0;
+  for (let j=0;j<n;j++){
+    const k=j*7, tl=_hdP[k+6]; tsum+=tl;
+    // the rachis, in four straight pieces
+    headAt(j,0); let px=_hdQ[0], py=_hdQ[1];
+    for (let q=1;q<=4;q++){ headAt(j,q/4); thrPush(1,px,py,_hdQ[0],_hdQ[1]); px=_hdQ[0]; py=_hdQ[1]; }
+    // the comb hangs on the outside of the curve: the side the control point bulges toward
+    const bx=_hdP[k+2]-(_hdP[k]+_hdP[k+4])/2, by=_hdP[k+3]-(_hdP[k+1]+_hdP[k+5])/2;
+    for (let i=0;i<m;i++){
+      const t=0.06+0.94*(i+0.5)/m;
+      headAt(j,t);
+      const x=_hdQ[0], y=_hdQ[1], dx=_hdQ[2], dy=_hdQ[3];
+      let nx=-dy, ny=dx; if (nx*bx+ny*by<0||(Math.abs(bx)+Math.abs(by)<0.3&&ny<0)){ nx=-nx; ny=-ny; }
+      const len=tl*(1-0.4*t)*(0.8+0.4*hr()), x1=x+nx*len+dx*len*0.35, y1=y+ny*len+dy*len*0.35;
+      thrPush((i&1)?0:2, x+nx*0.25, y+ny*0.25, x1, y1);
+      if (blooming && hr()<0.35) dotPush(0, x1+nx*0.3, y1+ny*0.3+0.3, 0.32);
+    }
+  }
+  const tl=tsum/n;
+  ctx.lineCap='round';
+  ctx.lineWidth=Math.max(0.6,tl*0.3); thrStroke(ctx,1,shade(col,-24));
+  ctx.lineWidth=Math.max(0.45,tl*0.26); thrStroke(ctx,0,shade(col,-8)); thrStroke(ctx,2,shade(col,16));
+  if (blooming) dotFill(ctx,0,L.antherCol||'#e3be4a'); else _dotN[0]=0;
+  ctx.lineCap='butt'; _hdN=0;
 }
 function drawGrassFountain(ctx,L,S,H,rx,rnd,stemFor,a2,sn){
   const n=stemFor(L.ribbons||34), reach=H*(L.foliageHeight||0.7)*(L.ribbonLen||1.2), spread=L.ribbonSpread||0.7;
@@ -10752,15 +10789,33 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
     if (L.headStyle==='panicle'||L.headStyle==='pennant'||L.headStyle==='bristle'){
       // A culm here is only drawn while it carries a head: in Spring, before it flowers, there is none.
       if (oat && mature) drawHeadedCulms(ctx,L,S,H,crownRx,rnd,sway,a2,oat,blooming?S.bloom:null,sn,snow);
-    } else
+    } else {
+    // Blue grama's spikes, from the top stretch of each stem, laid after the stems from a stream of their own
+    const flag=a2&&L.headStyle==='flag', fr=flag?mulberry((seed^0x6a3ad1)>>>0):null;
+    const fbloom=flag&&blooming&&oat===S.bloom;
+    if (flag) _hdN=0;
     for (let i=0;i<sn;i++){
       grassCrownIn(ctx,crownRx,i/(sn-1),-1,rnd,0.7);
       const ox=(rnd()-0.5)*(L.stemSpread||8), len=H*((L.stemLen||0.8)+rnd()*(L.stemJitter===undefined?0.25:L.stemJitter));
       const tip=ox+(L.tipOffset===undefined?5:L.tipOffset)+sway*len*0.05;
+      if (flag && (!oat || !mature)){ grassCrownOut(ctx); continue; }   // no flower stem before it flowers
       if (snow) snow.push([tip+_crX,-len+_crY,2.3]);
-      ctx.strokeStyle=shade(S.fol,-10); ctx.lineWidth=1.2;
+      ctx.strokeStyle=shade(S.fol,-10); ctx.lineWidth=flag?(L.culmW||0.8):1.2;
       ctx.beginPath(); ctx.moveTo(ox*0.5,0); ctx.quadraticCurveTo(ox+2.5,-len*0.6,tip,-len); ctx.stroke();
       if (!oat || !mature){ grassCrownOut(ctx); continue; }
+      if (flag){
+        // the last spike at the tip of the stem, the others a little below it, all to one side of it,
+        // standing out nearly level and curving up; drier, they curl more
+        const heads=L.heads||2, cu=fbloom?0.35:0.8, side=fr()<0.5?-1:1;
+        for (let h2=0;h2<heads;h2++){
+          const t=1-h2*(L.headGap||Math.min(0.3,(L.headLen||9)*0.8/len)), bx=qBez(t,ox*0.5,ox+2.5,tip)+_crX, by=qBez(t,0,-len*0.6,-len)+_crY;
+          const e=0.05+0.3*fr()+h2*0.12+(L.headTilt||0), Ls=(L.headLen||9)*(0.85+0.3*fr())*(1-0.12*h2);
+          const dx=side*Math.cos(e), dy=-Math.sin(e), ux=side>0?dy:-dy, uy=side>0?-dx:dx;
+          headPush(bx,by, bx+dx*Ls*0.5+ux*Ls*0.12*cu,by+dy*Ls*0.5+uy*Ls*0.12*cu,
+                   bx+dx*Ls*(1-0.15*cu)+ux*Ls*0.35*cu,by+dy*Ls*(1-0.15*cu)+uy*Ls*0.35*cu, L.toothLen||2.2);
+        }
+        grassCrownOut(ctx); continue;
+      }
       ctx.fillStyle=oat;
       if (L.headStyle==='eyelash'){
         const heads=L.heads||1, headLen=L.headLen||9, teeth=L.teeth||8, toothLen=L.toothLen||2.2;
@@ -10785,6 +10840,8 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
           else { ctx.beginPath(); ctx.ellipse(px,py,sw,sh,0.5,0,7); ctx.fill(); } }
       }
       grassCrownOut(ctx);
+    }
+    if (flag) drawGramaFlags(ctx,L,oat,fbloom,fr);
     }
     if (snow && snow.length) snowAnchors=snow;
   }
