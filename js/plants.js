@@ -240,7 +240,13 @@
            A `vertgrass` head may be `plumeStyle:'reed'` (a feather reed's
            narrow feathered spindle; plumeHW its half-width as a share of
            plumeLen, plumeOpen how much looser it is in flower) or 'ear'
-           (a wild rye's wheat-like ear; plumeHW). A `fountaingrass` with
+           (a wild rye's wheat-like ear; plumeHW) or 'gama' (gamagrass's
+           fingers, beaded and female below, male above; femaleFrac,
+           plumeArch, antherCol, stigmaCol). A cloud grass with
+           `cloudStyle:'fork'` draws Indian ricegrass's open forking panicle
+           (panLen, panNodes, panSegs, glumeLen, branchW, glumeW, hairCol,
+           grainCol); a `moorgrass` with `headStyle:'feather'` a soft
+           spike-like panicle (headHW, headOpen). A `fountaingrass` with
            `brushStyle:'foxtail'` draws bottlebrushes that carry on along
            their culms: brushLen, brushHW, brushNod, culmFan.
    sea     per-season appearance, the Oudolf heart of the game:
@@ -535,7 +541,7 @@ const PLANTS = {
     group:'moorgrass', groupLabel:'Moor Grass', chip:'Autumn',
     space:12, spread:12, zones:[5,8], _legacyNative:false, sun:'part', moist:'dry', phen:'cool',
     look:{art2:true, sideScale:0.72, crownIn:12, leafSpread:0.7, hairs:24, hairLen:0.5, leaves:34, stems:10, fan:1.5, leafLen:0.58,
-      headStyle:'spike', culmLen:0.9, stemFan:0.3, headLen:0.17, headW:1.05, headHairs:true},
+      headStyle:'feather', culmLen:0.9, stemFan:0.3, headLen:0.19, headW:1.05, headHW:0.13, headOpen:0.7},
     blurb:'A neat European cool-season grass: fresh green mounds, pale upright seed wands in late summer, and quiet structure for dry shade.',
     sea:{Spring:{fol:'#8ead67'}, Summer:{fol:'#7f9f5e',bloom:'#d8d0b8',seed:'#d8d0b8'}, Fall:{fol:'#b4a65f',bloom:'#d8d0b8',seed:'#e2d6bc'}, Winter:{fol:'#a49a74',seed:'#d8ccb4'}}},
   bluemoorgrass:{ name:'Blue Moor Grass', latin:'Sesleria caerulea', form:'moorgrass', type:'grass', h:12, heightIn:12,
@@ -825,7 +831,7 @@ const PLANTS = {
     space:36, spread:48, zones:[4,10], nativeTo:['north-america','central-america','south-america'], provenance:'species', sun:'full', moist:'moist', phen:'warm',
     roles:['structure'],
     look:{art2:true, sideScale:0.82, crownIn:20, fountain:true, culms:8, ribbons:30, foliageHeight:0.6, ribbonLen:1.25, ribbonSpread:0.8,
-      ribbonDroop:0.6, ribbonW:3.0, fan:0.9, culmLen:0.88, plumeStyle:'spike', plumeLen:0.14, plumeW:0.6},
+      ribbonDroop:0.6, ribbonW:3.0, fan:0.9, culmLen:0.88, plumeStyle:'gama', plumeLen:0.17, plumeW:0.6},
     blurb:'A big, coarse, corn-leaved native of tallgrass prairie and stream banks, with broad arching leaves and odd spikes in early summer, seed below and pollen above. Give it room and moist soil; the leaf edges are sharp, and deer take the seed. Dwarf fakahatchee is its compact Florida relative.',
     sea:{Spring:{fol:'#6f8f5c',bloom:'#b08850'}, Summer:{fol:'#5f8250',bloom:'#b08850',seed:'#8f7a55'}, Fall:{fol:'#8d8a58',seed:'#86704e'}, Winter:{fol:'#9a8462',seed:'#80694b'}}},
   rubymuhly:{ name:'Ruby Muhly', latin:'Muhlenbergia reverchonii', form:'cloudgrass', type:'grass', h:20, heightIn:28,
@@ -9046,7 +9052,7 @@ const PLANTS = {
     space:36, spread:36, zones:[8,10], _legacyNative:true, sun:'full', moist:'dry', phen:'warm',
     roles:['matrix','structure','evergreen'],
     look:{art2:true, sideScale:0.7, crownIn:14, leaves:20, fan:1.55, bladeHW:1.4, foliageHeight:0.76,
-      plumeStyle:'spike', plumeLen:0.18, plumeW:0.65},
+      plumeStyle:'gama', plumeLen:0.18, plumeW:0.65},
     blurb:'A coarse, compact Florida grass that supplies evergreen structure in warm gardens, with narrow summer seed spikes. Cold can leave the foliage ragged. It is state-listed in Florida: buy nursery-propagated plants and never collect wild material.',
     sea:{Spring:{fol:'#6d8c58'}, Summer:{fol:'#5e824f',bloom:'#b69b65'}, Fall:{fol:'#667f51',bloom:'#aa8f5f',seed:'#967c55'}, Winter:{fol:'#768064',seed:'#8d7756'}}},
   nativeblueporterweed:{ name:'Native Blue Porterweed', latin:'Stachytarpheta jamaicensis', synonyms:['Stachytarpheta indica var. jamaicensis'], form:'shrub', type:'forb', h:12, heightIn:12,
@@ -9102,9 +9108,9 @@ const PLANTS = {
   indianricegrass:{ name:'Indian Ricegrass', latin:'Eriocoma hymenoides', synonyms:['Achnatherum hymenoides','Oryzopsis hymenoides','Stipa hymenoides'], form:'cloudgrass', type:'grass', h:19, heightIn:24,
     space:18, spread:24, zones:[3,9], _legacyNative:true, sun:'full', moist:'dry', phen:'cool',
     roles:['matrix','movement','dry','gravel'],
-    look:{art2:true, sideScale:0.66, crownIn:10, leaves:24, leafFan:1.70, leafLen:0.48, bladeSpread:0.62, leafW:0.72,
+    look:{art2:true, sideScale:0.81, crownIn:10, leaves:24, leafFan:1.70, leafLen:0.48, bladeSpread:0.62, leafW:0.72,
       stems:7, stemFan:0.50, stemBase:9, stemLean:0.05, panicle:true, cloudTop:0.90,
-      cloudDots:5, cloudWidth:15, cloudHeight:12, cloudRadius:1.25, cloudSquash:1.8, cloudAwn:2.8},
+      cloudDots:5, cloudWidth:15, cloudHeight:12, cloudRadius:1.25, cloudSquash:1.8, cloudAwn:2.8, cloudStyle:'fork', panLen:0.38, stemW:0.7},
     blurb:'An airy dryland grass with pale open seedheads over a compact leaf base. Establishment can take two to five years and plants may be short- to medium-lived; match nursery or seed provenance to the site elevation.',
     sea:{Spring:{fol:'#7d8d6f',bloom:'#ded6bc'}, Summer:{fol:'#a59a74',bloom:'#e6ddc5'}, Fall:{fol:'#b39a6f',seed:'#d8cdb5'}, Winter:{fol:'#a7906c',seed:'#d1c6ad'}}},
   rockymountainpenstemon:{ name:'Rocky Mountain Penstemon', latin:'Penstemon strictus', form:'spike', type:'forb', h:32, heightIn:30,

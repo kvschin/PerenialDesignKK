@@ -1075,6 +1075,21 @@ The fountain grass cultivars' `h` had made up for the fixed-size bottlebrush; wi
 'Cassian' 36 to 41, 'Burgundy Bunny' 13 to 20, 'Piglet' 13 to 20). 'Little Bunny' loses its excuse in the height test.
 All 18 changed choices draw at 92-103% of their heights. Sources: `grass-sources.json`, `heads`.
 
+## Indian ricegrass, gamagrass and autumn moor grass heads (0.9.193)
+
+- **Indian Ricegrass** drew five big glossy pearls on bare stems. Its panicle is open, about as wide as it is long,
+  branches in pairs that fork, each pedicel ending in one spikelet: two pale papery glumes round a small dark seed in
+  long white hairs (the Flora of North America text, via SEINet). `cloudStyle:'fork'` draws that; the seed falls in
+  summer and the empty glumes stand on into winter. It now spreads to 71% of its listed spread, from 51%.
+- **Eastern Gamagrass** and **Dwarf Fakahatchee Grass** drew a thin blade with a few rays at its foot, which read as the
+  stem carrying on above the head. MBG: finger-like spikes, female below with purple stigmas, male above with orange
+  stamens, like corn. `plumeStyle:'gama'` draws one to three arching fingers from the top of each culm, beaded below,
+  the male part falling after flowering and the beads dropping through winter.
+- **Autumn Moor Grass** drew one filled oval with a few ticks. `headStyle:'feather'` lays the feather reed's soft
+  spindle over the last stretch of its culm, held looser (MBG: narrow spikes that turn silvery-white).
+
+All four draw at 93-105% of their heights. Sources: `grass-sources.json`, `heads`, batch 'heads-2'.
+
 ## Proposed order
 
 1. **Fixes with no design question.** Shipped in 0.9.88.

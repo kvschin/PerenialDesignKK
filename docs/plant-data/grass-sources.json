@@ -1,6 +1,6 @@
 {
   "reviewed": "2026-11-17",
-  "note": "The grass audit's missing species (docs/plant-data/grass-audit.md), in four batches: 'add-first', the twelve of the 'Add first' table, added in 0.9.91, 'europe', the ten of 'Europe and design grasses', added in 0.9.92, 'worth-adding', the twelve of 'Worth adding next', added in 0.9.130, and 'decided', giant miscanthus from 'Decide before adding', added with them. The cultivars list ends in batch 'cultivars' (0.9.131), the audit's 'Missing cultivars' table: seventeen choices on the species they belong to, with the Molinia subsp. caerulea selections on the species record, the tall subsp. arundinacea ones on 'Transparent', which draws them, and the two feather reed grass sports on 'Karl Foerster'. Each row is the record as written, its sources, and where the sources disagree, what was chosen and why. Hoffman's figures come from its catalog listing at https://hoffmannursery.com/plants, read through a browser because the site refuses a plain fetch. RHS hardiness ratings are the RHS's own scale (H4 is -10 to -5 C, H5 -15 to -10, H6 -20 to -15, H7 below -20) and are not USDA zones; a European nursery gives no USDA zone at all, so the zones in the European batch lean on US nurseries. Colours are authored throughout. The 'switchgrass' list (0.9.181) reviews every Panicum virgatum choice against MBG, NVK, Chicago Botanic Garden's trial and the 'Purple Tears' patent: sizes, colours and the drawing, when switchgrass was redrawn as leafy culms under the smoke cloud; batch 'switchgrass-added' (0.9.182) is the six popular cultivars the catalog lacked. The 'heads' list (0.9.192) gives the sources for the feather reed, fountain grass and wild rye heads drawn in that release, and the fountain grass heights solved again with them.",
+  "note": "The grass audit's missing species (docs/plant-data/grass-audit.md), in four batches: 'add-first', the twelve of the 'Add first' table, added in 0.9.91, 'europe', the ten of 'Europe and design grasses', added in 0.9.92, 'worth-adding', the twelve of 'Worth adding next', added in 0.9.130, and 'decided', giant miscanthus from 'Decide before adding', added with them. The cultivars list ends in batch 'cultivars' (0.9.131), the audit's 'Missing cultivars' table: seventeen choices on the species they belong to, with the Molinia subsp. caerulea selections on the species record, the tall subsp. arundinacea ones on 'Transparent', which draws them, and the two feather reed grass sports on 'Karl Foerster'. Each row is the record as written, its sources, and where the sources disagree, what was chosen and why. Hoffman's figures come from its catalog listing at https://hoffmannursery.com/plants, read through a browser because the site refuses a plain fetch. RHS hardiness ratings are the RHS's own scale (H4 is -10 to -5 C, H5 -15 to -10, H6 -20 to -15, H7 below -20) and are not USDA zones; a European nursery gives no USDA zone at all, so the zones in the European batch lean on US nurseries. Colours are authored throughout. The 'switchgrass' list (0.9.181) reviews every Panicum virgatum choice against MBG, NVK, Chicago Botanic Garden's trial and the 'Purple Tears' patent: sizes, colours and the drawing, when switchgrass was redrawn as leafy culms under the smoke cloud; batch 'switchgrass-added' (0.9.182) is the six popular cultivars the catalog lacked. The 'heads' list (0.9.192) gives the sources for the feather reed, fountain grass and wild rye heads drawn in that release, and the fountain grass heights solved again with them; batch 'heads-2' (0.9.193) Indian ricegrass, the gamagrasses and autumn moor grass.",
   "plants": [
     {
       "suggestedKey": "bottlebrushgrass",
@@ -2389,6 +2389,57 @@
       ],
       "estimates": {
         "look": "NC State: 'A narrow blue-green spike in early summer that turns beige'; inflorescence a spike. MBG (giant wild rye): 'Dense spikes of small, light green flowers bloom in summer and mature to light brown'. So a stout, dense ear like wheat's. Blue lyme's flowering spike was straw-coloured (#c8c3a0); it is blue-green now, its seed beige as before."
+      }
+    },
+    {
+      "ref": "indianricegrass",
+      "batch": "heads-2",
+      "proposed": {
+        "cloudStyle": "fork",
+        "panLen": 0.38,
+        "stemW": 0.7,
+        "sideScale": 0.81
+      },
+      "sources": [
+        "https://swbiodiversity.org/seinet/taxa/index.php?taxon=Achnatherum+hymenoides",
+        "https://www.fs.usda.gov/database/feis/plants/graminoid/achhym/all.html"
+      ],
+      "estimates": {
+        "look": "SEINet (the Flora of North America text): 'Panicles 9-20 cm long, 8-14 cm wide; branches ascending to strongly divergent... pedicels paired, conspicuously divaricate'; glumes 5-9 mm, saccate below, acuminate; florets 3-4.5 mm, obovoid, densely pilose with hairs 2.5-6 mm; awns 3-6 mm, rapidly deciduous. FEIS: 'seedstalks are open, loosely branched, or with lacy tops'. So an open panicle about as wide as it is long, branches in pairs that fork, each pedicel ending in one spikelet of two pale glumes round a small dark seed in long white hairs. The seed falls in summer; the empty glumes are drawn on into winter. It drew five big glossy pearls on bare stems."
+      }
+    },
+    {
+      "ref": "easterngamagrass",
+      "batch": "heads-2",
+      "applies": [
+        "easterngamagrass",
+        "dwarffakahatcheegrass"
+      ],
+      "proposed": {
+        "plumeStyle": "gama",
+        "plumeLen": 0.17
+      },
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=285221"
+      ],
+      "estimates": {
+        "look": "MBG: 'Finger-like flower spikes arch to 10\" long above the foliage from May to September. Flower spikes have separate male (orange stamens) and female (purple stigmas) flowers on the same spike (monoecious), somewhat similar to native corn'; bloom description 'Purple (female) and Orange (male)'. So one to three arching fingers from the top of each culm, the lower part hard beads with purple stigmas, the upper part male with orange anthers; the male part falls after flowering and the beads ripen and drop. It drew a thin blade with a few rays at its foot, which read as the stem carrying on above the head. plumeLen 0.14 to 0.17: 10 in on a 5 ft plant."
+      }
+    },
+    {
+      "ref": "sesleria",
+      "batch": "heads-2",
+      "proposed": {
+        "headStyle": "feather",
+        "headLen": 0.19,
+        "headHW": 0.13,
+        "headOpen": 0.7
+      },
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=285384"
+      ],
+      "estimates": {
+        "look": "MBG: 'narrow flower spikes rising above the foliage clump in summer... Flowers give way in autumn to silvery-white inflorescences'. So a narrow spike-like panicle, soft and pale, drawn with the feather reed's painter held looser. It was one filled oval with a few ticks."
       }
     }
   ]

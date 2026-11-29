@@ -9520,6 +9520,125 @@ function drawFoxtailHeads(ctx,col,open,winter,hr){
   ctx.globalAlpha=ga*0.8; thrStroke(ctx,1,shade(col,2)); thrStroke(ctx,2,shade(col,28));
   ctx.globalAlpha=ga; ctx.lineCap='butt'; _hdN=0;
 }
+/* Head j's axis between t=a and t=b, as a quadratic of its own, into _hdS. */
+const _hdS = new Float64Array(6);
+function headSub(j,a,b){
+  const k=j*7, x0=_hdP[k], y0=_hdP[k+1], cx=_hdP[k+2], cy=_hdP[k+3], x1=_hdP[k+4], y1=_hdP[k+5];
+  const P=(t,p0,c,p1)=>{ const u=1-t; return u*u*p0+2*u*t*c+t*t*p1; }, D=(t,p0,c,p1)=>2*((1-t)*(c-p0)+t*(p1-c));
+  _hdS[0]=P(a,x0,cx,x1); _hdS[1]=P(a,y0,cy,y1); _hdS[4]=P(b,x0,cx,x1); _hdS[5]=P(b,y0,cy,y1);
+  _hdS[2]=_hdS[0]+(b-a)*D(a,x0,cx,x1)/2; _hdS[3]=_hdS[1]+(b-a)*D(a,y0,cy,y1)/2;
+}
+const GAMA_MALE = new Float64Array(HD_N+1);
+for (let i=0;i<=HD_N;i++){ const t=i/HD_N; GAMA_MALE[i]=0.85-0.5*t; }
+/* Gamagrass (Tripsacum): a spike, or two or three from one point like fingers, arching. The lower
+   part is female, hard bead-like segments with purple stigmas out of them in flower; the upper
+   part is male, two rows of spikelets hung with orange anthers, and it falls once it has shed its
+   pollen, leaving the beads, which drop off one by one through the winter. Drawn as a blade with a
+   few rays at its foot, the head read as the stem carrying on past a tuft. */
+function drawGamaHeads(ctx,L,S,col,blooming,winter,hr){
+  const n=_hdN; if (!n) return;
+  const ff=L.femaleFrac||0.3, ga=ctx.globalAlpha; let wsum=0;
+  for (let j=0;j<n;j++) wsum+=_hdP[j*7+6];
+  const w=wsum/n;
+  // the beads are green while the plant flowers and ripen to the seed colour
+  const bead=blooming&&S.fol?mixHex(S.fol,S.seed||col,0.45):(S.seed||col);
+  if (blooming){
+    ctx.beginPath();
+    for (let j=0;j<n;j++){ headSub(j,ff,1); ribbonPath(ctx,_hdS[0],_hdS[1],_hdS[2],_hdS[3],_hdS[4],_hdS[5],GAMA_MALE,_hdP[j*7+6]*0.62,0,0,true); }
+    ctx.fillStyle=shade(col,-22); ctx.fill();
+    // the male spikelets in two rows, then the anthers hanging off them
+    for (let j=0;j<n;j++){
+      const hw=_hdP[j*7+6], len=headLen(j), m=Math.max(4,Math.min(14,Math.round(len*(1-ff)/(hw*0.9))));
+      for (let i=0;i<m;i++){
+        const s=(i&1)?1:-1, t0=ff+(1-ff)*(i+0.15)/m, t1=Math.min(1,t0+(1-ff)*1.5/m);
+        headAt(j,t0); const ax=_hdQ[0], ay=_hdQ[1], dx=_hdQ[2], dy=_hdQ[3], nx=-dy*s, ny=dx*s;
+        headAt(j,t1); const bx=_hdQ[0], by=_hdQ[1], wl=hw*(0.85-0.4*t0);
+        const ex=bx+nx*wl*0.5, ey=by+ny*wl*0.5;
+        thrPush(nx*LIT.x+ny*LIT.y>0?2:0, ax+nx*wl*0.1, ay+ny*wl*0.1, ex, ey);
+        if (hr()<0.7){ const hx=ex+nx*wl*0.2+(hr()-0.5)*wl*0.3, hy=ey+wl*0.3; thrPush(1,hx,hy,hx+(hr()-0.5)*wl*0.4,hy+wl*(0.9+0.5*hr())); }
+      }
+    }
+    ctx.lineCap='round'; ctx.lineWidth=Math.max(0.45,w*0.52);
+    thrStroke(ctx,0,shade(col,-8)); thrStroke(ctx,2,shade(col,14));
+    ctx.lineWidth=Math.max(0.4,w*0.36); thrStroke(ctx,1,L.antherCol||'#d8772c');
+  }
+  // the beads, end to end with a notch between each, lit along one side
+  for (let j=0;j<n;j++){
+    const hw=_hdP[j*7+6], len=headLen(j), nb=Math.max(3,Math.min(8,Math.round(len*ff/(hw*1.35))));
+    const keep=winter?Math.max(2,Math.round(nb*0.6)):nb;
+    for (let k=0;k<keep;k++){
+      const t0=ff*(k+0.12)/nb, t1=ff*(k+0.8)/nb;
+      headAt(j,t0); const ax=_hdQ[0], ay=_hdQ[1], dx=_hdQ[2], dy=_hdQ[3];
+      headAt(j,t1); const bx=_hdQ[0], by=_hdQ[1];
+      thrPush(0,ax,ay,bx,by);
+      const lx=LIT.x*hw*0.32, ly=LIT.y*hw*0.2; thrPush(2,ax+lx,ay+ly,bx+lx,by+ly);
+      if (blooming){                               // purple stigmas, feathery, two to a bead
+        const mx=(ax+bx)/2, my=(ay+by)/2;
+        for (let s=-1;s<=1;s+=2){
+          const nx=-dy*s, ny=dx*s, r=hw*(1.6+1.4*hr()), wob=(hr()-0.5)*hw*0.9;
+          const qx=mx+nx*r*0.55+dx*hw*0.3-ny*wob, qy=my+ny*r*0.55+dy*hw*0.3+nx*wob;
+          thrPush(1,mx+nx*hw*0.35,my+ny*hw*0.35,qx,qy);
+          thrPush(1,qx,qy,mx+nx*r+dx*hw*(0.4+0.8*hr()),my+ny*r+dy*hw*(0.4+0.8*hr()));
+        }
+      }
+    }
+  }
+  ctx.lineCap='round'; ctx.lineWidth=Math.max(0.6,w*(blooming?1.2:1.45)); thrStroke(ctx,0,shade(bead,-14));
+  ctx.lineWidth=Math.max(0.35,w*0.42); thrStroke(ctx,2,shade(bead,22));
+  if (blooming){ ctx.lineWidth=Math.max(0.3,w*0.24); ctx.globalAlpha=ga*0.9; thrStroke(ctx,1,L.stigmaCol||'#8a4a86'); ctx.globalAlpha=ga; }
+  else _thrN[1]=0;
+  ctx.lineCap='butt'; _hdN=0;
+}
+/* Indian ricegrass (Eriocoma hymenoides): an open panicle nearly as wide as it is long, its branches
+   in pairs, spreading wide and forking, every pedicel bent away from the last, each ending in ONE
+   spikelet: two pale papery glumes round a small dark seed in long white hairs. The seed drops in
+   summer and the empty glumes stand on into winter. It drew a handful of big pearls on bare stems.
+   Laid per stem into the thread buckets (0 branches, 1 glumes) and the dot scratch (0 hairs,
+   1 seeds), in plant coordinates, and drawn once for the plant by flushForkPanicles. */
+const DOT_MAX = 480;
+const _dotP = [new Float64Array(DOT_MAX*3), new Float64Array(DOT_MAX*3)], _dotN = [0,0];
+function dotPush(b,x,y,r){ const n=_dotN[b]; if (n>=DOT_MAX) return; const a=_dotP[b], j=n*3; a[j]=x; a[j+1]=y; a[j+2]=r; _dotN[b]=n+1; }
+function dotFill(ctx,b,col){
+  const n=_dotN[b]; if (!n) return;
+  const a=_dotP[b]; ctx.fillStyle=col; ctx.beginPath();
+  for (let i=0;i<n;i++){ const j=i*3; ctx.moveTo(a[j]+a[j+2],a[j+1]); ctx.arc(a[j],a[j+1],a[j+2],0,6.2832); }
+  ctx.fill(); _dotN[b]=0;
+}
+function forkPanicle(x,y,dx,dy,P,L,seedy,hr){
+  const g=Math.max(1.2,P*(L.glumeLen||0.1)), nodes=L.panNodes||3, segs=L.panSegs||2;
+  const spk=(ex,ey,ux,uy)=>{
+    for (let s=-1;s<=1;s+=2){ const a=s*0.24, c=Math.cos(a), si=Math.sin(a);
+      thrPush(1,ex,ey,ex+(ux*c-uy*si)*g,ey+(ux*si+uy*c)*g); }
+    if (hr()<seedy){ const sx=ex+ux*g*0.42, sy=ey+uy*g*0.42; dotPush(0,sx,sy,g*0.45); dotPush(1,sx,sy,g*0.2); }
+  };
+  for (let k=0;k<nodes;k++){
+    const f=k/nodes*0.72, nx=x+dx*P*f, ny=y+dy*P*f;
+    for (let s=-1;s<=1;s+=2){
+      const a=s*(0.7+0.55*hr())*(1-0.3*f), c=Math.cos(a), si=Math.sin(a);
+      let ux=dx*c-dy*si, uy=dx*si+dy*c, px=nx, py=ny;
+      const seg=P*0.8*(1-f*0.7)*(0.75+0.45*hr())/segs;
+      for (let q=0;q<segs;q++){
+        const z=(q&1)?-s:s, qx=px+ux*seg, qy=py+uy*seg+seg*0.12*q;
+        thrPush(0,px,py,qx,qy);
+        // a pedicel bent away from the way the branch kinks next, ending in its spikelet
+        const pa=-z*(0.75+0.4*hr()), pc=Math.cos(pa), ps=Math.sin(pa), vx=ux*pc-uy*ps, vy=ux*ps+uy*pc, pl=seg*(0.6+0.35*hr());
+        thrPush(0,qx,qy,qx+vx*pl,qy+vy*pl); spk(qx+vx*pl,qy+vy*pl,vx,vy);
+        const ka=z*0.38, kc=Math.cos(ka), ks=Math.sin(ka), tx=ux*kc-uy*ks; uy=ux*ks+uy*kc; ux=tx;
+        px=qx; py=qy;
+      }
+      spk(px,py,ux,uy);
+    }
+  }
+  thrPush(0,x+dx*P*0.72,y+dy*P*0.72,x+dx*P,y+dy*P); spk(x+dx*P,y+dy*P,dx,dy);
+}
+function flushForkPanicles(ctx,col,L){
+  const ga=ctx.globalAlpha;
+  ctx.lineCap='round'; ctx.lineWidth=L.branchW||0.38; thrStroke(ctx,0,shade(col,-30));
+  ctx.lineWidth=L.glumeW||0.55; thrStroke(ctx,1,shade(col,10));
+  ctx.globalAlpha=ga*0.6; dotFill(ctx,0,L.hairCol||'#f4f0e6'); ctx.globalAlpha=ga;
+  dotFill(ctx,1,L.grainCol||'#3c3226');
+  ctx.lineCap='butt';
+}
 function drawGrassFountain(ctx,L,S,H,rx,rnd,stemFor,a2,sn){
   const n=stemFor(L.ribbons||34), reach=H*(L.foliageHeight||0.7)*(L.ribbonLen||1.2), spread=L.ribbonSpread||0.7;
   const droop=L.ribbonDroop===undefined?0.55:L.ribbonDroop, w=L.ribbonW||1.1, half=n>>1, bands=L.bands;
@@ -10166,7 +10285,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
     // culm vanishes against a lawn and the plumes hang over nothing.
     const culmCol=folH<1&&plume?shade(S.fol?mixHex(S.fol,plume,0.4):plume,-14):null;
     // A feather reed's panicle or a wild rye's ear is laid after the leaves, from a stream of its own.
-    const hst=a2&&plume&&mature&&(L.plumeStyle==='reed'||L.plumeStyle==='ear')?L.plumeStyle:null;
+    const hst=a2&&plume&&mature&&(L.plumeStyle==='reed'||L.plumeStyle==='ear'||L.plumeStyle==='gama')?L.plumeStyle:null;
     const hr=hst?mulberry((seed^0x5eed71)>>>0):null;
     const open=hst==='reed'&&blooming&&plume===S.bloom?(L.plumeOpen===undefined?0.45:L.plumeOpen)*Math.min(1,blv*1.4):0;
     if (hst) _hdN=0;
@@ -10205,7 +10324,16 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
           const plumeNod=Math.max(-10,Math.min(10,L.plumeNod||0));
           const nodDir=tip===baseX?(i%2?1:-1):Math.sign(tip-baseX);
           const nodX=nodDir*Math.abs(plumeNod), nodY=Math.abs(plumeNod)*0.42;
-          if (hst){
+          if (hst==='gama'){
+            // one to three fingers from the top of the culm, fanned a little and arching over
+            let dx=(tip-baseX)*0.5, dy=-len*0.38; const dl=Math.hypot(dx,dy)||1; dx/=dl; dy/=dl;
+            const nf=1+(hr()<0.55?1:0)+(hr()<0.2?1:0), x0=tip+_crX, y0=py0+_crY, hw=ph*(L.plumeHW||0.075);
+            for (let f=0;f<nf;f++){
+              const fa=(nf>1?(f/(nf-1)-0.5)*0.7:0)+(hr()-0.5)*0.2, c=Math.cos(fa), si=Math.sin(fa), ux=dx*c-dy*si, uy=dx*si+dy*c;
+              const l=ph*(0.85+0.3*hr()), out=Math.sign(ux)||((f&1)?1:-1), bend=(L.plumeArch||0.3)*(0.5+Math.abs(ux));
+              headPush(x0,y0, x0+ux*l*0.5,y0+uy*l*0.5, x0+ux*l*0.9+out*l*0.12*bend+sway*l*0.06,y0+uy*l*0.9+l*0.28*bend, hw);
+            }
+          } else if (hst){
             // the culm's own direction at its tip, held nearer upright, the head bowing a little
             let dx=(tip-baseX)*0.5*(hst==='reed'?0.7:0.85), dy=-len*0.38; const dl=Math.hypot(dx,dy)||1; dx/=dl; dy/=dl;
             const x0=tip+_crX, y0=py0+_crY, bow=(hr()-0.5)*ph*0.06;
@@ -10266,6 +10394,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
     }
     if (hst==='reed') drawReedHeads(ctx,plume,open,hr);
     else if (hst==='ear') drawEarHeads(ctx,plume,hr);
+    else if (hst==='gama') drawGamaHeads(ctx,L,S,plume,blooming&&plume===S.bloom,season==='Winter',hr);
     if (sn) snowAnchors=sn;
   }
   else if (P.form === 'turkeyfoot'){ // big bluestem: very tall, 3-pronged tips
@@ -10367,6 +10496,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
     const sn = stemFor(L.stems||6), cloud=S.seed||(blooming?S.bloom:null), panicle=S.panicle||cloud;
     const stemFan=L.stemFan!==undefined?L.stemFan:null, topF=L.cloudTop||0.92;
     const snow=grassSnowOn(season,mature);
+    // Indian ricegrass's forking panicle, from a stream of its own; its seed falls in summer
+    const fork=L.cloudStyle==='fork'&&a2&&cloud&&mature, fr=fork?mulberry((seed^0x91ce5a)>>>0):null;
+    const seedy=!fork?0:!S.seed?1:season==='Winter'?0:0.2;
     // a smoke cloud is coloured by the bloom while it blooms, then by the seed it fades to
     if (L.cloudStyle==='smoke'){
       const smoke=(blooming?S.bloom:null)||S.seed;
@@ -10386,6 +10518,13 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       const snowAt=(x,y)=>{ const d=(x-tip)*(x-tip)+(y-scY)*(y-scY); if (d<snD){ snD=d; snX=x; snY=y; } };
       ctx.strokeStyle=shade(S.fol,-12); ctx.lineWidth=L.stemW||1.1;
       ctx.beginPath(); ctx.moveTo(ox*0.5,0); ctx.quadraticCurveTo(ox,-len*0.6,tip,-len*topF); ctx.stroke();
+      if (fork){
+        // the panicle carries on along the culm's own direction from its top
+        let dx=tip-ox, dy=-len*topF+len*0.6; const dl=Math.hypot(dx,dy)||1; dx/=dl; dy/=dl;
+        const P=H*(L.panLen||0.35);
+        forkPanicle(tip+_crX,-len*topF+_crY,dx,dy,P,L,seedy,fr);
+        snX=tip+dx*P*0.45; snY=-len*topF+dy*P*0.45;
+      } else
       if (cloud && mature){ ctx.fillStyle=cloud;
         const dots=L.cloudDots||9, cloudW=L.cloudWidth||15, cloudH=L.cloudHeight||11, dotR=L.cloudRadius||0.9;
         // ART2 batches all of a stem's panicle branches into ONE stroke instead
@@ -10450,6 +10589,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       if (snow) snow.push([snX+_crX,snY+_crY,2.2]);
       grassCrownOut(ctx);
     }
+    if (fork) flushForkPanicles(ctx,cloud,L);
     if (snow) snowAnchors=snow;
   }
   else if (P.form === 'feathergrass'){
@@ -10530,6 +10670,19 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
           if (snow && i%3===0) snow.push([x1,y1+hl*0.3,2.2]);
         }
         ctx.stroke(); fcDraw(ctx,seed,16,-10);
+      } else if (L.headStyle==='feather'){
+        // a narrow spike-like panicle over the last stretch of its culm, soft with spikelets laid
+        // round it and fluffy at the edge: autumn moor grass's silvery heads, which drew as one
+        // filled oval with a few ticks off it. The feather reed's painter, held looser.
+        const hr=mulberry((rnd()*4294967296)>>>0), hw2=L.headHW||0.15;
+        _hdN=0;
+        for (let i=0;i<m;i++){
+          const x1=_stX[i], y1=_stY[i], dx=x1-_stCX[i], dy=y1-_stCY[i], d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d;
+          const x0=x1-ux*hl, y0=y1-uy*hl;
+          headPush(x0,y0,(x0+x1)/2,(y0+y1)/2,x1,y1,hl*hw2);
+          if (snow && i%2===0) snow.push([x1-ux*hl*0.3,y1-uy*hl*0.3,2.2]);
+        }
+        drawReedHeads(ctx,seed,L.headOpen===undefined?0.8:L.headOpen,hr);
       } else {
         for (let i=0;i<m;i++){
           const x1=_stX[i], y1=_stY[i], dx=x1-_stCX[i], dy=y1-_stCY[i], rot=Math.atan2(dx,-dy);

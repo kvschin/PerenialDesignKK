@@ -1572,8 +1572,8 @@ test('daisy family: buttons are the colour the plants are, and look-alikes stay 
 
 test('ornamental grass forms keep distinct silhouettes and picker entries', () => {
   assertEqual(PLANTS.sesleria.form, 'moorgrass', 'autumn moor grass should not reuse the airy cloudgrass silhouette');
-  assert(PLANTS.sesleria.look.headStyle === 'spike' && PLANTS.sesleria.look.stems >= 4,
-    'autumn moor grass needs short upright seed wands');
+  assert(PLANTS.sesleria.look.headStyle === 'feather' && PLANTS.sesleria.look.stems >= 4,
+    'autumn moor grass needs short upright seed wands, soft and feathery');
   assertEqual(PLANTS.tuftedhair.form, 'cloudgrass', 'tufted hairgrass keeps the airy seed-cloud form');
   assertEqual(PLANTS.hakone.form, 'forestgrass', 'japanese forest grass keeps its cascading forestgrass form');
   assert(PLANTS.hakone.look.leaves >= 20, 'japanese forest grass needs a fuller flowing mound');

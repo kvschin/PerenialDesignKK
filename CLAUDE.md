@@ -9353,6 +9353,25 @@ multiplies by the species' `h`), so a species drawn shorter takes its cultivars 
 'Eldorado' 17% narrower, 'Bronzeschleier' 28%), one drawn taller takes them wider (fountain grass's, 11-24%), and a
 cultivar drawn shorter over a fixed-size cloud widens that cloud. 25 choices took a wider `sideScale`, measured on real pixels in `dev/grass-review.html?check` and on the
 recorded geometry. The dev-only Classic renderer is not held: it draws 'Red October' and Slender Indiangrass 10-12% off.
+**Indian ricegrass, gamagrass and autumn moor grass heads (0.9.193; `cloudStyle:'fork'`, `plumeStyle:'gama'`,
+moorgrass `headStyle:'feather'`; `forkPanicle`, `flushForkPanicles`, `dotPush`/`dotFill`, `drawGamaHeads`, `headSub`,
+draw.js).** Indian ricegrass drew five big glossy pearls on bare stems. `fork` lays, per stem, an open panicle about as
+wide as it is long (`panLen` 0.38 of the height): `panNodes` (3) pairs of branches spreading wide, each `panSegs` (2)
+kinked segments with a pedicel bent away from the kink at each, every pedicel ending in ONE spikelet, two pale glumes
+(thread bucket 1) round a dark seed (`_dotP[1]`) in a halo of white hairs (`_dotP[0]`, drawn at 0.6 alpha). Everything
+is pushed in plant coordinates (`_crX`/`_crY` added) from a stream of its own and drawn once after the stem loop. The
+seed is in every spikelet while the plant flowers, a fifth of them in fall, none in winter, where the empty glumes stand.
+Gamagrass (and dwarf fakahatchee) drew a thin blade with rays at its foot, so the stem seemed to carry on above the
+head; `gama` pushes one to three fingers from the top of each culm (the culm's tangent, fanned 0.7 rad, arching by
+`plumeArch`), and `drawGamaHeads` draws the male part (`femaleFrac` up, 0.3) only while the record blooms: a ribbon
+(`headSub` cuts the axis), two rows of spikelets, orange anthers (`antherCol`) hanging; then the female beads as capped
+strokes with a notch between, green in flower and the seed colour ripe, stouter ripe, purple stigmas (`stigmaCol`) in
+flower, and in winter only the lower 60% left. Autumn moor grass's head was one filled oval with a few ticks;
+`feather` lays `drawReedHeads` over the last `headLen` of the culm at `headHW` 0.13 and `headOpen` 0.7. Only these
+four choices draw differently (1,773 hashed); heights 93-105%; 96 sprites and 224 pictures clean after Indian
+ricegrass's `sideScale` went 0.66 to 0.81 (it spreads to 71% of its spread, from 51%). A bake: ricegrass 0.45 to 0.6 ms
+in flower and 0.35-0.41 in seed, gamagrass 0.55 to 0.75 in flower, fakahatchee 0.5 to 0.75, moor grass 0.39 to 0.53.
+Sources: `grass-sources.json` `heads`, batch 'heads-2'.
 **Feather reed, fountain grass and wild rye heads (0.9.192; `plumeStyle:'reed'|'ear'`, `brushStyle:'foxtail'`;
 `headPush`, `headAt`, `headTufts`, `drawReedHeads`, `drawEarHeads`, `drawFoxtailHeads`, `REED_PROF`/`EAR_PROF`/
 `FOX_PROF`, draw.js).** Feather reed grass, American Beachgrass, Blue Lyme Grass and Giant Wild Rye drew the `spike`

@@ -3784,6 +3784,73 @@ test('feather reed, wild rye and fountain grass heads are spikes in the round, n
   } finally { drawReedHeads=oR; drawEarHeads=oE; drawFoxtailHeads=oF; drawBlade=oB; drawFloret=oFl; thrPush=oT; ART2.on=was; }
 });
 
+test('Indian ricegrass forks, gamagrass carries corn-like fingers, autumn moor grass is feathery', () => {
+  // Indian ricegrass drew a handful of big pearls on bare stems; its panicle is open, about as wide as
+  // it is long, branches in pairs forking and bent, each ending in one spikelet of two papery glumes
+  // round a dark hairy seed that falls in summer (FNA, via SEINet). Gamagrass drew a thin blade with a
+  // tuft at its foot, so the stem seemed to carry on past the head; its spikes are fingers from the top
+  // of the culm, beaded and female below with purple stigmas, male above with orange anthers, the male
+  // part falling after flowering (MBG). Autumn moor grass's head was one oval with a few ticks.
+  const was=ART2.on, oFP=forkPanicle, oFF=flushForkPanicles, oG=drawGamaHeads, oR=drawReedHeads, oFl=drawFloret, oTS=thrStroke;
+  const nul=new Proxy({},{get(o,p){ if(p in o)return o[p];
+      if(p==='createLinearGradient'||p==='createRadialGradient')return ()=>({addColorStop(){}}); return ()=>{}; },
+    set(o,p,v){o[p]=v;return true;}});
+  let pans=[], flush=null, gama=null, reed=null, florets=0, strokes=[];
+  try { ART2.on=true;
+    forkPanicle=(x,y,dx,dy,P,L,seedy,hr)=>{ const b0=_thrN[0], g0=_thrN[1], s0=_dotN[1];
+      oFP(x,y,dx,dy,P,L,seedy,hr);
+      const pts=[]; for (let i=b0;i<_thrN[0];i++){ const j=i*4; pts.push([_thr[0][j],_thr[0][j+1]],[_thr[0][j+2],_thr[0][j+3]]); }
+      pans.push({x,y,P,pts,glumes:_thrN[1]-g0,seeds:_dotN[1]-s0}); };
+    flushForkPanicles=(...a)=>{ flush=true; return oFF(...a); };
+    drawGamaHeads=(ctx,L,S,col,blooming,winter,hr)=>{ gama={blooming,heads:[]}; for (let j=0;j<_hdN;j++) gama.heads.push(Array.from(_hdP.slice(j*7,j*7+7))); return oG(ctx,L,S,col,blooming,winter,hr); };
+    drawReedHeads=(ctx,col,open,hr)=>{ reed={n:_hdN,open}; return oR(ctx,col,open,hr); };
+    drawFloret=(...a)=>{ florets++; return oFl(...a); };
+    thrStroke=(ctx,b,col)=>{ if (_thrN[b]) strokes.push(col); return oTS(ctx,b,col); };
+    // Indian ricegrass
+    const RL=PLANTS.indianricegrass.look;
+    assertEqual(RL.cloudStyle,'fork','Indian ricegrass forks');
+    for (const season of ['Spring','Summer','Fall','Winter']) for (const seed of [7,101,4410]){
+      const at=`indianricegrass ${season} seed ${seed}`;
+      pans=[]; flush=null; florets=0; drawPlant(nul,0,0,'indianricegrass',1,season,seed,0,null,1);
+      assert(flush&&pans.length>=RL.stems*0.7,at+`: ${pans.length} panicles laid and drawn`);
+      assertEqual(florets,0,at+': no pearls');
+      for (const p of pans){
+        const xs=p.pts.map(q=>q[0]), ys=p.pts.map(q=>q[1]), w=Math.max(...xs)-Math.min(...xs), h=Math.max(...ys)-Math.min(...ys);
+        assert(w>=h*0.6,at+`: a panicle ${w.toFixed(1)} wide for ${h.toFixed(1)} long`);
+        const spk=p.glumes/2; assert(spk>=10&&spk<=40,at+`: ${spk} spikelets, one at the end of each pedicel`);
+        if (season==='Spring'||season==='Summer') assertEqual(p.seeds,spk,at+': every spikelet holds its seed in flower');
+        if (season==='Winter') assertEqual(p.seeds,0,at+': the seed has fallen by winter, the glumes stand');
+      }
+    }
+    // gamagrass and its Florida relative
+    for (const k of ['easterngamagrass','dwarffakahatcheegrass']){
+      const D=plantDef(k,null), H=plantVisualH(D);
+      assertEqual(D.look.plumeStyle,'gama',k+': fingers');
+      for (const season of ['Summer','Fall','Winter']) for (const seed of [7,101,4410]){
+        const at=`${k} ${season} seed ${seed}`;
+        gama=null; strokes=[]; drawPlant(nul,0,0,k,1,season,seed,0,null,1);
+        assert(gama&&gama.heads.length>=3,at+`: ${gama&&gama.heads.length} spikes`);
+        const bases=new Set(gama.heads.map(h=>h[0].toFixed(3)+','+h[1].toFixed(3)));
+        assert(bases.size<gama.heads.length,at+`: some culms carry two or three fingers from one point (${bases.size} culms, ${gama.heads.length} spikes)`);
+        for (const [x0,y0,cx,cy,x1,y1] of gama.heads){
+          const len=Math.hypot(x1-x0,y1-y0);
+          assert(y1<y0&&len/H>0.12&&len/H<0.25,at+`: a finger ${(len/H).toFixed(2)} of the height, rising from the culm`);
+        }
+        const inFlower=!!D.sea[season].bloom;
+        assertEqual(gama.blooming,inFlower,at+': in flower while it blooms');
+        const anthers=strokes.includes(D.look.antherCol||'#d8772c'), stigmas=strokes.includes(D.look.stigmaCol||'#8a4a86');
+        assertEqual(anthers&&stigmas,inFlower,at+': orange anthers and purple stigmas only in flower');
+      }
+    }
+    // autumn moor grass
+    for (const season of ['Summer','Fall','Winter']){
+      reed=null; florets=0; drawPlant(nul,0,0,'sesleria',1,season,7,0,null,1);
+      assert(reed&&reed.n>=PLANTS.sesleria.look.stems*0.7&&reed.open>=0.6,`sesleria ${season}: feathery heads`);
+      assertEqual(florets,0,`sesleria ${season}: no filled oval`);
+    }
+  } finally { forkPanicle=oFP; flushForkPanicles=oFF; drawGamaHeads=oG; drawReedHeads=oR; drawFloret=oFl; thrStroke=oTS; ART2.on=was; }
+});
+
 test('orchard fruit uses a deterministic bounded glyph budget and respects fruitless cultivars', () => {
   const original=drawTreeFruit, calls=[];
   try{
