@@ -7801,15 +7801,173 @@ test('garden clock advances only while the garden is active', () => {
   }
 });
 
-test('design preview can show established plants without changing real growth', () => {
+test('the Established view shows every plant grown in, as the year leaves it', () => {
+  /* It was a flat 1: the design at full summer size in every season, so the
+     default view had no spring and its perennials stood over the bulbs in April
+     (0.9.196). It is now Today with establishment taken as done. */
   setup(11, 11);
-  const forb = firstOfType('forb');
-  const p = { s: forb, d: absDay(), t: 1 };
+  game.pausedAt = Date.now();
+  const at = d => { game.elapsedMs = d * DAY_MS; game.dayOffset = 0; };
+  // late summer, a perennial just planted: small today, full size grown in
+  at(NEW_GARDEN_DAY);
+  const p = { s: 'echinacea', d: absDay(), t: 1 };
   game.previewMode = 'today';
-  assert(displayPlantGrowth(p) < 1, 'today preview respects establishment and seasonal growth');
+  const real = plantGrowth(p);
+  assert(displayPlantGrowth(p) < 1, 'Today respects how established it is');
   game.previewMode = 'established';
-  assertEqual(displayPlantGrowth(p), 1, 'established preview renders mature plants');
-  assert(plantGrowth(p) < 1, 'real growth remains unchanged for saves/cards/exports');
+  assertEqual(displayPlantGrowth(p), 1, 'Established shows it grown in');
+  assertEqual(plantGrowth(p), real, 'and real growth is untouched, for saves, cards and lists');
+  // the first day of spring: cut back to the crown, unless it keeps its top
+  at(0);
+  assertEqual(displayPlantGrowth({ s: 'echinacea', d: -500, t: 1 }), 0.12, 'a perennial is at its crown on March 1');
+  assertEqual(displayPlantGrowth({ s: 'whiteoak', d: 0, t: 1 }), 1, 'a tree is never cut back, and is shown mature');
+  assertEqual(displayPlantGrowth({ s: firstOfType('shrub'), d: 0, t: 1 }), 1, 'nor a shrub');
+  const keeps = PLANT_KEYS.find(k => PLANTS[k].type === 'forb' && holdsWinterLeaves(k));
+  assertEqual(displayPlantGrowth({ s: keeps, d: 0, t: 1 }), 1, keeps + ' keeps its leaves and stands at full size');
+  const noCut = PLANT_KEYS.find(k => PLANTS[k].noCutback && !isWoodyDef(PLANTS[k]));
+  assertEqual(displayPlantGrowth({ s: noCut, d: 0, t: 1 }), 1, noCut + ' is never cut back');
+  assertEqual(displayPlantGrowth({ s: 'daffodil', d: 0, t: 1 }), 0, 'and a spring bulb has not come up yet');
+  at(5);
+  assertEqual(displayPlantGrowth({ s: 'daffodil', d: 0, t: 1 }), 1, 'five days on it is up');
+  at(DAYS_PER_SEASON + 3);
+  assertEqual(displayPlantGrowth({ s: 'daffodil', d: 0, t: 1 }), 0, 'and by summer it has gone under again');
+  // the two views differ by establishment alone: for a plant long in the ground they are one picture, all year
+  const kinds = ['echinacea', 'bluestem', 'dropseed', 'whiteoak', firstOfType('shrub'), firstOfType('sedge'), 'daffodil', 'crocus',
+    'alliumMountEverest', keeps, noCut].concat(PLANT_KEYS.filter(k => PLANTS[k].type === 'bulb' && PLANTS[k].bulbSeason === 'fall').slice(0, 2));
+  let checked = 0;
+  for (const k of kinds) for (let d = 0; d < YEAR_DAYS; d += 0.5) {
+    game.elapsedMs = (YEAR_DAYS * 40 + d) * DAY_MS;
+    const old = { s: k, d: 0, t: 1 };
+    game.previewMode = 'today'; const t = displayPlantGrowth(old);
+    game.previewMode = 'established'; const e = displayPlantGrowth(old);
+    assert(Math.abs(t - e) < 1e-12, k + ' on day ' + d + ': Today ' + t + ', Established ' + e);
+    assert(Math.abs(plantGrowth(old) - plantEstab(old) * seasonGrowth(k)) < 1e-12, k + ': growth is establishment times the year');
+    checked++;
+  }
+  assert(checked > 1000, 'the year was walked: ' + checked);
+});
+
+test('a new garden opens in late summer, when everything planted stands at full size', () => {
+  /* With a real spring in the default view, a garden opening on March 1 would
+     greet the gardener with a cut-back crown for everything planted. */
+  setup(11, 11);
+  assertEqual(NEW_GARDEN_DAY, Math.max(PHEN.cool.f, PHEN.mid.f, PHEN.warm.f), 'the day the last plants to wake reach full size');
+  resetNewGardenState();
+  assertEqual(game.dayOffset, NEW_GARDEN_DAY, 'a new garden starts there');
+  assertEqual(game.elapsedMs, 0, 'with no time run');
+  assertEqual(game.previewMode, 'established', 'in the Established view');
+  game.pausedAt = Date.now();
+  assertEqual(calClock().season, 'Summer', 'which is summer');
+  const herbs = PLANT_KEYS.filter(k => !isWoodyDef(PLANTS[k]) && PLANTS[k].type !== 'bulb');
+  for (const k of herbs) assertEqual(seasonGrowth(k), 1, k + ' stands at full size the day a garden opens');
+  game.dayOffset = NEW_GARDEN_DAY - 1;
+  assert(herbs.some(k => seasonGrowth(k) < 1), 'and it is the FIRST such day: the day before, a warm-season plant is still growing');
+  // what cannot be seen that day says why
+  game.dayOffset = NEW_GARDEN_DAY;
+  assertEqual(seasonGrowth('daffodil'), 0, 'a spring bulb is under ground in late summer');
+  game.tool = 'daffodil';
+  assert(/under ground now and comes up in spring/.test(plantSeasonNote(plantDef('daffodil'))), 'so planting one says so: ' + plantSeasonNote(plantDef('daffodil')));
+  assert(/under ground now and comes up in spring/.test(plantPlacedMessage(plantDef('daffodil'), 3, 3, '3,3', null, false, null)), 'in the message a gardener reads');
+  game.tool = 'echinacea';
+  assertEqual(plantSeasonNote(plantDef('echinacea')), '', 'a perennial at full size needs no note');
+  game.tool = 'whiteoak';
+  assertEqual(plantSeasonNote(plantDef('whiteoak')), '', 'nor does a tree, ever');
+  game.dayOffset = 2; game.tool = 'echinacea';
+  assert(/cut back for spring/.test(plantSeasonNote(plantDef('echinacea'))), 'in early spring a perennial says it is cut back');
+  assertEqual(plantSeasonNote(plantDef('echinacea'), true), ' They are cut back for spring and grow through the season.', 'a drift or a drag says it of all of them');
+  game.tool = 'daffodil'; game.dayOffset = 5;
+  assertEqual(plantSeasonNote(plantDef('daffodil')), '', 'and a bulb that is up says nothing');
+  game.dayOffset = NEW_GARDEN_DAY;
+  assertEqual(plantSeasonNote(plantDef('daffodil'), true), ' They are under ground now and come up in spring.', 'nor is a drag of bulbs left unexplained');
+  assert(/plantSeasonNote\(def,placed>1\)/.test(String(stampDrift)), 'a drift carries the note');
+  assert(/plantSeasonNote\(def,changed>1\)/.test(String(finishToolDrag)), 'and so does a planting drag');
+  game.tool = 'hand';
+});
+
+test('a daily challenge opens in mid-spring or late summer, not on the first day of its season', () => {
+  setup(11, 11); game.pausedAt = Date.now(); game.elapsedMs = 0;
+  const season = d => SEASONS[Math.floor(d / DAYS_PER_SEASON) % 4];
+  for (const sn of SEASONS) assertEqual(season(dailyOpenDay(sn)), sn, sn + ' briefs still open in ' + sn);
+  // Spring: bulbs up and in flower over perennials that are still low
+  game.dayOffset = dailyOpenDay('Spring');
+  assertEqual(dailyOpenDay('Spring'), DAILY_SPRING_DAY, 'a Spring brief opens in mid-season');
+  assertEqual(seasonGrowth('daffodil'), 1, 'with the spring bulbs up');
+  for (const b of ['daffodil', 'gardentulip', 'camassialeichtlinii']) assert(bloomLevel(b) > 0.3, b + ' is in flower: ' + bloomLevel(b).toFixed(2));
+  assert(seasonGrowth('echinacea') < 0.7 && seasonGrowth('bluestem') < 0.3, 'and the perennials low, as a spring design is seen');
+  // Summer: the day everything is full size
+  assertEqual(dailyOpenDay('Summer'), NEW_GARDEN_DAY, 'a Summer brief opens on the day a new garden does');
+  game.dayOffset = dailyOpenDay('Summer');
+  for (const k of ['echinacea', 'bluestem', 'dropseed', 'switchgrass']) assertEqual(seasonGrowth(k), 1, k + ' at full size');
+  // Fall and Winter: nothing is still growing, so the first day as before
+  assertEqual(dailyOpenDay('Fall'), 2 * DAYS_PER_SEASON, 'Fall opens on its first day');
+  assertEqual(dailyOpenDay('Winter'), 3 * DAYS_PER_SEASON, 'and Winter on its');
+  assert(/game\.dayOffset=dailyOpenDay\(c\.season\);\s*prepareDailySite\(site\);/.test(String(startDailyChallenge)), 'and starting a challenge uses it, before the site and its tree are laid out');
+});
+
+test('the Established view\'s growth is kept a record and a species, and follows the clock and the view', () => {
+  setup(21, 21);
+  game.pausedAt = Date.now(); game.dayOffset = 0; game.elapsedMs = 6.5 * DAY_MS;
+  const a = { p: { s: 'echinacea', d: absDay() - 2, t: 1 } }, b = { p: { s: 'echinacea', d: absDay() - 2, t: 2 } };
+  game.previewMode = 'established';
+  let g1, g2, gb;
+  let n = countCalls(['seasonGrowth', 'plantGrowth'], () => { g1 = sceneEntGrowth(a); sceneEntGrowth(a); g2 = sceneEntGrowth(a); gb = sceneEntGrowth(b); });
+  assertEqual(n.seasonGrowth, 1, 'a paused garden works the year out once a species, however many plants and frames');
+  assertEqual(n.plantGrowth, 0, 'and never asks how established a plant is');
+  assertEqual(g1, seasonGrowth('echinacea'), 'the size the year gives');
+  assert(g1 > 0.12 && g1 < 1, 'part grown in mid-spring: ' + g1);
+  assertEqual(g2, g1); assertEqual(gb, g1, 'the same for every plant of the species');
+  // the view changed under the same record and the same instant: the other answer, not the kept one
+  game.previewMode = 'today';
+  const t = sceneEntGrowth(a);
+  assertEqual(t, plantGrowth(a.p), 'Today asks the plant');
+  assert(t < g1, 'which two days in the ground is smaller: ' + t);
+  game.previewMode = 'established';
+  assertEqual(sceneEntGrowth(a), g1, 'and back');
+  // the clock moved
+  game.elapsedMs += 3 * DAY_MS;
+  n = countCalls(['seasonGrowth'], () => { g2 = sceneEntGrowth(a); sceneEntGrowth(b); });
+  assertEqual(n.seasonGrowth, 1, 'three days on it is asked again, once');
+  assert(g2 > g1, 'and has grown');
+  // a running clock: once a species a frame
+  game.pausedAt = 0; game.startTs = Date.now();
+  const frame = PSPRITE.frame;
+  try {
+    n = countCalls(['seasonGrowth'], () => { sceneEntGrowth(a); sceneEntGrowth(b); sceneEntGrowth(a); });
+    assertEqual(n.seasonGrowth, 1, 'with the clock running, one frame asks once a species');
+    PSPRITE.frame++;
+    n = countCalls(['seasonGrowth'], () => { sceneEntGrowth(a); sceneEntGrowth(b); });
+    assertEqual(n.seasonGrowth, 1, 'and the next frame asks again');
+  } finally { PSPRITE.frame = frame; game.pausedAt = Date.now(); }
+});
+
+test('the app says what the Established view is, and why a plant looks small in it', () => {
+  // the lens note, in the time menu
+  assert(!/mature design|full sizes/.test(String(updatePreviewToggle)), 'the time menu no longer promises full sizes');
+  assert(/as it stands this season/.test(String(updatePreviewToggle)), 'it says the view follows the season');
+  assert(/Established shows every plant grown in, as it stands this season\./.test(readRepoFile('index.html')), 'and so does the markup it starts from');
+  assert(/perennials are cut back in spring/.test(readRepoFile('js/guide.js')), 'the guidebook says the view follows the year');
+  // the plant card
+  setup();
+  const oldGet = document.getElementById, card = document.createElement('div');
+  document.getElementById = id => id === 'plantCard' ? card : oldGet.call(document, id);
+  try {
+    game.pausedAt = Date.now(); game.elapsedMs = 0; game.dayOffset = 0; game.previewMode = 'established';
+    const cone = { s: 'echinacea', d: -500, t: 1 };
+    game.plants['5,5'] = cone;
+    showPlantCard(cone, 5, 5);
+    assert(card.innerHTML.includes('Shown grown in.'), 'a card in the Established view says the plant is shown grown in');
+    assert(card.innerHTML.includes('Cut back for spring: 12% regrown.'), 'and on March 1, that it is cut back: ' + (card.innerHTML.match(/Shown[^<]*/) || [''])[0]);
+    game.dayOffset = NEW_GARDEN_DAY;
+    showPlantCard(cone, 5, 5);
+    assert(!card.innerHTML.includes('Cut back'), 'in late summer there is nothing to add');
+    const bulb = { s: 'daffodil', d: -500, t: 1 };
+    game.bulbs['6,6'] = bulb;
+    showPlantCard(bulb, 6, 6);
+    assert(card.innerHTML.includes('Under ground now.'), 'a bulb out of season says where it is');
+    game.previewMode = 'today';
+    showPlantCard(cone, 5, 5);
+    assert(card.innerHTML.includes('Fully established.'), 'Today still reports establishment');
+  } finally { document.getElementById = oldGet; }
 });
 
 test('plant cards lead with woody mature size and keep herbaceous inches', () => {
@@ -7826,7 +7984,7 @@ test('plant cards lead with woody mature size and keep herbaceous inches', () =>
       'white oak card leads with REAL mature height (heightIn) and width in feet');
     assert(card.innerHTML.includes('~10 yrs to size'), 'white oak card shows years-to-size');
     assert(card.innerHTML.includes('crown covers ~50 tiles wide'), 'white oak card shows crown coverage in tiles');
-    assert(card.innerHTML.includes('Shown at maturity'), 'preview-mode card says it is shown at maturity');
+    assert(card.innerHTML.includes('Shown grown in'), 'a card in the Established view says the plant is shown grown in');
 
     const bluestem = { s: 'bluestem', d: absDay(), t: 1 };
     game.plants = { '6,6': bluestem };
@@ -14022,6 +14180,7 @@ test('a portrait of a big garden draws each kind of small plant a few times, not
 
 test('in a small garden a portrait still draws every plant as itself', () => {
   setup(16, 16); game.pausedAt = Date.now(); game.previewMode = 'established';
+  game.dayOffset = NEW_GARDEN_DAY;       // full grown: in spring a cut-back perennial IS small enough to share
   const n = plantGrid('echinacea', 3, 3, 12, 1);
   assert(n >= 10, 'planted: ' + n);
   const seen = watchedPortrait();
@@ -29169,10 +29328,10 @@ test('a plant\'s growth is kept on its record until the clock moves', () => {
   game.pausedAt = 0; game.startTs = Date.now();
   n = countCalls(['plantGrowth'], () => { sceneEntGrowth(e); sceneEntGrowth(e); });
   assertEqual(n.plantGrowth, 2, 'a running clock is asked every frame');
-  game.previewMode = 'established';
+  game.previewMode = 'established'; game.pausedAt = Date.now();
   n = countCalls(['plantGrowth'], () => { g2 = sceneEntGrowth(e); });
-  assertEqual(g2, 1, 'the Established preview is full size');
-  assertEqual(n.plantGrowth, 0, 'with nothing to work out');
+  assertEqual(g2, seasonGrowth(forb), 'the Established view is what the year does to it, grown in');
+  assertEqual(n.plantGrowth, 0, 'and never asks how established the plant is');
 });
 
 test('a record\'s baked draw point and cull box are the ones the frame used to work out', () => {

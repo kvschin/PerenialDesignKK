@@ -119,7 +119,9 @@ saved context descriptor and excludes that one original from the empty-finish pl
 Moves, undo and saved schemes preserve identity;
 selection copies strip it, and ordinary new plantings never receive it. Duplicate
 imported tags exempt at most one matching tree. Context remains editable/removable.
-Sites open in the brief's suggested season with the normal paused planner.
+Sites open in the brief's suggested season with the normal paused planner, on
+`dailyOpenDay` (0.9.196: mid-spring, late summer, or the first day of fall or
+winter; see the Established note in §9).
 `#challengeScreen` reopens the brief from the separate **View brief** action in
 the plant catalog or garden menu and saves self-reviewed goal checks. It never
 marks completion or generates sharing images. **Finish design** opens
@@ -2019,7 +2021,53 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    render stunted, their card says Struggling, and the hover diamond warns
    amber (red only where placement will actually refuse). `sceneKey` and
    `shadeMapKey` carry the preview flag so shade trees/stunting rebuild on
-   toggle. The plant card reports establishment, not seasonal size.
+   toggle. The plant card reports establishment, and since 0.9.196 what the
+   season is doing where that is why a plant looks small.
+   **The Established view lives through the year** (0.9.196; `seasonGrowth`,
+   `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
+   `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;
+   `plantSeasonNote`, commands.js). `displayPlantGrowth` was a flat 1 under
+   Established: the design at full summer size wearing each season's colours.
+   So the default view had no spring. On March 1 every perennial stood full
+   size, where a real one has been cut to its crown, and the bulbs that carry a
+   garden through April were drawn under three feet of foliage (Kevin, looking
+   at a recreation of a published design: "bulbs appear small and not a lot of
+   them"). It is now `seasonGrowth(key)`: a perennial's cutback and regrowth, a
+   bulb coming up and going under, 1 for a tree or shrub. So **Established is
+   Today with every plant grown in**, and the two differ by establishment alone
+   (a test walks eleven kinds of plant through the year and holds the views
+   equal for a plant long in the ground). `effectiveEstab` and everything read
+   off it (shade, stunting, plan circles, footprints) are unchanged, and it is
+   still not a clock. Four things had to move with it.
+   *A new garden opens in late summer* (`NEW_GARDEN_DAY` 28, the first day
+   every herbaceous plant is at full size; `resetNewGardenState`). It was day
+   0, March 1, which was harmless while Established drew full size and would now
+   greet a gardener with a cut-back crown for everything planted. The demo
+   garden was already saved on that day.
+   *A daily challenge opens in mid-season, not on the first day of its season*
+   (`dailyOpenDay`): Spring on day 7, bulbs in flower over low perennials;
+   Summer on `NEW_GARDEN_DAY`; Fall and Winter on their first day, when
+   nothing is still growing. A saved attempt keeps its day.
+   *What cannot be seen says why.* A new garden opens with spring bulbs under
+   ground, so the planting message says "It is under ground now and comes up
+   in spring", and in spring a perennial's says it is cut back
+   (`plantSeasonNote`, in place of the Drift hint; a drift and a drag say it
+   of all of them). The plant card's status reads "Shown grown in." and adds
+   "Cut back for spring: N% regrown." or "Under ground now.".
+   *The per-record answer is kept by clock AND view* (`sceneEntGrowth`'s
+   `_gE`): the two views give different sizes at one instant. Under
+   Established it is one answer a species, so a running clock asks once a
+   species a frame (`seasonGrowthNow`), not once a plant.
+   A garden SAVED in spring now opens showing spring: there is no way to see
+   full-size perennials while the clock stands in March but to move it. That
+   was the choice (Kevin picked "replace, open in summer" over a third view).
+   Cost, headless Chrome, a held fast-forward through a year in Established,
+   0.9.195 -> this: frame spacing through spring 53.7 -> 51.4ms at the whole
+   view of the 16,000-plant garden and 17.4 -> 17.3 at 45% (the bake allowance
+   was already spent either way), 10.6 -> 10.7 on the woodland test garden, 2.4
+   -> 2.7 on the demo garden; sprite bakes a frame in spring 0.3-1.9 -> 1.6-5.7
+   on the demo garden, since plants now pass through their growth buckets as
+   they do in Today. A paused garden re-bakes nothing either way.
    **Established display caches use the season, not the absolute day** (0.9.37).
    `sceneKey` and the display `shadeMapKey` retain their records throughout an
    unchanged season: those canopies are already mature. Today scene/shade and
@@ -9148,11 +9196,14 @@ Footprint rules are intentionally asymmetric:
 `effectiveEstab(p)` is **display-only**: it equals true `plantEstab(p)` in
 normal views and `1` in Design mode's Established preview.
 **`previewMode` is saved per garden and is a real performance characteristic,
-not just a view.** Under Established, `displayPlantGrowth` returns a constant
-1, so a clump's sprite growth bucket never moves and fast-forward re-bakes
-almost nothing; under Today it tracks the clock, so every plant's bucket
-churns as time runs. Measured on one 326-plant garden, the same fast-forward
-cost 0.6 bakes/frame established against 1.9 today. Gardens open Established,
+not just a view.** Until 0.9.196 `displayPlantGrowth` returned a constant 1
+under Established, so a clump's sprite growth bucket never moved and
+fast-forward re-baked almost nothing, while under Today it tracks the clock and
+every plant's bucket churns as time runs (0.6 bakes/frame against 1.9 on one
+326-plant garden). Since 0.9.196 Established follows the year too (§9), so the
+two differ only while plants are still establishing: in spring and early summer
+both re-bake as plants regrow, and from late summer to the end of winter an
+Established garden's buckets stand still. Gardens open Established,
 so a garden carrying `today` behaves differently from every other one — and
 because the flag rides the save blob it follows an exported garden to another
 machine, which is what made one garden look individually broken. Direct consumers

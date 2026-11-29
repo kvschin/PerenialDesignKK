@@ -971,18 +971,40 @@ function bulbEnvelope(key){ // spring ephemerals by default; onions can carry su
   if (ydf<10) return 1;
   return Math.max(0,(DAYS_PER_SEASON-1-ydf)/5); // foliage yellows away
 }
-function plantGrowth(p){
-  const P=PLANTS[p.s];
-  if (isWoodyDef(P)) return plantEstab(p); // woody: no cutback
-  if (P && P.type==='bulb') return plantEstab(p)*bulbEnvelope(p.s);
-  return plantEstab(p)*seasonEnvelope(p.s);
+/* What the YEAR does to a plant that is grown in, as a share of its full size:
+   a perennial's spring cutback and regrowth (seasonEnvelope), a bulb coming up
+   and going under (bulbEnvelope), and nothing at all for a tree or shrub. */
+function seasonGrowth(key){
+  const P=PLANTS[key];
+  if (isWoodyDef(P)) return 1;             // woody: no cutback
+  if (P && P.type==='bulb') return bulbEnvelope(key);
+  return seasonEnvelope(key);
 }
+function plantGrowth(p){ return plantEstab(p)*seasonGrowth(p.s); }
 function establishedPreviewActive(){
   return game.previewMode==='established';
 }
+/* How big a plant is drawn in the view the gardener has chosen.
+   Today: how established it really is, times what the year is doing to it.
+   Established: what the year is doing to it, as if it were grown in (0.9.196).
+   Established used to be a flat 1, the design at full summer size wearing each
+   season's colours. So the default view had no spring: on March 1 every
+   perennial stood full size, where a real one has been cut to its crown, and
+   the bulbs that carry a garden through April were drawn under three feet of
+   foliage. A design is judged across the year, and how it comes up is part of
+   that. Now the two views differ by establishment alone: Established is Today
+   with every plant grown in. It is still not a clock: it changes nothing but
+   the drawing.
+   A new garden opens in late summer for this reason (NEW_GARDEN_DAY). */
 function displayPlantGrowth(p){
-  return establishedPreviewActive() ? 1 : plantGrowth(p);
+  return establishedPreviewActive() ? seasonGrowth(p.s) : plantGrowth(p);
 }
+/* The day of the year a new garden opens on: the first on which every
+   herbaceous plant stands at its full size, late summer. It was day 0, March 1,
+   which was harmless while Established drew full size and would now greet a
+   gardener with a cut-back crown for everything planted. Planting at full size
+   and watching it die back and come up again is the better order anyway. */
+const NEW_GARDEN_DAY = Math.max(PHEN.cool.f, PHEN.mid.f, PHEN.warm.f);
 function matureWoodyDraft(key,v){
   const p={s:key,d:woodyPlantedDay(plantDef(key,v),'mature'),t:0};
   if (v) p.v=v;

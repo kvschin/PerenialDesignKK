@@ -290,8 +290,15 @@ garden draws about 40,200 bulb stems of the 45,000 it orders, where it drew
 9,200. Frame rates are unchanged; bulbs take longer to bake, and the small
 ones are baked from one sprig copied to each spot so a zoom is no slower than
 it was. The garden itself is as it was planted: bulbs on 19% of the bed tiles.
-Finding 11 is still open, so in the default Established view full-size
-perennials cover much of the bulbs in April; Today view shows them.
+**Finding 11, spring** (2026-11-29, 0.9.196). The Established view now lives
+through the year: perennials are cut back on March 1 and regrow by summer, and
+bulbs come up through them, so in April the default view shows the bulbs. It
+is Today with every plant grown in. Because a garden opening on March 1 would
+then show a crown for everything planted, new gardens open in late summer, and
+daily challenges open in mid-spring or late summer. A garden saved in spring
+opens showing spring. Fast-forward through spring costs the same on this
+garden as before. Pictures: `spring-looks-detroit.png`,
+`spring-looks-demo-garden.png`.
 Pictures: `bulb-looks-swatches.png`, `bulb-looks-close.png`,
 `bulb-looks-wide.png`, `bulb-looks-established.png`.
 
@@ -355,7 +362,7 @@ Performance, worst first:
    the New garden page's 134 tiles; an imported garden may be 256.
 7. *Fixed in 0.9.191: it finishes in 90 s.* `dev/perf-audit.cjs --garden` times out at 420 s on this garden.
 
-Looks and numbers (open, but for finding 10, fixed in 0.9.195):
+Looks and numbers (open, but for findings 10 and 11, fixed in 0.9.195 and 0.9.196):
 
 8. **The app orders half the plants the garden holds** (12,965 against
    26,737). One plant a tile is 4.8 a square metre at most; Oudolf plants at
@@ -369,9 +376,11 @@ Looks and numbers (open, but for finding 10, fixed in 0.9.195):
     40,200 stems where it drew 9,200.* **Bulbs draw one to three stems a tile
     and are billed as 9 to 36.** A 45,000-bulb spring shows about 2,600 small
     flowers: `spring-bulbs-close.png`.
-11. **The Established view (the default) has no spring.** `displayPlantGrowth`
-    returns 1, so perennials stand at full size on March 1 and cover the
-    bulbs. Only Today shows the cutback: `spring-established-vs-today.png`.
+11. *Fixed in 0.9.196: Established follows the year, and new gardens open in
+    late summer.* **The Established view (the default) has no spring.**
+    `displayPlantGrowth` returns 1, so perennials stand at full size on March
+    1 and cover the bulbs. Only Today shows the cutback:
+    `spring-established-vs-today.png`.
 12. **Plan codes pick up punctuation**: `VER'`, `ANE×`, `IRI'`, `TUL'2`
     (`planCodes` in js/io.js takes the second word of the Latin name, which
     may be a quote or a hybrid sign).

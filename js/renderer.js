@@ -5652,22 +5652,38 @@ function drawEditFx(ctx,W,H,season,sway,now){
     ctx.strokeStyle=`rgba(${FX_REFUSE_INK},${0.95*f})`; ctx.lineWidth=2.2; ctx.stroke();
   }
 }
-/* How big a record's plant is drawn. Under the Established preview that is 1.
-   Under Today it is plantGrowth, establishment times the seasonal envelope,
-   which reads the clock four times and walks the calendar: asked for every
-   plant on every frame (38ms a second on a 1,482-plant garden), for an answer
-   that cannot change until the garden's clock moves, which in a paused planner
-   is never. So it is kept on the record with the instant it was worked out at
-   (gardenClockStamp: NaN while the clock runs on wall time, so a running clock
-   is still asked every frame, and fast-forward and a Skip move the instant). A
-   record holds one plant for its life, and a plant record is never edited in
-   place. The look-ahead bakes borrow the clock and ask plantGrowth themselves. */
+/* How big a record's plant is drawn (displayPlantGrowth, world.js). Under Today
+   that is plantGrowth, establishment times what the year is doing; under
+   Established it is what the year is doing alone (seasonGrowth: it was a flat 1
+   until 0.9.196). Either reads the clock and walks the calendar: asked for
+   every plant on every frame (38ms a second on a 1,482-plant garden), for an
+   answer that cannot change until the garden's clock moves, which in a paused
+   planner is never. So it is kept on the record with the instant it was worked
+   out at (gardenClockStamp: NaN while the clock runs on wall time, so a running
+   clock is still asked every frame, and fast-forward and a Skip move the
+   instant) and the view it was worked out for. A record holds one plant for its
+   life, and a plant record is never edited in place. The look-ahead bakes
+   borrow the clock and ask displayPlantGrowth themselves.
+   Under Established the answer is one a SPECIES, so a running clock asks it
+   once a species a frame and not once a plant (seasonGrowthNow). */
 function sceneEntGrowth(e){
-  if (establishedPreviewActive()) return 1;
+  const at=gardenClockStamp(), est=establishedPreviewActive();
+  if (e._gAt===at && e._gE===est) return e._g;
+  e._gAt=at; e._gE=est;
+  return (e._g=est ? seasonGrowthNow(e.p.s) : plantGrowth(e.p));
+}
+/* seasonGrowth for the frame being drawn. Kept a species while the garden's
+   clock stands at one instant; while it runs on wall time (a stamp of NaN) kept
+   for the frame, as bloomLevelForFrame is, since every plant of a species gets
+   the same answer within one. */
+const SEASON_G={map:new Map(), at:NaN, frame:-1};
+function seasonGrowthNow(key){
   const at=gardenClockStamp();
-  if (e._gAt===at) return e._g;
-  e._gAt=at;
-  return (e._g=plantGrowth(e.p));
+  if (at===at){ if (at!==SEASON_G.at){ SEASON_G.at=at; SEASON_G.map.clear(); } }
+  else if (SEASON_G.frame!==PSPRITE.frame || SEASON_G.at===SEASON_G.at){ SEASON_G.frame=PSPRITE.frame; SEASON_G.at=NaN; SEASON_G.map.clear(); }
+  let g=SEASON_G.map.get(key);
+  if (g===undefined){ g=seasonGrowth(key); SEASON_G.map.set(key,g); }
+  return g;
 }
 /* ---------- a pet's occasional flick ----------
    A pet is a still pose, and has to be (§12a): one that breathed would keep the

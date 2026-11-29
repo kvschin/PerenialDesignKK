@@ -693,6 +693,20 @@ function drawDailySitePlan(canvas,p){
   ctx.textAlign='left';ctx.fillText('N ↑',12,24);
   ctx.save();ctx.translate(ox-12,oy+p.gh*scale/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(fmtFeet(p.gh*TILE_IN/12,1),0,0);ctx.restore();
 }
+/* The day a daily challenge opens on. It was the first day of the brief's
+   season, which with a real spring in the default view (0.9.196) is bare crowns
+   and no bulb up on March 1, and warm-season grasses half grown on June 1. A
+   Spring brief opens in mid-season, bulbs in flower over low perennials, which
+   is what a spring design is; a Summer one on the day everything stands at full
+   size (NEW_GARDEN_DAY). Fall and Winter open on their first day: nothing is
+   still growing by then. A saved attempt keeps the day it was saved on. */
+const DAILY_SPRING_DAY=7;
+function dailyOpenDay(season){
+  const at=Math.max(0,SEASONS.indexOf(season))*DAYS_PER_SEASON;
+  if (season==='Spring') return at+DAILY_SPRING_DAY;
+  if (season==='Summer') return Math.max(at,Math.min(at+DAYS_PER_SEASON-1,NEW_GARDEN_DAY));
+  return at;
+}
 function dailyDateKey(date=new Date()){
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 }
@@ -885,7 +899,8 @@ function resetNewGardenState(){
   game.houseDraft=defaultDraft();
   game.layerVis=defaultLayerVis(); game.underlay=null; game.photoEditing=false;
   game.rot=0; game.siteNorthPreviewDeg=null;
-  game.startTs=Date.now(); game.elapsedMs=0; game.dayOffset=0;
+  // late summer, when everything planted stands at full size (NEW_GARDEN_DAY, world.js)
+  game.startTs=Date.now(); game.elapsedMs=0; game.dayOffset=NEW_GARDEN_DAY;
   game.clockSuspended=false; game.pausedAt=0;
   game.previewMode='established';
   game.pathColor='warm'; game.bedStyle='soil'; game.waterStyle='pond';
@@ -1028,7 +1043,7 @@ async function startDailyChallenge(){
   resetNewGardenState();
   game.challenge=c;
   game.discovery=defaultDiscovery();
-  game.dayOffset=SEASONS.indexOf(c.season)*DAYS_PER_SEASON;
+  game.dayOffset=dailyOpenDay(c.season);
   prepareDailySite(site);
   game.siteNorthDeg=0;
   game.edgeStyle='organic';                               // daily challenges default to naturalistic edges

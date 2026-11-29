@@ -2109,7 +2109,7 @@ function updatePreviewToggle(){
   if (note && note._mode!==game.previewMode){   // per-frame: write only on change
     note._mode=game.previewMode;
     note.textContent=game.previewMode==='established'
-      ? 'Shows the mature design — full sizes, tree canopies, and shade — without advancing garden time.'
+      ? 'Shows every plant grown in, as it stands this season: mature trees and their shade, perennials cut back in spring. Garden time does not move.'
       : 'Shows current growth, bloom timing, and establishment.';
   }
 }

@@ -96,10 +96,24 @@ function marginalOutOfReach(def,x,y){
 function marginalDryText(){
   return `it wants ground that stays wet, and there is no water within ${fmtFeet(MARGINAL_REACH_TILES*TILE_IN/12)}, so make this a bog (Ground, Bed, Bog) or a rain garden`;
 }
+/* Why a plant just put in looks small, or cannot be seen: the season. A new
+   garden opens in late summer, when a spring bulb is under ground, and a garden
+   standing in spring shows a perennial as the crown it has been cut back to
+   (the Established view has had a real spring since 0.9.196). One short
+   sentence, and '' whenever the plant is simply there at its size. `many` for a
+   drift or a drag, which planted several. */
+function plantSeasonNote(def,many){
+  if (!def || isWoodyDef(def)) return '';
+  const key=game.tool, g=PLANTS[key] ? seasonGrowth(key) : 1, it=many?'They are':'It is';
+  if (def.type==='bulb')
+    return g<=0.02 ? ` ${it} under ground now and ${many?'come':'comes'} up in ${def.bulbSeason==='fall'?'fall':def.bulbSeason==='summer'?'late spring':'spring'}.` : '';
+  return g<0.5 ? ` ${it} cut back for spring and ${many?'grow':'grows'} through the season.` : '';
+}
 function plantPlacedMessage(def,x,y,k,shadeWarn,water,crowd){
+  const season=plantSeasonNote(def);
   const base=water ? `Planted ${def.name} in the water.`
     : isTreeDef(def) ? treePlacedMessage(def,x,y,k)
-    : `Planted ${def.name}.${!shadeWarn && !crowd && (def.type==='forb'||def.type==='grass') && !coachSaysDrift()?' Drifts of 3+ read better — try the Drift toggle.':''}`;
+    : `Planted ${def.name}.${season || (!shadeWarn && !crowd && (def.type==='forb'||def.type==='grass') && !coachSaysDrift()?' Drifts of 3+ read better — try the Drift toggle.':'')}`;
   const dry=!water && marginalOutOfReach(def,x,y) ? appendPlacementWarning(base,marginalDryText()) : base;
   const advised=crowd ? appendPlacementWarning(dry,shrubCrowdingText(def,crowd)) : dry;
   return shadeWarn ? appendPlacementWarning(advised,canopyShadeWarningText(shadeWarn)) : advised;
@@ -802,7 +816,7 @@ function stampDrift(cx0,cy0,n,opts){
   if (placed>1) tourNote('drift');
   if (placed){ hapticFeedback('place');
     const crowd=gestureCrowdingNote(tiles);
-    toast((placed>1?`A drift of ${placed} — ${def.name}.`:`Planted ${def.name} — no room for more here.`)+(crowd?' '+crowd:''),
+    toast((placed>1?`A drift of ${placed} — ${def.name}.`:`Planted ${def.name} — no room for more here.`)+plantSeasonNote(def,placed>1)+(crowd?' '+crowd:''),
       crowd?placementPolicy('shrubSpacing').toast:null); }
   else toast('No room for a drift here.');
 }
@@ -2559,9 +2573,13 @@ function showPlantCard(p,px2,py2){
   if (crown) detailBits.push(crown);
   const bloomInfo=typeof bloomRangeText==='function' ? bloomRangeText(P) : '';
   const bloomFamily=typeof resultFlowerFamily==='function' ? resultFlowerFamily({s:p.s,v:p.v||null},activeDiscovery()) : null;
-  const status=establishedPreviewActive()
-    ? (g>=100?'Shown at maturity.':`Shown at maturity - ${g}% established today.`)
-    : (g>=100?'Fully established':`Establishing - ${g}% grown`);
+  // what the year is doing to it, where that is why it looks small (seasonGrowth; a tree or shrub is never cut back)
+  const yr=isWoodyDef(P) ? 1 : seasonGrowth(p.s);
+  const seasonal=isWoodyDef(P) ? '' : P.type==='bulb' ? (yr<=0.02 ? ' Under ground now.' : '')
+    : (yr<0.95 ? ` Cut back for spring: ${Math.round(yr*100)}% regrown.` : '');
+  const status=(establishedPreviewActive()
+    ? (g>=100?'Shown grown in.':`Shown grown in - ${g}% established today.`)
+    : (g>=100?'Fully established.':`Establishing - ${g}% grown.`))+seasonal;
   const nativeRelationHere=nativeRelation(P,activeFilters().nativeRegion);
   const nativeText=nativeStatusText(P,activeFilters().nativeRegion);
   el.innerHTML=`<h3>${P.name}</h3><div class="latin">${P.latin}</div>
