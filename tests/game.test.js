@@ -21179,9 +21179,9 @@ test('Firefox keeps its bitmaps, and ?atlas=0 switches the atlas off', () => {
    127ms. Now a bake that has something to show meanwhile waits once the frame
    has spent PSPRITE.BAKE_MS baking. BAKE_MS=0 below spends it before the
    first draw, which is the deterministic way to ask for the waiting path. */
-function standInCase(fn){
+function standInCase(fn, plant){
   setup(20, 20);
-  const key = PLANT_KEYS.find(k => !PLANTS[k].hidden && PLANTS[k].type === 'forb');
+  const key = plant || PLANT_KEYS.find(k => !PLANTS[k].hidden && PLANTS[k].type === 'forb');
   const wasMs = PSPRITE.BAKE_MS, wasPhoto = game.photo;
   PSPRITE.map.clear(); PSPRITE.slot.clear(); PSPRITE.spec.clear(); PSPRITE.bytes = 0;
   PSPRITE.off = false;
@@ -21245,6 +21245,84 @@ test('at a season turn a clump keeps its OWN shape, not a sibling\'s', () => {
     const drawn = [...PSPRITE.map.keys()].pop();  // a stand-in is re-inserted last, like any hit
     assert(drawn.startsWith('222|'), 'drew its own sprite, not 111\'s: ' + drawn);
     assert(/\|Summer\|/.test(drawn), 'the one from the season being left, under the crossfade');
+  });
+});
+
+/* ---------- an old picture of a clump is not a stand-in for it ----------
+   The slot holds the last picture a clump was drawn from in a season, which can
+   be a year old. A bulb coming up again when the frame's bake time was spent
+   borrowed last spring's full-size picture and dropped to a sprout when its own
+   bake landed ("the bulbs first show at fully grown and then go back down").
+   A clump's own picture stands in when it was on screen last frame, or is near
+   the size asked for; otherwise a sibling's does, or the clump bakes. */
+test('a bulb coming up never borrows the full-size picture it wore last spring', () => {
+  standInCase((draw, frame) => {
+    frame(false); draw(1, 'Spring', 777);                 // last spring, in flower
+    const old = PSPRITE.slot.values().next().value;
+    assertEqual(PSPRITE.map.get(old).g, 8, 'a sprite remembers the growth bucket it was baked at');
+    for (let i = 0; i < 6; i++) frame(false);             // summer to winter: under ground, nothing drawn
+    frame(true); draw(0.12, 'Spring', 777);               // up again, with the frame's bake time spent
+    assertEqual(PSPRITE.rendered, 1, 'it bakes its sprout: last year\'s picture is not a stand-in');
+    const now = PSPRITE.slot.values().next().value;
+    assert(now !== old && PSPRITE.map.get(now).g === 1, 'and is drawn at the size it is: ' + now);
+    assert(!PSPRITE.map.has(old), 'the old picture is retired as the new one lands');
+  }, 'daffodil');
+  // with a sibling of the right size baked, it wears that for the frame and bakes nothing
+  standInCase((draw, frame) => {
+    frame(false); draw(1, 'Spring', 777);
+    for (let i = 0; i < 6; i++) frame(false);
+    frame(false); draw(0.12, 'Spring', 888);              // another tile's sprout lands first
+    PSPRITE.BAKE_MS = 0; draw(0.12, 'Spring', 777);
+    assertEqual(PSPRITE.rendered, 1, 'the second tile waits its turn');
+    const drawn = [...PSPRITE.map.keys()].pop();          // a stand-in is re-inserted last, like any hit
+    assert(drawn.startsWith('888|'), 'drawn from the sibling at sprout size, not from its own old picture: ' + drawn);
+  }, 'daffodil');
+});
+
+test('another season\'s picture stands in only when it was just on screen', () => {
+  // a summer bulb comes up in late spring; its Summer picture is last year's, at full size
+  standInCase((draw, frame) => {
+    frame(false); draw(1, 'Summer', 555);
+    for (let i = 0; i < 6; i++) frame(false);
+    frame(true); draw(0.12, 'Spring', 555);
+    assertEqual(PSPRITE.rendered, 1, 'last summer\'s picture does not stand in for a sprout');
+    assertEqual(PSPRITE.map.size, 2, 'Summer keeps its picture: one a season');
+  }, 'alliumGladiator');
+  // a season turn is the other case: the picture was on screen last frame, whatever its size
+  standInCase((draw, frame) => {
+    frame(false); draw(1, 'Winter', 555);
+    frame(true); draw(0.12, 'Spring', 555);               // the spring cutback, with no bake time
+    assertEqual(PSPRITE.rendered, 0, 'the season being left stands in under its crossfade');
+  });
+});
+
+test('after a gap a clump\'s own picture still stands in if it is near the size wanted', () => {
+  standInCase((draw, frame) => {
+    frame(false); draw(0.5, 'Summer', 99);                // bucket 4
+    for (let i = 0; i < 6; i++) frame(false);             // off screen a while
+    frame(true); draw(0.7, 'Summer', 99);                 // bucket 6: two away
+    assertEqual(PSPRITE.rendered, 0, 'two buckets off is near enough to show while its bake waits');
+    frame(true); draw(0.9, 'Summer', 99);                 // bucket 7, and the old one was drawn last frame
+    assertEqual(PSPRITE.rendered, 0, 'and a picture on screen last frame stands in whatever its size');
+  });
+  standInCase((draw, frame) => {
+    frame(false); draw(0.5, 'Summer', 99);
+    for (let i = 0; i < 6; i++) frame(false);
+    frame(true); draw(0.9, 'Summer', 99);                 // bucket 7: three away, and not on screen
+    assertEqual(PSPRITE.rendered, 1, 'three buckets off after a gap is baked, not borrowed');
+  });
+  // the rule itself, on entries made by hand
+  standInCase((draw, frame) => {
+    frame(false);
+    PSPRITE.map.set('a', { used: PSPRITE.frame - 9, g: 8 });
+    PSPRITE.map.set('b', { used: PSPRITE.frame - 9 });               // made before sprites kept their bucket
+    PSPRITE.map.set('c', { used: PSPRITE.frame + 40, g: 8 });        // leased for a season not yet shown
+    assert(!standInFits('a', 1), 'old and the wrong size: no');
+    assert(standInFits('a', 6) && standInFits('a', undefined), 'old but near, or no size asked: yes');
+    assert(standInFits('b', 1), 'a sprite with no bucket passes, as before');
+    assert(!standInFits('c', 1) && standInFits('c', 7), 'a lease is not "on screen": it is judged by size');
+    assert(!standInFits('gone', 1), 'and a key with no sprite never fits');
+    PSPRITE.map.delete('a'); PSPRITE.map.delete('b'); PSPRITE.map.delete('c');
   });
 });
 

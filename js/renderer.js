@@ -3029,7 +3029,8 @@ function makePlantSprite(key,gB,bK,season,seed,variant,detail,lB,clumps){
     drawPlant(c2,0,0,key,growth,season,seed,0,variant,bB/3,spriteDetail,leaf); // still (sway 0), bucketed bloom and leaf-out
   }
   // h: the share of its mature height this sprite draws the plant at (a lens switch scales to it, LENS)
-  const entry={ cv:spriteBakeImage('plant',cv), ox:halfW, oy:top, s, want, capped:s<want, bytes:pw*ph*4, pw, ph, h:plantHFactor(P,growth) };
+  // g: the growth bucket it was baked at (what may stand in for what, standInFits)
+  const entry={ cv:spriteBakeImage('plant',cv), ox:halfW, oy:top, s, want, capped:s<want, bytes:pw*ph*4, pw, ph, h:plantHFactor(P,growth), g:gB };
   if (ATLAS.on && pw<=ATLAS.MAX && ph<=ATLAS.MAX){ entry.aq=true; ATLAS.fresh.push(entry); }
   return entry;
 }
@@ -3308,7 +3309,7 @@ function drawPlantMaybeCached(ctx,bx,by,key,growth,season,seed,sway,variant,deta
       drawPlantLive(ctx,bx,by,key,growth,season,seed,sway,variant,clumpDetail(detail,rec.gnd),lB>=0?lB:undefined);
       return;
     }
-    const standKey=spent ? (e ? kk : plantStandInKey(kk,slot)) : null;
+    const standKey=spent ? (e ? kk : plantStandInKey(kk,slot,gB)) : null;
     if (standKey){
       PSPRITE.waiting++;
       const s=PSPRITE.map.get(standKey);
@@ -3403,7 +3404,34 @@ let plantBlitScale=0;
    each plant twitched out to another shape and back, across the whole garden,
    which is what the gardener saw as the planting spazzing at a season change.
    A sprite drawn as a stand-in keeps its own slot. Retiring happens only when
-   the clump's real sprite lands, exactly as before. */
+   the clump's real sprite lands, exactly as before.
+   **The clump's own picture stands in only if it was on screen a moment ago, or
+   is near the size wanted** (standInFits, 0.9.197). The slot holds the last
+   picture this clump was drawn from in a season, and that can be a year old. A
+   spring bulb is under ground from summer on, so the picture in its Spring slot
+   is last spring's, often at full size; a summer bulb's Summer and Fall
+   pictures are full size too. When the bulb came up again and the frame's bake
+   time was spent, as it is in spring with every perennial regrowing, that old
+   picture stood in: the bulbs appeared full grown and dropped to a sprout as
+   their own bakes landed, reported as "the bulbs first show at fully grown and
+   then go back down" after a Skip to next year. Reproduced on a 16,000-plant
+   garden: on the first frame the bulbs came up, every anemone tile and some of
+   each other bulb drew at full height, and at sprout height a frame later. A
+   picture drawn last frame is continuity (a growth tick, a season turn under
+   its crossfade, a lens switch, where the blit scales it); one that is not is
+   only a guess at the plant's size, so it must be within STAND_IN.NEAR growth
+   buckets of the one asked for. A clump refused its own old picture takes a
+   sibling's at the right size, or bakes: nothing of its own was on screen to
+   keep. A sprite made before this (no `g`) and a caller that names no bucket
+   pass, as before. */
+const STAND_IN={NEAR:2};
+function standInFits(k,gB){
+  const s=PSPRITE.map.get(k);
+  if (!s) return false;
+  const age=PSPRITE.frame-s.used;
+  if (age===0 || age===1) return true;          // drawn this frame or the last: the picture on screen
+  return gB===undefined || s.g===undefined || Math.abs(s.g-gB)<=STAND_IN.NEAR;
+}
 /* ---------- the coming season, baked before it arrives ----------
    A season turn needs a new sprite for every plant and every structure on
    screen: 374 plants and 11 structures in a 261-plant garden. Baked on the
@@ -3509,15 +3537,15 @@ function preparedSpriteScale(e,scale){
   const baked=e.want!==undefined?e.want:e.s;
   return Math.abs(baked-scale)<=scale*0.12 || (e.capped && scale>e.s);
 }
-function plantStandInKey(kk,slot){
+function plantStandInKey(kk,slot,gB){
   const was=PSPRITE.slot.get(slot);
-  if (was!==undefined && PSPRITE.map.has(was)) return was;
+  if (was!==undefined && standInFits(was,gB)) return was;
   const cut=slot.lastIndexOf('|'), i=SEASONS.indexOf(slot.slice(cut+1));
   if (i>=0){
     const base=slot.slice(0,cut+1);
     for (let d=3; d>=1; d--){                   // (i+3)%4 is the season just left
       const k2=PSPRITE.slot.get(base+SEASONS[(i+d)%4]);
-      if (k2!==undefined && PSPRITE.map.has(k2)) return k2;
+      if (k2!==undefined && standInFits(k2,gB)) return k2;
     }
   }
   const sk=kk.slice(kk.indexOf('|')+1), other=PSPRITE.spec.get(sk);

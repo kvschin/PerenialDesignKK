@@ -3261,7 +3261,29 @@ Rough order of the logic, top to bottom (the numbering predates the split):
     filled the sibling index, every clump after them wore a sibling's SHAPE in
     the new colours until its own bake landed, and each plant twitched out to
     another shape and back, all across the garden. A clump's own picture always
-    beats a sibling's. A miss with none of those still bakes up to BUDGET —
+    beats a sibling's, **as long as it is the picture that was on screen, or is
+    near the size wanted** (0.9.197; `standInFits`, `STAND_IN`, a sprite's
+    `g`). The slot holds the last picture a clump was drawn from in a season,
+    and that can be a year old: a spring bulb is under ground from summer on, so
+    its Spring slot holds last spring's picture, often at full size, and a
+    summer bulb's Summer and Fall slots hold full-size ones too. When the bulbs
+    came up again in a frame whose bake time was spent (in spring it is, with
+    every perennial regrowing), that picture stood in, so they appeared full
+    grown and dropped to a sprout as their own bakes landed. Reported after a
+    Skip to next year as "the bulbs first show at fully grown and then go back
+    down"; reproduced on the 16,000-plant garden at 60%, where on the first
+    frame the bulbs came up every anemone tile and some of each other bulb drew
+    at full height. A picture drawn this frame or the last is continuity (a
+    growth tick, a season turn under its crossfade, a lens switch, where the
+    blit scales it) and stands in whatever its size. One that was not on screen
+    is only a guess, so it must have been baked within `STAND_IN.NEAR` (2)
+    growth buckets of the one asked for; refused, the clump takes a sibling's at
+    the right size, or bakes. A leased sprite (look-ahead, `used` in the future)
+    was not on screen and is judged by size. It only shows on a garden big
+    enough to spend a frame's bake time, which is why the demo garden and the
+    woodland test garden never showed it. The frame the bulbs come up costs the
+    same before and after (17-18ms of script, 96 bakes, at 60% on that garden).
+    A miss with none of those still bakes up to BUDGET —
     its alternative is a procedural draw on every frame until it does — and
     `game.photo` is exempt. The stand-in is re-inserted in LRU order like any
     hit, so eviction considers it according to when it was last drawn.
