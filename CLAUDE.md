@@ -9023,6 +9023,56 @@ bluebell. Record: the 0.9.136 section of `docs/plant-data/bulb-audit.md`;
 `dev/bulb-review.html?zoom=1` zooms on the top of each drawing, `?bench=bloom` times
 each in its bloom season.
 
+**A bulb tile is drawn as the clump it is billed as (0.9.195;** `BULB_CLUMP`, `bulbClumps`, core.js;
+`bulbClumpSpots`, `drawBulbTile`, draw.js; `gnd`, `plantTileBox`, `clumpDetail`, `stampBulbTile`,
+renderer.js**).** The planting list counts a planted bulb tile at the bulb's spacing (9 daffodils, 13 tulips, 36
+crocus) and the drawing was one sprig of about three stems at the middle of the tile, whatever the bulb. On the
+16,000-plant recreation (2,582 bulb tiles) the list ordered 45,000 bulbs and the garden drew about 9,200 stems, a
+spring of specks. A tile in the ground now draws that sprig once for every `PER` (3) bulbs it holds, up to `MAX`
+(7), scattered through the tile: three for a daffodil (9 stems of 9), four for a tulip (12 of 13), seven for
+anything planted 3 in apart (about 20 of 36). A bulb planted wider than about a foot holds four or fewer to a tile
+(the big alliums, lilies) and is the one sprig it was. Stems drawn on that garden: 9,200 -> 40,200. The rules:
+*It is a garden TILE, not the plant's picture.* The count reaches drawPlant as `detail.clumps`, and only the garden
+and the guidebook's stage pass it. The catalog, the Library, chips and the menu draw one sprig, so no preview's
+`sideScale` moved, and a count of 0 or 1 is call for call the old drawing (a test).
+*A bulb in a pot is one sprig*: the pot, not the tile, says how much room there is (`sceneBulbRec` sets `gnd` 0).
+*`gnd` lives on the scene record and closes the sprite KEY (`kTail`, after the detail); it is not in `detail`.*
+In `detail` it would stop a small clump sharing a look (SHARE refuses any detail) and put 2,582 sprites back in
+the whole-garden view. In the key, a tile whose bulb changes between ground and pot under one seed (an undo) leaves
+a dead key in its slot, retired like an old growth bucket, and never the wrong picture. So a caller with no record
+must say the count itself: a selection's ghost hands `{gnd:bulbTileClumps(x,y,bulb)}` from the SOURCE tile, like
+its seed, or the ghost would ask for another key in the scene's slot and the two would retire each other's sprite
+every frame (the hedge-detail trap, §12).
+*Three things follow `gnd`, together*: the box a sprite is baked into (`plantTileBox`, one sprig's box grown by
+`INSET` of half a tile each way), what drawPlant is handed (`clumpDetail`: with no other detail, one frozen object
+a count), and the look a small clump shares (`sharedPlantRec`'s id carries `c`, so ground and potted bulbs of a
+kind never share a slot). The cull box needed nothing: it is already the tile's diamond plus one drawing's reach.
+*What is small enough to share a look is still judged by ONE sprig* (`big`). Judged by the tile, a spring garden
+seen whole would bake a sprite a bulb tile where it bakes four a kind.
+*The spots* (`bulbClumpSpots`) are seeded by the tile, each the best of eight tries (furthest from those placed),
+far ones first, laid out in the tile's own square so they stay inside its diamond. They are screen offsets and do
+not turn with the view, as a plant's sprite does not. Each sprig takes a seed of its own.
+*A small bake draws ONE sprig and copies it to each spot* (`stampBulbTile`, `STAMP` 32 device px a sprig, every
+other copy mirrored), on a bake surface of its own (`'sprig'`) handed straight back. Seven drawings tripled what a
+bulb costs to bake, and the bakes that come in hundreds are the small ones, re-made at every zoom. Bulb bake time
+on that garden in April, before the clumps -> seven drawings -> stamped: zooming to the whole garden (80 looks)
+15 -> 60 -> 21ms; to 30% (166 sprites) 26 -> 90 -> 44; to 45% (496) 77 -> 254 -> 149; to 100% (150, never stamped)
+24 -> 66. The spots are the same either way, so clumps do not move when a zoom crosses the line.
+*drawPlant is still never begun inside another*: a tile's sprigs are whole draws one after the other, and the
+dispatch sits above the batch reset.
+Measured in headless Chrome at 1440x900, April, Today view, 0.9.194 -> this: frame spacing unchanged at 130%, 60%,
+30% and the fitted view on that garden (6ms median either way) and on the woodland test garden (163 bulb tiles);
+time to sharp after a zoom within run-to-run noise once stamped; sprite cache at 60% 23.3 -> 26.4MB, at 30% 19.1 ->
+19.9, fitted 22.1 -> 23.1, and at 130% at its 48MB budget either way. One tile drawn live costs 0.14 -> 0.48ms on
+average (grape hyacinth 0.3 -> 2.2), which only a garden small enough to stay off the sprite cache pays per frame.
+Not measured on a phone, in a window, or in WebKit beyond `webkit-check`.
+Limits, as built: a tile's sprigs are ONE scene record, so they sort by the tile's depth and a sprig at the front of
+a tile is still painted before the perennial that shares the tile; a free-planted bulb's offset is added to the
+scatter, so its outer sprigs can stand a little over the tile's edge. And the default Established view still has no
+spring: full-size perennials cover much of this in April (audit finding 11), which Today view does not.
+The recreation still has bulbs on 19% of its tiles, which is how it was planted, not how the app draws.
+`tests`: nine, each mutation-checked (23 breaks, all caught).
+
 **Bamboo names three species (0.9.127, audit D08).** It was one record, latin
 'Fargesia / Phyllostachys selections', whose choices ('Clumping bamboo', 'Golden
 groove', 'Black bamboo') named no plant. Now: `bamboo` is yellow groove bamboo

@@ -9890,13 +9890,63 @@ function drawPalmSedge(ctx,P,L,S,H,sway,rnd,stemFor,a2,head,drawSeed,snow){
    of its drawn height: plantDrawBox keeps a climber's sprite wide and deep
    enough for exactly this, so a wide frame can never clip the plant on it. */
 const CLIMB_REACH = 0.72;
+/* Where the clumps of a bulb tile stand (BULB_CLUMP, core.js): n offsets from
+   the middle of the tile in draw units, x then y, the far ones first so a near
+   clump is painted over a far one. Seeded by the tile, so a tile keeps its
+   clumps from frame to frame and season to season. Each is the best of eight
+   tries, the one furthest from those already placed (the first, the one nearest
+   the middle), which keeps seven clumps from landing in a heap. They are laid
+   out in the tile's own square and then put on screen, so they stay inside the
+   tile's diamond. The array is reused: read it before the next call. */
+const _clumpUV=new Float32Array(BULB_CLUMP.MAX*2), _clumpXY=new Float32Array(BULB_CLUMP.MAX*2);
+function bulbClumpSpots(n,seed){
+  n=Math.max(0,Math.min(BULB_CLUMP.MAX,n|0));
+  const r=mulberry((seed^0x5bd1e995)>>>0), IN=BULB_CLUMP.INSET, uv=_clumpUV, xy=_clumpXY;
+  for (let i=0;i<n;i++){
+    let bu=0, bv=0, bd=-1;
+    for (let c=0;c<8;c++){
+      const u=(r()-0.5)*IN, v=(r()-0.5)*IN;
+      let d=1e9;
+      if (!i) d=1-Math.hypot(u,v);
+      else for (let j=0;j<i;j++){ const q=Math.hypot(uv[j*2]-u,uv[j*2+1]-v); if (q<d) d=q; }
+      if (d>bd){ bd=d; bu=u; bv=v; }
+    }
+    uv[i*2]=bu; uv[i*2+1]=bv;
+  }
+  // far ones first: u+v is how far down the screen a spot is. An insertion sort, since n is at most seven.
+  for (let i=1;i<n;i++){
+    const u=uv[i*2], v=uv[i*2+1]; let j=i-1;
+    while (j>=0 && uv[j*2]+uv[j*2+1]>u+v){ uv[j*2+2]=uv[j*2]; uv[j*2+3]=uv[j*2+1]; j--; }
+    uv[j*2+2]=u; uv[j*2+3]=v;
+  }
+  for (let i=0;i<n;i++){ const u=uv[i*2], v=uv[i*2+1]; xy[i*2]=(u-v)*TILE_W/2; xy[i*2+1]=(u+v)*TILE_H/2; }
+  return xy;
+}
+/* A bulb tile as clumps: the plant's own drawing, once at each spot, each from
+   a seed of its own so no two clumps of a tile are the same sprig. The garden
+   asks for it with detail.clumps (renderer.js, clumpDetail); nothing else does,
+   so every other picture of a bulb is the one sprig it always was. Each clump
+   is a whole drawPlant from start to finish, one after another: none is begun
+   while another's batches are open. */
+function drawBulbTile(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl, detail, leafStage){
+  const n=Math.min(BULB_CLUMP.MAX, detail.clumps|0), one=Object.assign({},detail,{clumps:0});
+  const at=bulbClumpSpots(n,seed>>>0);
+  // the spots are read out first: the array is the shared one
+  const sx=[], sy=[];
+  for (let i=0;i<n;i++){ sx.push(at[i*2]); sy.push(at[i*2+1]); }
+  for (let i=0;i<n;i++)
+    drawPlant(ctx, x+sx[i], y+sy[i], key, growth, season, ((seed>>>0)+(i+1)*7919)>>>0, sway, variant, bloomLvl, one, leafStage);
+}
 function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl, detail, leafStage){
+  // a bulb tile in the garden: several of this drawing, scattered through the tile (drawBulbTile)
+  if (detail && detail.clumps>1){ drawBulbTile(ctx,x,y,key,growth,season,seed,sway,variant,bloomLvl,detail,leafStage); return; }
   // Every plant starts with empty floret and thread batches. Each batch resets
   // only when it is FLUSHED, so a draw that threw between a push and its flush
   // (a negative ellipse radius is an IndexSizeError) would hand its leftovers
   // to the next plant drawn, on any canvas. The batch helpers are entered only
-  // from in here, and drawPlant never re-enters itself, so this one reset
-  // covers them all. Four writes; a test poisons both counts.
+  // from in here, and one drawPlant is never begun inside another (a bulb tile's
+  // clumps, above, are drawn one after the other), so this one reset covers
+  // them all. Four writes; a test poisons both counts.
   fcReset(); _thrN[0]=_thrN[1]=_thrN[2]=0; if (FB.live.length) fbReset(); _fbScale=1;
   const P = plantDef(key, variant), baseS = P.sea[season]||{};
   if (P.type==='bulb'&&growth<=0.02) return; // dormant bulbs have no organs and therefore no floating ground shadow

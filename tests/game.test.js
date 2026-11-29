@@ -4112,7 +4112,7 @@ test('the sprite box reserves everything a plant paints below its own tile', () 
 /* The axis-aligned extent of everything drawPlant paints, on all four sides.
    An ellipse is projected exactly: taking its larger radius as a circle made
    every flat ground shadow look 50px deep and reported 874 false misses. */
-function plantDrawExtent(key,v,season,seed,growth,leafStage){
+function plantDrawExtent(key,v,season,seed,growth,leafStage,detail){
   let m=[1,0,0,1,0,0], x0=1e9, x1=-1e9, y0=1e9, y1=-1e9;
   const stack=[];
   const grow=(X,Y,hx,hy)=>{ x0=Math.min(x0,X-hx); x1=Math.max(x1,X+hx); y0=Math.min(y0,Y-hy); y1=Math.max(y1,Y+hy); };
@@ -4151,7 +4151,7 @@ function plantDrawExtent(key,v,season,seed,growth,leafStage){
     },
     set(o,p,val){ o[p]=val; return true; },
   });
-  drawPlant(ctx,0,0,key,growth,season,seed,0,v,1,undefined,leafStage);
+  drawPlant(ctx,0,0,key,growth,season,seed,0,v,1,detail,leafStage);
   return {x0,x1,y0,y1};
 }
 
@@ -32463,4 +32463,300 @@ test('at rest a menu picture is the still one, call for call', () => {
   const css=readRepoFile('styles.css');
   assert(/:root:not\(\[data-motion="reduce"\]\) #btnDesign:hover \.menu-art\.stack::before/.test(css), 'the garden stack fans out on a hover');
   assert(/@media \(hover:hover\)\{\s*:root:not/.test(css), 'only where there is a hover, so a tap does not leave it fanned');
+});
+
+/* ---- a bulb tile is drawn as the clump it is billed as (0.9.195) ----
+   The planting list counts a bulb tile at the bulb's spacing and the drawing was
+   one sprig of about three stems whatever the bulb, so a garden billed for
+   45,000 bulbs showed about 9,000 flowers. BULB_CLUMP and bulbClumps (core.js)
+   are the rule, drawBulbTile (draw.js) the drawing, and the renderer hands the
+   count on from the scene record's `gnd`. */
+// every bulb choice whose tile draws more than one clump
+function clumpedBulbs(){
+  const out=[];
+  for (const key of PLANT_KEYS){
+    if (PLANTS[key].type!=='bulb') continue;
+    for (const v of [null,...Object.keys(PLANTS[key].cv||{})]){ const P=plantDef(key,v), n=bulbClumps(P); if (n>1) out.push({key,v,P,n}); }
+  }
+  return out;
+}
+// every canvas call one drawPlant makes at a point, with a detail, as one string
+function plantCallsAt(x,y,key,v,season,seed,detail){
+  const log=[];
+  const ctx=new Proxy({}, {
+    get(o,p){
+      if (p in o) return o[p];
+      return (...a) => {
+        log.push(String(p)+'('+a.map(q=>typeof q==='number'?Math.round(q*1000)/1000:q).join(',')+')');
+        if (p==='createLinearGradient'||p==='createRadialGradient'||p==='createPattern') return {addColorStop:(o2,c)=>log.push('stop '+o2+' '+c)};
+        if (p==='measureText') return {width:0};
+        return undefined;
+      };
+    },
+    set(o,p,val){ o[p]=val; log.push('set '+String(p)+'='+val); return true; },
+  });
+  drawPlant(ctx,x,y,key,1,season,seed,0,v,1,detail);
+  return log.join('\n');
+}
+// the season a bulb is up and in flower in
+function bulbShowSeason(P){ return SEASONS.find(sn=>P.sea[sn]&&P.sea[sn].bloom) || SEASONS.find(sn=>P.sea[sn]&&P.sea[sn].fol) || 'Spring'; }
+
+test('a bulb tile holds the clumps it is billed as, and nothing else holds any', () => {
+  const n=(k,v)=>bulbClumps(plantDef(k,v||undefined));
+  assertEqual(n('daffodil'), 3, 'nine daffodils to a tile: three sprigs of three');
+  assertEqual(n('gardentulip','purissima'), 4, 'thirteen tulips: four sprigs');
+  assertEqual(n('crocus'), 7, 'thirty-six crocus: as many sprigs as a tile takes');
+  assertEqual(n('scillasiberica'), 7, 'and squill');
+  assertEqual(n('camassialeichtlinii'), 3, 'nine camas');
+  assertEqual(n('alliumMountEverest'), 0, 'a big allium, four to a tile, stays the one sprig it was');
+  assertEqual(bulbClumps(null), 0, 'no plant, no clumps');
+  for (const key of PLANT_KEYS){
+    const P=PLANTS[key];
+    if (P.type!=='bulb'){ assertEqual(bulbClumps(P), 0, key+' is not a bulb and draws as it always did'); continue; }
+    for (const v of [null,...Object.keys(P.cv||{})]){
+      const D=plantDef(key,v), c=bulbClumps(D), per=TILE_IN*TILE_IN/(D.space*D.space), id=key+(v?':'+v:'');
+      assert(c===0 || (c>=2 && c<=BULB_CLUMP.MAX), id+' draws no clumps or two to MAX, got '+c);
+      // a clump is a sprig of about PER stems: never more of them than the tile is billed for, bar rounding
+      assert(c*BULB_CLUMP.PER<=per+BULB_CLUMP.PER/2+1e-9, id+' draws no more than it is billed: '+c+' clumps for '+per.toFixed(1)+' bulbs');
+      // and a tile billed for five or more is more than one sprig
+      if (per>=BULB_CLUMP.PER*1.5) assert(c>=2, id+', '+per.toFixed(1)+' to a tile, is more than one sprig');
+    }
+  }
+  assert(clumpedBulbs().length>=40, 'most of the bulb catalog is planted closer than a foot: '+clumpedBulbs().length+' choices take clumps');
+});
+
+test('the clumps of a bulb tile stand inside the tile, apart, far ones first, and stay put', () => {
+  const HX=TILE_W/2, HY=TILE_H/2, IN=BULB_CLUMP.INSET;
+  let closest=1e9;
+  for (let seed=1; seed<=300; seed++){
+    for (const n of [2,3,4,7]){
+      const a=Array.from(bulbClumpSpots(n,seed*7919).subarray(0,n*2));
+      assertEqual(Array.from(bulbClumpSpots(n,seed*7919).subarray(0,n*2)).join(), a.join(), 'a tile keeps its clumps: the same seed, the same spots');
+      for (let i=0;i<n;i++){
+        const dx=a[i*2], dy=a[i*2+1];
+        // inside the tile's diamond, by the inset a free-planted clump keeps
+        assert(Math.abs(dx)/HX+Math.abs(dy)/HY<=IN+1e-4, 'spot '+i+' of '+n+' (seed '+seed+') is inside the tile');
+        if (i) assert(dy>=a[i*2-1]-1e-6, 'far spots come first, so a near clump is painted over a far one');
+        for (let j=0;j<i;j++){
+          // apart, measured in tiles: back from screen units to the tile's own square
+          const du=((dx-a[j*2])/HX), dv=((dy-a[j*2+1])/HY), d=Math.hypot((du+dv)/2,(dv-du)/2);
+          if (n===7 && d<closest) closest=d;
+        }
+      }
+    }
+  }
+  assert(closest>0.07, 'seven clumps never land in a heap: the closest two of 300 tiles are '+closest.toFixed(3)+' of a tile apart');
+  assert(Array.from(bulbClumpSpots(7,11).subarray(0,14)).join()!==Array.from(bulbClumpSpots(7,12).subarray(0,14)).join(), 'and two tiles do not share a layout');
+  assertEqual(Array.from(bulbClumpSpots(99,5).subarray(0,2)).length, 2, 'a count past MAX is held to MAX, not written past the array');
+});
+
+test('a bulb tile draws its plant once at each spot, each a sprig of its own', () => {
+  for (const [key,v] of [['daffodil','thalia'],['crocus',null],['gardentulip','purissima'],['camassialeichtlinii',null],['scillasiberica',null]]){
+    const P=plantDef(key,v||undefined), n=bulbClumps(P), season=bulbShowSeason(P), seed=40961;
+    const at=Array.from(bulbClumpSpots(n,seed).subarray(0,n*2));
+    const whole=plantCallsAt(100,200,key,v||undefined,season,seed,{clumps:n});
+    const parts=[];
+    for (let i=0;i<n;i++) parts.push(plantCallsAt(100+at[i*2],200+at[i*2+1],key,v||undefined,season,(seed+(i+1)*7919)>>>0,{clumps:0}));
+    assertEqual(whole, parts.join('\n'), key+': the tile is the plant drawn '+n+' times, at its spots, from '+n+' seeds');
+    const sprigs=[]; for (let i=0;i<n;i++) sprigs.push(plantCallsAt(0,0,key,v||undefined,season,(seed+(i+1)*7919)>>>0,undefined));
+    assertEqual(new Set(sprigs).size, n, key+': '+n+' different sprigs, not one stamped '+n+' times');
+  }
+  /* What a sprig is handed keeps everything else the tile was handed. Asked where
+     that changes the picture: a bulb whose bloom months run into a season it has
+     no flower colour for flowers there only when a sprite bake says so
+     (bloomFallback), so a sprig handed the count alone would draw no flower. */
+  let asked=0;
+  for (const {key,v,P,n} of clumpedBulbs()){
+    for (const season of SEASONS){
+      if ((P.sea[season]||{}).bloom || !bloomAppearanceFor(P,season)) continue;
+      const seed=5501, at=Array.from(bulbClumpSpots(n,seed).subarray(0,n*2));
+      const sprigs=d=>{ const out=[]; for (let i=0;i<n;i++) out.push(plantCallsAt(at[i*2],at[i*2+1],key,v||undefined,season,(seed+(i+1)*7919)>>>0,d)); return out.join('\n'); };
+      if (sprigs({bloomFallback:true})===sprigs(undefined)) continue;      // growth or season hides the difference here
+      assertEqual(plantCallsAt(0,0,key,v||undefined,season,seed,{clumps:n,bloomFallback:true}), sprigs({bloomFallback:true}),
+        key+' in '+season+': each sprig is handed the rest of the tile\'s detail');
+      asked++;
+    }
+  }
+  assert(asked>=1, 'the question was asked of at least one bulb: '+asked);
+});
+
+test('a picture of a bulb that is not a garden tile is the one sprig it always was', () => {
+  // the catalog, the Library, a chip, the menu: none of them hands drawPlant a count
+  for (const {key,v,P} of clumpedBulbs().slice(0,40)){
+    const season=bulbShowSeason(P), plain=plantCallsAt(0,0,key,v||undefined,season,777,undefined);
+    assertEqual(plantCallsAt(0,0,key,v||undefined,season,777,{clumps:0}), plain, key+': a count of 0 is the plain drawing');
+    assertEqual(plantCallsAt(0,0,key,v||undefined,season,777,{clumps:1}), plain, key+': and so is a count of 1');
+    assertEqual(plantCallsAt(0,0,key,v||undefined,season,777,{}), plain, key+': and a detail with no count');
+  }
+  for (const f of ['js/library.js','js/tray.js','js/screens.js','js/io.js','js/collections.js','js/photos.js'])
+    assert(!/\bclumps\s*:|clumpDetail\(|bulbClumps\(|bulbTileClumps\(/.test(readRepoFile(f)), f+' draws a bulb as one sprig: only the garden and the guidebook draw a tile');
+});
+
+test('the box a bulb tile\'s sprite is baked into holds every clump', () => {
+  const bad=[]; let checked=0;
+  for (const {key,v,P,n} of clumpedBulbs()){
+    for (const growth of [1,0.4]){
+      const box=plantTileBox(P,key,growth,n), one=plantDrawBox(P,key,growth);
+      assert(box.halfW>one.halfW && box.top>one.top && box.bot>one.bot, key+': the tile\'s box is one sprig\'s box grown on every side');
+      for (const season of SEASONS){
+        if (!P.sea[season] || !(P.sea[season].fol||P.sea[season].bloom||P.sea[season].seed)) continue;
+        for (const seed of [7122,4410,90001]){
+          const e=plantDrawExtent(key,v||undefined,season,seed,growth,undefined,{clumps:n});
+          if (!(e.x1>e.x0)) continue;
+          checked++;
+          const over=Math.max(e.x1-box.halfW, -box.halfW-e.x0, -box.top-e.y0, e.y1-box.bot);
+          if (over>0) bad.push(key+(v?'.'+v:'')+'@'+growth+' '+season+' over by '+over.toFixed(1));
+        }
+      }
+    }
+  }
+  assert(checked>300, 'the check drew something: '+checked+' tiles');
+  assertEqual(bad.slice(0,6).join(' | '), '', 'every bulb tile fits the box its sprite is baked into');
+  const P=plantDef('crocus');
+  assertEqual(JSON.stringify(plantTileBox(P,'crocus',1,0)), JSON.stringify(plantDrawBox(P,'crocus',1)), 'with no clumps it is the plain box');
+  assertEqual(JSON.stringify(plantTileBox(P,'crocus',1,1)), JSON.stringify(plantDrawBox(P,'crocus',1)), 'and with one');
+});
+
+test('a bulb\'s scene record carries its tile\'s clumps, and a bulb in a pot draws one sprig', () => {
+  setup(21,21);
+  setTile('bulbs','5,5',{s:'crocus',d:-400,t:1});
+  setTile('bulbs','7,5',{s:'daffodil',v:'thalia',d:-400,t:1});
+  setTile('bulbs','9,5',{s:'alliumMountEverest',d:-400,t:1});
+  setTile('pots','12,10',{style:'terracotta',size:'p18',t:1});
+  setTile('bulbs','12,10',{s:'crocus',d:-400,t:1});
+  buildScene(800,600);
+  const at=(x,y)=>scene.ents.find(e=>e.kind===SCENE_K.BULB && e.x===x && e.y===y);
+  assertEqual(at(5,5).gnd, 7, 'a crocus tile in the ground: seven clumps');
+  assertEqual(at(7,5).gnd, 3, 'a daffodil tile: three');
+  assertEqual(at(9,5).gnd, 0, 'a big allium: the one sprig');
+  assert(!!potAt(12,10), 'the fourth crocus is in a pot');
+  assertEqual(at(12,10).gnd, 0, 'and a pot is not a tile of ground: one sprig, as before');
+  assertEqual(bulbTileClumps(5,5,game.bulbs['5,5']), 7, 'a selection\'s ghost asks the same question of the same tile');
+  assertEqual(bulbTileClumps(12,10,game.bulbs['12,10']), 0, 'and gets the same answer for the pot');
+  // the cull box needed nothing: the tile's diamond plus one sprig's reach already holds the clumps
+  const e=at(5,5), P=plantDef('crocus'), box=plantTileBox(P,'crocus',1,7);
+  const cx=(e.ox0+e.ox1)/2;
+  assert(e.ox1-cx>=box.halfW && e.oy1-e.oy0>=box.top+box.bot, 'the record\'s cull box is at least the sprite\'s box');
+});
+
+test('the garden hands a bulb tile\'s clumps to the drawing, live and baked', () => {
+  setup(20,20);
+  PSPRITE.map.clear(); PSPRITE.slot.clear(); PSPRITE.spec.clear(); PSPRITE.bytes=0;
+  const wasOff=PSPRITE.off, wasCold=PSPRITE.cold, was=drawPlant, ctx=document.createElement('canvas').getContext('2d');
+  const seen=[];
+  drawPlant=function(c,x,y,key,growth,season,seed,sway,variant,bloomLvl,detail){ seen.push(detail); };
+  try{
+    PSPRITE.cold=true;      // every miss bakes: no sibling stands in once a frame's bake time is spent
+    // drawn live (the sprite cache off, or a small garden)
+    drawPlantMaybeCached(ctx,0,0,'crocus',1,'Spring',501,0,undefined,undefined,false,{gnd:7});
+    assertEqual(seen.pop().clumps, 7, 'a live draw of a ground tile is handed its seven clumps');
+    drawPlantMaybeCached(ctx,0,0,'crocus',1,'Spring',502,0,undefined,undefined,false,{gnd:0});
+    assertEqual(seen.pop(), undefined, 'a potted bulb is handed nothing, as before');
+    drawPlantMaybeCached(ctx,0,0,'crocus',1,'Spring',503,0,undefined,undefined,false);
+    assertEqual(seen.pop(), undefined, 'and so is a caller with no record');
+    // baked into a sprite
+    PSPRITE.off=false; seen.length=0;
+    drawPlantMaybeCached(ctx,0,0,'crocus',1,'Spring',601,0,undefined,undefined,true,{gnd:7});
+    assert(seen.length>=1 && seen[0] && seen[0].clumps===7 && seen[0].bloomFallback===true, 'the bake is handed the clumps with the rest of a sprite\'s detail');
+    seen.length=0;
+    drawPlantMaybeCached(ctx,0,0,'crocus',1,'Spring',602,0,undefined,undefined,true,{gnd:0});
+    assert(seen.length>=1 && seen[0] && !seen[0].clumps, 'a potted bulb\'s sprite is the one sprig');
+  } finally { drawPlant=was; PSPRITE.off=wasOff; PSPRITE.cold=wasCold; PSPRITE.map.clear(); PSPRITE.slot.clear(); PSPRITE.spec.clear(); PSPRITE.bytes=0; }
+  assertEqual(clumpDetail(undefined,0), undefined, 'no clumps, no detail');
+  assertEqual(clumpDetail(undefined,7), clumpDetail(undefined,7), 'with no other detail it is one object a count, not one a draw');
+  const d={climb:1};
+  assertEqual(JSON.stringify(clumpDetail(d,3)), '{"climb":1,"clumps":3}', 'with other detail it rides along');
+  assertEqual(JSON.stringify(d), '{"climb":1}', 'and the record\'s own detail is left alone');
+  // every other path that draws or bakes a garden tile hands it on too
+  assert(/makePlantSprite\(own\.p\.s,gB,bB,next,e\.seed,own\.p\.v,e===own\?own\.detail:undefined,lB,e\.gnd\)/.test(String(aheadBakePlant)), 'the bake ahead of a season');
+  assert(/makePlantSprite\(e\.p\.s,r\._kg,r\._kb,season,r\.seed,e\.p\.v,r===e\?detail:undefined,r\._kl,r\.gnd\)/.test(String(prebakePlant)), 'the bake ahead of the camera');
+  assert((String(drawPlantMaybeCached).match(/clumpDetail\(detail,rec/g)||[]).length===3, 'all three live draws of the cached path');
+  assert(/const box=plantTileBox\(P,key,growth,clumps\);/.test(String(makePlantSprite)), 'and the bake sizes its sprite for the tile, not for one sprig');
+  assert(/makePlantSprite\(key,gB,bB,season,seed,variant,detail,lB,rec\.gnd\)/.test(String(drawPlantMaybeCached)), 'from the record it is drawing');
+  assert(/drawPlantMaybeCached\(c2,0,0,e\.p\.s,gB\/8,season,e\.seed,0,e\.p\.v,undefined,false,\{gnd:e\.gnd\}\)/.test(String(portraitSmallPlant)), 'the cover portrait\'s small plants');
+  assert(/plantTileBox\(P,e\.p\.s,gB\/8,e\.gnd\)/.test(String(portraitSmallPlant)) && /\(e\.gnd>1\?'\|c':''\)/.test(String(portraitSmallPlant)), 'in a picture big enough, kept apart from a potted sprig\'s');
+  assert(/clumpDetail\(e\.detail,e\.gnd\)/.test(readRepoFile('js/renderer.js')), 'the erase ghost\'s own drawing');
+  assert(/\{gnd:bulbTileClumps\(c\.x,c\.y,c\.bulb\)\}/.test(readRepoFile('js/renderer.js')), 'a selection\'s ghost, from the SOURCE tile like its seed');
+  assert(/const n=bulbClumps\(plantDef\(p\.s,p\.v\)\);/.test(String(gsPaintEntities)), 'and the guidebook\'s stage, which draws a bulb tile as the garden does');
+});
+
+test('small bulbs far out share a look that has their clumps, apart from a potted sprig\'s', () => {
+  setup(20,20);
+  forgetSharedLooks();
+  const wasOn=SHARE.on, wasPhoto=game.photo;
+  try{
+    SHARE.on=true; game.photo=false;
+    const mk=(seed,gnd)=>{ const r={gnd}; bakePlantKeyParts(r,'crocus',undefined,'Spring',seed,undefined); return r; };
+    const g1=mk(11,7), g2=mk(15,7), pot=mk(19,0);
+    // what is small enough to share is judged by one sprig, so the clumps changed nothing about WHEN a bulb shares
+    assertEqual(g1.big, pot.big, 'a tile of clumps and a potted sprig are the same size to the sharing rule');
+    const P=plantDef('crocus'), b=plantDrawBox(P,'crocus',1);
+    assertEqual(g1.big, Math.max(b.halfW*2,b.top+b.bot), 'which is one sprig\'s');
+    setShareScale(SHARE.PX/(g1.big+1));     // a zoom at which one sprig is under the limit
+    const a=sharedPlantRec(g1,1,undefined,11), c=sharedPlantRec(g2,1,undefined,15), p=sharedPlantRec(pot,1,undefined,19);
+    assert(a!==g1 && a.shared, 'a small ground crocus draws from a look');
+    assertEqual(a, c, 'the same look for two tiles whose seeds pick the same one (11 and 15 of four)');
+    assertEqual(a.gnd, 7, 'and the look is a tile of clumps');
+    assert(p!==pot && p.shared && p!==a, 'a potted crocus of that look shares a different picture');
+    assertEqual(p.gnd, 0, 'the one sprig');
+    assert(a.kSlot!==p.kSlot, 'in a slot of its own, so the two never replace each other');
+    // and the count closes a clump's own key, so a picture of the tile is never handed to a potted sprig of that seed
+    const own=mk(23,7), same=mk(23,0), again=mk(23,7);
+    assertEqual(own.kSlot, same.kSlot, 'one clump, one slot, in the ground or in a pot');
+    assert(plantKeyNow(own,'crocus',undefined,'Spring',1)!==plantKeyNow(same,'crocus',undefined,'Spring',1), 'but two keys: the tile\'s clumps are part of what the sprite shows');
+    assertEqual(plantKeyNow(own,'crocus',undefined,'Spring',1), plantKeyNow(again,'crocus',undefined,'Spring',1), 'and one key for one picture');
+    assert(/#7$/.test(a.kTail) && p.kTail==='|', 'a look\'s key says it too');
+  } finally { SHARE.on=wasOn; game.photo=wasPhoto; forgetSharedLooks(); }
+});
+
+test('a bulb tile baked small is one sprig set down at every spot', () => {
+  /* Seven sprigs drawn one by one tripled what a bulb costs to bake, and the bakes
+     that come in hundreds are the small ones: a zoom out re-bakes every look and
+     every small sprite on screen. Under BULB_CLUMP.STAMP pixels a sprig, one is
+     drawn and copied to each spot. */
+  setup(20,20);
+  const P=plantDef('crocus'), n=bulbClumps(P), ob=plantDrawBox(P,'crocus',1), box=plantTileBox(P,'crocus',1,n);
+  const big=Math.max(ob.halfW*2,ob.top+ob.bot);
+  assert(bulbTileStamped(P,'crocus',1,n,BULB_CLUMP.STAMP/big), 'at the scale where one sprig is STAMP pixels, a tile is stamped');
+  assert(!bulbTileStamped(P,'crocus',1,n,BULB_CLUMP.STAMP/big*1.05), 'a little larger and every sprig is its own drawing');
+  assert(!bulbTileStamped(P,'crocus',1,0,0.1), 'one sprig is never stamped: there is nothing to set down twice');
+  assert(SHARE.PX<=BULB_CLUMP.STAMP, 'whatever is small enough to share a look is small enough to stamp');
+  // the stamping itself
+  const sc=0.4, seed=7001, calls=[], was=drawPlant; let draws=0, handed=null;
+  const c2=new Proxy({}, { get(o,p){ if (p in o) return o[p]; return (...a)=>{ calls.push([String(p),...a]); }; }, set(o,p,v){ o[p]=v; return true; } });
+  drawPlant=function(c,x,y,key,growth,season,sd,sway,variant,bloomLvl,detail){ draws++; handed={detail,x,y}; };
+  let ok;
+  try{ ok=stampBulbTile(c2,P,'crocus',1,'Spring',seed,undefined,1,{bloomFallback:true,spent:0},undefined,n,sc,box.halfW,box.top); }
+  finally{ drawPlant=was; }
+  assert(ok, 'it stamped');
+  assertEqual(draws, 1, 'one sprig is drawn, not seven');
+  assert(handed.detail && !handed.detail.clumps && handed.detail.bloomFallback===true, 'a single sprig, handed the rest of a sprite\'s detail');
+  const st=calls.filter(c=>c[0]==='setTransform'), im=calls.filter(c=>c[0]==='drawImage');
+  assertEqual(im.length, n, 'and set down once at each of the tile\'s spots');
+  assertEqual(st.length, n, 'each under a transform of its own');
+  const at=Array.from(bulbClumpSpots(n,seed).subarray(0,n*2));
+  const sw=Math.ceil(ob.halfW*2*sc), sh=Math.ceil((ob.top+ob.bot)*sc), pw=Math.ceil(box.halfW*2*sc), ph=Math.ceil((box.top+box.bot)*sc);
+  for (let i=0;i<n;i++){
+    const t=st[i], x=Math.round((box.halfW+at[i*2]-ob.halfW)*sc), y=Math.round((box.top+at[i*2+1]-ob.top)*sc);
+    assertEqual(t[1], i&1?-1:1, 'every other sprig is mirrored, so a tile is not one sprig seven times over');
+    assert(t[2]===0 && t[3]===0 && t[4]===1, 'copied flat, never turned or resampled');
+    assertEqual(t[5], i&1?x+sw:x, 'at the same spot across that drawBulbTile draws sprig '+i);
+    assertEqual(t[6], y, 'and down');
+    assert(x>=-1 && x+sw<=pw+1 && y>=-1 && y+sh<=ph+1, 'inside the tile\'s sprite: sprig '+i);
+  }
+  // the bake chooses by the size the sprig comes out at
+  const seen=[];
+  drawPlant=function(c,x,y,key,growth,season,sd,sway,variant,bloomLvl,detail){ seen.push(detail); };
+  try{
+    ZOOM=0.3;
+    const small=makePlantSprite('crocus',8,3,'Spring',811,undefined,undefined,-1,n);
+    assert(small && seen.length===1 && !seen[0].clumps, 'baked small: one sprig drawn for the whole tile');
+    assertEqual(small.pw, Math.max(1,Math.ceil(box.halfW*2*small.s)), 'into a sprite the size of the tile, not of the sprig');
+    seen.length=0; ZOOM=1;
+    const large=makePlantSprite('crocus',8,3,'Spring',811,undefined,undefined,-1,n);
+    assert(large && seen.length===1 && seen[0].clumps===n, 'baked large: the drawing is handed the count and draws each sprig');
+    seen.length=0; ZOOM=0.3;
+    makePlantSprite('crocus',8,3,'Spring',812,undefined,undefined,-1,0);
+    assert(seen.length===1 && !seen[0].clumps, 'a potted bulb at any size is the one sprig, drawn straight into its sprite');
+  } finally { drawPlant=was; ZOOM=1; }
 });

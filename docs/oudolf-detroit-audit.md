@@ -282,6 +282,19 @@ What the fixes cost, since each is a trade and three of them can be seen:
 - A big plot holds one more ground-sized canvas (about 10 MB at 1440 x 900),
   handed back on quitting and under memory pressure.
 
+One looks finding has been fixed as well (2026-11-29, 0.9.195). **Finding 10,
+bulbs.** A bulb tile in the ground now draws the clump it is billed as: three
+sprigs for a daffodil, four for a tulip, seven for a crocus, scattered through
+the tile, where it drew one sprig of about three stems whatever the bulb. This
+garden draws about 40,200 bulb stems of the 45,000 it orders, where it drew
+9,200. Frame rates are unchanged; bulbs take longer to bake, and the small
+ones are baked from one sprig copied to each spot so a zoom is no slower than
+it was. The garden itself is as it was planted: bulbs on 19% of the bed tiles.
+Finding 11 is still open, so in the default Established view full-size
+perennials cover much of the bulbs in April; Today view shows them.
+Pictures: `bulb-looks-swatches.png`, `bulb-looks-close.png`,
+`bulb-looks-wide.png`, `bulb-looks-established.png`.
+
 Still as the audit found them:
 
 - 45% and 100% zoom pan at the rates in the table (84 and 159 fps when last
@@ -342,7 +355,7 @@ Performance, worst first:
    the New garden page's 134 tiles; an imported garden may be 256.
 7. *Fixed in 0.9.191: it finishes in 90 s.* `dev/perf-audit.cjs --garden` times out at 420 s on this garden.
 
-Looks and numbers (all open; none of these was worked on):
+Looks and numbers (open, but for finding 10, fixed in 0.9.195):
 
 8. **The app orders half the plants the garden holds** (12,965 against
    26,737). One plant a tile is 4.8 a square metre at most; Oudolf plants at
@@ -352,9 +365,10 @@ Looks and numbers (all open; none of these was worked on):
    count of soil against planting in summer close-ups: 63% in a block bed, 41%
    in a matrix bed, 65% in a group bed, against 21% in the matrix in fall.
    Half the real density, and clumps drawn narrower than their spread.
-10. **Bulbs draw one to three stems a tile and are billed as 9 to 36.** A
-    45,000-bulb spring shows about 2,600 small flowers:
-    `spring-bulbs-close.png`.
+10. *Fixed in 0.9.195: a bulb tile draws the clump it is billed as, about
+    40,200 stems where it drew 9,200.* **Bulbs draw one to three stems a tile
+    and are billed as 9 to 36.** A 45,000-bulb spring shows about 2,600 small
+    flowers: `spring-bulbs-close.png`.
 11. **The Established view (the default) has no spring.** `displayPlantGrowth`
     returns 1, so perennials stand at full size on March 1 and cover the
     bulbs. Only Today shows the cutback: `spring-established-vs-today.png`.

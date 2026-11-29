@@ -751,8 +751,10 @@ function gsPaintEntities(ctx,st,sway){
     const [x,y]=k.split(',').map(Number);
     ents.push({d:gsDepth(st,x,y)+0.25, draw:()=>{
       const [sx,sy]=gsProject(st,x,y);
+      // a bulb tile as the garden draws it: the clumps it is billed as (BULB_CLUMP)
+      const n=bulbClumps(plantDef(p.s,p.v));
       drawPlant(ctx,sx,sy+TILE_H/2,p.s,p.g,st.season,(tileSeed(x,y)^0x9e37)>>>0,sway,p.v,
-        p.bloom===undefined?1:p.bloom);
+        p.bloom===undefined?1:p.bloom,n>1?{clumps:n}:undefined);
     }});
   });
   st.props.forEach(p=>ents.push({d:gsPropDepth(st,p),draw:()=>gsDrawProp(ctx,st,p)}));

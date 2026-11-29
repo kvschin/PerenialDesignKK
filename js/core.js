@@ -8,7 +8,7 @@
    stranger names the build it came from), the service worker's cache name (a
    bump is what retires the old precache), and SAVE_VERSION's provenance stamp.
    Keep it in step with package.json. */
-const APP_VERSION = '0.9.194';
+const APP_VERSION = '0.9.195';
 /* Save blob schema. Migrations used to be feature detection — "if the blob has
    a `house` key it is old" — which worked only while every save in existence
    was one of ours. An explicit number is what lets a save written today be
@@ -180,6 +180,29 @@ function setWorldSize(gw,gh){ GW=gw; GH=gh;
 }
 const TILE_W = 76, TILE_H = 38;
 const TILE_IN = 18;                   // real-world inches per tile side (export + plot math)
+/* A bulb tile in the ground is drawn as the clump it is billed as (0.9.195).
+   The planting list counts a planted tile at the bulb's spacing: 9 daffodils,
+   13 tulips, 36 crocus. The drawing was one sprig of about three stems at the
+   middle of the tile whatever the bulb, so a garden billed for 45,000 bulbs
+   showed 9,000 flowers and a spring of specks. A tile now draws that sprig once
+   for every PER bulbs it holds, scattered through the tile (bulbClumpSpots,
+   draw.js), up to MAX: three for a daffodil (nine stems of nine), four for a
+   tulip (twelve of thirteen), seven for a crocus (about twenty of thirty-six).
+   A bulb planted wider than about a foot (the big alliums, lilies) holds four
+   or fewer to a tile and stays one sprig. 0 means "as it always drew": that is
+   every other plant, a bulb in a pot (the renderer asks, sceneBulbRec), and
+   every picture that is not a garden tile (the catalog, the Library, a chip).
+   INSET is how much of the tile the clumps may stand in, the bound a
+   free-planted clump keeps. STAMP is the size in device pixels at or under
+   which a sprite bake draws ONE sprig and sets it down at every spot
+   (stampBulbTile, renderer.js): at that size no eye tells seven sprigs from
+   one sprig seven times, and seven drawings were three times the bake. */
+const BULB_CLUMP = {PER:3, MAX:7, INSET:0.8, STAMP:32};
+function bulbClumps(P){
+  if (!P || P.type!=='bulb' || !(P.space>0)) return 0;
+  const n=Math.min(BULB_CLUMP.MAX, Math.round(TILE_IN*TILE_IN/(P.space*P.space)/BULB_CLUMP.PER));
+  return n>1 ? n : 0;
+}
 /* Screen px per real FOOT of drawn HEIGHT. Ground distance and height are
    separate scales in this projection, so this is the one place a built
    structure's real height leaves real units.

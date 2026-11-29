@@ -2921,12 +2921,90 @@ function spritePixels(img){
   const c=cv.getContext('2d',{willReadFrequently:true}); c.drawImage(img,0,0);
   return c.getImageData(0,0,w,h).data;
 }
+/* ---- a bulb tile as clumps (BULB_CLUMP, core.js; drawBulbTile, draw.js) ----
+   A bulb's scene record carries `gnd`, the number of clumps its tile draws: what
+   bulbClumps says for a bulb in the ground, 0 in a pot, where the pot and not
+   the tile says how much room there is. Three things follow it, and they have
+   to follow it together or a sprite is cut off or holds the wrong picture:
+   the BOX a sprite is baked into (plantTileBox), the DETAIL drawPlant is handed
+   (clumpDetail), and the LOOK a small clump shares (sharedPlantRec keeps the
+   looks of ground and potted bulbs apart).
+   It closes the sprite KEY (bakePlantKeyParts), after the detail: a count is part
+   of what the sprite shows. A tile's bulb is in a pot or it is not for as long
+   as its record lives (a pot cannot be set down on a bulb, and lifting one takes
+   its planting), so the key seldom has to tell the two apart; but where it does
+   (an undo, a file put together by hand) the old picture is simply a dead key in
+   that clump's slot, retired like an old growth bucket. A caller that draws a
+   garden tile with no record of its own must therefore say the count itself (a
+   selection's ghost does): without it the ghost would ask for another key in
+   the scene's slot, and the two would retire each other's sprite every frame.
+   It is NOT in the record's `detail`, which is what would stop a small clump
+   sharing a look. What a clump is small ENOUGH to share is still judged by
+   one sprig (`big`, plantBigOf): the sprig is the thing whose shape could be
+   told from its neighbour's, and judged by the tile, a spring garden seen whole
+   would bake a sprite a bulb tile where it bakes four a kind.
+   The cull box needs nothing: it is already the tile's diamond plus one
+   drawing's reach, and the clumps stand inside the diamond. */
+function plantTileBox(P,key,growth,clumps){
+  const b=plantDrawBox(P,key,growth);
+  if (!(clumps>1)) return b;
+  const rx=BULB_CLUMP.INSET*TILE_W/2, ry=BULB_CLUMP.INSET*TILE_H/2;
+  return {halfW:b.halfW+rx, top:b.top+ry, bot:b.bot+ry};
+}
+// what drawPlant is handed for a tile of `n` clumps. With no other detail, one frozen object a count.
+const CLUMP_DETAIL=[];
+function clumpDetail(detail,n){
+  if (!(n>1)) return detail;
+  if (!detail) return CLUMP_DETAIL[n] || (CLUMP_DETAIL[n]=Object.freeze({clumps:n}));
+  return Object.assign({},detail,{clumps:n});
+}
+// the clumps the bulb on this tile draws: a selection's ghost asks, to agree with the scene's record
+function bulbTileClumps(x,y,p){ return potAt(x,y) ? 0 : bulbClumps(plantDef(p.s,p.v)); }
+/* A bulb tile baked small: ONE sprig drawn, then set down at each of the tile's
+   spots, every other one mirrored. Seven sprigs drawn one by one tripled what a
+   bulb costs to bake, and the bakes that come in hundreds are the small ones: a
+   zoom out re-bakes every look and every small sprite on screen. Measured on a
+   garden with 2,582 bulb tiles in April, zooming to the whole garden: 80 bulb
+   looks took 15ms before the clumps, 60ms with seven drawings each, and take
+   about what one sprig does again this way. Used where the sprig comes out at
+   most BULB_CLUMP.STAMP device pixels on its longer side, which is every look a
+   small clump shares (one sprig of at most SHARE.PX) and the smaller bulbs at
+   middle zooms; larger than that each sprig is its own drawing, as
+   drawBulbTile draws it. The spots are the same either way, so a tile's clumps
+   do not move when a zoom takes it across the line.
+   The sprig is drawn on a bake surface of its own and that surface handed
+   straight back: nothing of it is kept. False if the browser gave no surface,
+   and the caller draws the sprigs one by one. */
+function stampBulbTile(c2,P,key,growth,season,seed,variant,bloom,detail,leaf,clumps,s,halfW,top){
+  const ob=plantDrawBox(P,key,growth);
+  const sw=Math.max(1,Math.ceil(ob.halfW*2*s)), sh=Math.max(1,Math.ceil((ob.top+ob.bot)*s));
+  const sc=spriteBakeSurface('sprig',sw,sh), g=sc.getContext('2d');
+  if (!g){ abandonBakeSurface('sprig',sc); return false; }
+  g.setTransform(s,0,0,s,ob.halfW*s,ob.top*s);
+  drawPlant(g,0,0,key,growth,season,seed,0,variant,bloom,detail,leaf);
+  const at=bulbClumpSpots(clumps,seed>>>0);
+  for (let i=0;i<clumps;i++){
+    // whole device pixels, so the sprig is copied and not resampled
+    const x=Math.round((halfW+at[i*2]-ob.halfW)*s), y=Math.round((top+at[i*2+1]-ob.top)*s);
+    if (i&1) c2.setTransform(-1,0,0,1,x+sw,y); else c2.setTransform(1,0,0,1,x,y);
+    c2.drawImage(sc,0,0);
+  }
+  abandonBakeSurface('sprig',sc);
+  return true;
+}
+// whether a tile of clumps is baked from one sprig at this scale (stampBulbTile)
+function bulbTileStamped(P,key,growth,clumps,s){
+  if (!(clumps>1)) return false;
+  const ob=plantDrawBox(P,key,growth);
+  return Math.max(ob.halfW*2,ob.top+ob.bot)*s<=BULB_CLUMP.STAMP;
+}
 /* `bK` is the bloom part of the key: the bloom bucket (0-3) plus four times the
    after-bloom bucket (bloomAfterBucket, 0-2), so one small integer says both how
-   many stems are flowering and whether the rest have finished. */
-function makePlantSprite(key,gB,bK,season,seed,variant,detail,lB){
+   many stems are flowering and whether the rest have finished. `clumps` is the
+   record's `gnd` (above). */
+function makePlantSprite(key,gB,bK,season,seed,variant,detail,lB,clumps){
   const P=plantDef(key,variant), growth=gB/8, bB=bK&3, aB=bK>>2;
-  const box=plantDrawBox(P,key,growth);
+  const box=plantTileBox(P,key,growth,clumps);
   const halfW=box.halfW, top=box.top, bot=box.bot, want=pspriteScale();
   // giant woody sprites (a T10-rescaled oak is ~800 draw units tall): clamp
   // the bake RESOLUTION instead of bailing to per-frame procedural — the blit
@@ -2944,8 +3022,12 @@ function makePlantSprite(key,gB,bK,season,seed,variant,detail,lB){
   const c2=cv.getContext('2d');
   if (!c2){ abandonBakeSurface('plant',cv); spriteMemoryPressure(); return null; }
   c2.setTransform(s,0,0,s,halfW*s,top*s);
-  const spriteDetail=Object.assign({},detail||{},{bloomFallback:true,spent:aB});
-  drawPlant(c2,0,0,key,growth,season,seed,0,variant,bB/3,spriteDetail,lB>=0?lB:undefined); // still (sway 0), bucketed bloom and leaf-out
+  const spriteDetail=Object.assign({},detail||{},{bloomFallback:true,spent:aB}), leaf=lB>=0?lB:undefined;
+  // a bulb tile: small enough, one sprig set down at every spot; else every sprig its own drawing (drawBulbTile)
+  if (!(bulbTileStamped(P,key,growth,clumps,s) && stampBulbTile(c2,P,key,growth,season,seed,variant,bB/3,spriteDetail,leaf,clumps,s,halfW,top))){
+    if (clumps>1) spriteDetail.clumps=clumps;
+    drawPlant(c2,0,0,key,growth,season,seed,0,variant,bB/3,spriteDetail,leaf); // still (sway 0), bucketed bloom and leaf-out
+  }
   // h: the share of its mature height this sprite draws the plant at (a lens switch scales to it, LENS)
   const entry={ cv:spriteBakeImage('plant',cv), ox:halfW, oy:top, s, want, capped:s<want, bytes:pw*ph*4, pw, ph, h:plantHFactor(P,growth) };
   if (ATLAS.on && pw<=ATLAS.MAX && ph<=ATLAS.MAX){ entry.aq=true; ATLAS.fresh.push(entry); }
@@ -2963,7 +3045,8 @@ function makePlantSprite(key,gB,bK,season,seed,variant,detail,lB){
    Season is safe to bake because sceneKey distinguishes it in both previews. */
 function bakePlantKeyParts(rec,key,variant,season,seed,detail){
   rec.kSlot=seed+'|'+key+'|'+(variant||'')+'|'+season;
-  rec.kTail='|'+(detail?JSON.stringify(detail):'');
+  // (a bulb tile's clumps, rec.gnd, are part of WHAT is drawn, so they close the key: see plantTileBox)
+  rec.kTail='|'+(detail?JSON.stringify(detail):'')+(rec.gnd>1?'#'+rec.gnd:'');
   rec._kg=-1; rec._kk='';   // the whole key drawPlantMaybeCached keeps is built from these
   rec.sv=key+'|'+(variant||'');
   rec.big=plantBigOf(rec.sv,key,variant);   // the longer side of its sprite, full grown (SHARE)
@@ -3091,11 +3174,12 @@ function sharedPlantRec(rec,growth,detail,seed){
   if (rec._shg===gB && rec._sh) return rec._sh;
   const look=((seed===undefined?rec.seed:seed)>>>0)%SHARE.LOOKS;
   // the clump's own slot is seed|species|cultivar|season; the look's swaps the seed for itself
-  const id='~'+look+'g'+gB+rec.kSlot.slice(rec.kSlot.indexOf('|'));
+  // (and a bulb tile's clumps, `c`, apart from the one sprig a potted bulb of its kind draws)
+  const id='~'+look+'g'+gB+(rec.gnd>1?'c':'')+rec.kSlot.slice(rec.kSlot.indexOf('|'));
   let p=SHARE.recs.get(id);
   if (!p){
-    p={kSlot:id, kTail:'|', sv:rec.sv, big:rec.big, hasBloom:rec.hasBloom, seedAfter:rec.seedAfter, leafOut:rec.leafOut,
-      seed:shareSeed(rec.sv,look), shared:true, _kg:-1, _kk:''};
+    p={kSlot:id, kTail:rec.gnd>1?'|#'+rec.gnd:'|', sv:rec.sv, big:rec.big, hasBloom:rec.hasBloom, seedAfter:rec.seedAfter, leafOut:rec.leafOut,
+      gnd:rec.gnd>1?rec.gnd:0, seed:shareSeed(rec.sv,look), shared:true, _kg:-1, _kk:''};
     SHARE.recs.set(id,p);
   }
   rec._sh=p; rec._shg=gB;
@@ -3146,7 +3230,7 @@ function drawPlantLive(ctx,bx,by,key,growth,season,seed,sway,variant,detail,leaf
 function drawPlantMaybeCached(ctx,bx,by,key,growth,season,seed,sway,variant,detail,useSprites,rec){
   if (!useSprites || PSPRITE.off){
     if (rec) rec._pf=PSPRITE.frame;   // drawn live this frame: see the stand-in note below
-    drawPlantLive(ctx,bx,by,key,growth,season,seed,sway,variant,detail,leafStageNow(plantDef(key,variant),season)); return; }
+    drawPlantLive(ctx,bx,by,key,growth,season,seed,sway,variant,clumpDetail(detail,rec&&rec.gnd),leafStageNow(plantDef(key,variant),season)); return; }
   // a caller with no record (or one from before this frame's scene) pays the old price
   if (!rec || rec.kSlot===undefined) { rec=rec||{}; bakePlantKeyParts(rec,key,variant,season,seed,detail); }
   // a clump this small draws from a look its kind shares (SHARE): from here on `rec` is the look's
@@ -3221,7 +3305,7 @@ function drawPlantMaybeCached(ctx,bx,by,key,growth,season,seed,sway,variant,deta
         || (!live && PSPRITE.bakeMs>=(more?Math.max(PSPRITE.quietMs,PSPRITE.BAKE_MS):PSPRITE.BAKE_MS)));
     if (spent && live){
       rec._pf=PSPRITE.frame; PSPRITE.waiting++;
-      drawPlantLive(ctx,bx,by,key,growth,season,seed,sway,variant,detail,lB>=0?lB:undefined);
+      drawPlantLive(ctx,bx,by,key,growth,season,seed,sway,variant,clumpDetail(detail,rec.gnd),lB>=0?lB:undefined);
       return;
     }
     const standKey=spent ? (e ? kk : plantStandInKey(kk,slot)) : null;
@@ -3234,13 +3318,13 @@ function drawPlantMaybeCached(ctx,bx,by,key,growth,season,seed,sway,variant,deta
     }
     if (PSPRITE.rendered<PSPRITE.BUDGET){
       const t0=performance.now();
-      const ne=makePlantSprite(key,gB,bB,season,seed,variant,detail,lB);
+      const ne=makePlantSprite(key,gB,bB,season,seed,variant,detail,lB,rec.gnd);
       PSPRITE.bakeMs+=performance.now()-t0;
       if (ne){ if (e){ PSPRITE.bytes-=e.bytes; releasePlantEntry(e); } e=ne; PSPRITE.rendered++; PSPRITE.bytes+=e.bytes;
         PSPRITE.bakePx+=e.bytes>>2;
         PSPRITE.spec.set(kk.slice(kk.indexOf('|')+1),kk); }
     }
-    if (!e){ drawPlantLive(ctx,bx,by,key,growth,season,seed,sway,variant,detail,lB>=0?lB:undefined); return; }
+    if (!e){ drawPlantLive(ctx,bx,by,key,growth,season,seed,sway,variant,clumpDetail(detail,rec.gnd),lB>=0?lB:undefined); return; }
   }
   /* Retire whatever this clump was cached as before. Only now — if the bake
      above was refused for budget we are still holding the OLD sprite, and
@@ -3390,7 +3474,7 @@ function aheadBakePlant(e,prepared=false){
   if (have && (!prepared || preparedSpriteScale(have,pspriteScale()))){
     have.used=Math.max(have.used||0,PSPRITE.frame+AHEAD.LEASE); own.aheadFor=AHEAD.epoch; return;
   }
-  const ne=makePlantSprite(own.p.s,gB,bB,next,e.seed,own.p.v,e===own?own.detail:undefined,lB);
+  const ne=makePlantSprite(own.p.s,gB,bB,next,e.seed,own.p.v,e===own?own.detail:undefined,lB,e.gnd);
   AHEAD.ms+=performance.now()-t0;
   if (!ne){ AHEAD.short++; return; }
   if (have) retirePlantSprite(kk,have);
@@ -3754,7 +3838,7 @@ function prebakePlant(e,season){
     const stale=Math.abs(hs-PSPRITE.scale)>PSPRITE.scale*0.12 && !(have.capped && PSPRITE.scale>have.s);
     if (!stale || !spriteZoomSettled){ if (!stale) e._pb=PREBAKE.gen; return 0; }
   }
-  const ne=makePlantSprite(e.p.s,r._kg,r._kb,season,r.seed,e.p.v,r===e?detail:undefined,r._kl);
+  const ne=makePlantSprite(e.p.s,r._kg,r._kb,season,r.seed,e.p.v,r===e?detail:undefined,r._kl,r.gnd);
   if (!ne){ e._pb=PREBAKE.gen; return 0; }
   if (have){ PSPRITE.bytes-=have.bytes; releasePlantEntry(have); }
   // whatever this clump was cached as before is an old bucket: dead
@@ -4864,9 +4948,10 @@ function scenePlantRec(x,y,p,W,H){
 }
 function sceneBulbRec(x,y,p){
   const po=potAt(x,y);
+  // gnd: the clumps this tile draws (BULB_CLUMP). In a pot, the one sprig: the pot says how much room there is.
   return {d:(po?potPlantDepth(po):plantDepth(x,y,p))+0.25, kind:SCENE_K.BULB,
     bx0:x,bx1:x,by0:y,by1:y,
-    x,y,p, seed:(tileSeed(x,y)^0x9e37)>>>0};
+    x,y,p, seed:(tileSeed(x,y)^0x9e37)>>>0, gnd:po?0:bulbClumps(plantDef(p.s,p.v))};
 }
 // full-sun plants under an ACTIVE canopy render stunted
 function scenePlantStunted(rec){
@@ -5524,7 +5609,7 @@ function drawEditFx(ctx,W,H,season,sway,now){
     if (sp && sp.cv && sp.cv.width){ sp.used=PSPRITE.frame; blitPlantSprite(ctx,sp,sx,by,sway); }
     else if (EDIT_FX.proc<EDIT_FX.LIFT_PROC_MS){
       const t0=performance.now();
-      drawPlant(ctx,sx,by,e.p.s,g,season,e.seed,sway,e.p.v,undefined,e.detail,leafStageNow(plantDef(e.p.s,e.p.v),season));
+      drawPlant(ctx,sx,by,e.p.s,g,season,e.seed,sway,e.p.v,undefined,clumpDetail(e.detail,e.gnd),leafStageNow(plantDef(e.p.s,e.p.v),season));
       EDIT_FX.proc+=performance.now()-t0;
     } else { ctx.beginPath(); fxDiamondPath(ctx,e.x,e.y,W,H,1,0);
       ctx.strokeStyle=`rgb(${FX_LIFT_INK})`; ctx.lineWidth=2; ctx.stroke(); }
@@ -5719,7 +5804,7 @@ function gardenPortraitBounds(){
     if (e.kind===SCENE_K.PLANT || e.kind===SCENE_K.BULB){
       const growth=displayPlantGrowth(e.p)*(e.stunt?STUNT_GROWTH:1);
       if (growth<=0.02) continue;
-      const b=plantDrawBox(plantDef(e.p.s,e.p.v),e.p.s,growth);
+      const b=plantTileBox(plantDef(e.p.s,e.p.v),e.p.s,growth,e.gnd);
       const [sx,sy]=plantScreenOf(e.x,e.y,e.p,0,0), base=sy+TILE_H/2;
       include(sx-b.halfW,base-b.top,sx+b.halfW,base+b.bot);
     } else include(e.ox0,e.oy0,e.ox1,e.oy1);
@@ -5777,12 +5862,12 @@ function portraitSmallPlant(ctx,e,W,H,season,scale,kept){
   const gB=Math.max(1,Math.min(8,Math.round(g*8)));
   const tall=plantVisualH(P)*(0.25+0.75*gB/8)*scale;           // plantDrawBox's own height
   if (tall>=PORTRAIT_SMALL.PX) return false;
-  const key=e.p.s+'|'+(e.p.v||'')+'|'+gB+'|'+((e.seed>>>0)%PORTRAIT_SMALL.LOOKS);
+  const key=e.p.s+'|'+(e.p.v||'')+'|'+gB+'|'+((e.seed>>>0)%PORTRAIT_SMALL.LOOKS)+(e.gnd>1?'|c':'');   // a bulb tile's clumps apart from a potted sprig
   let t=kept.get(key);
   if (t===undefined){
     t=null;
     const crisp=tall>=PORTRAIT_SMALL.CRISP, s=scale*(crisp?1:PORTRAIT_SMALL.SS);
-    const box=plantDrawBox(P,e.p.s,gB/8);
+    const box=plantTileBox(P,e.p.s,gB/8,e.gnd);
     // the plant's foot on a whole pixel of its picture, so a crisp one lands on whole pixels of the portrait
     const ox=Math.ceil(box.halfW*s), oy=Math.ceil(box.top*s);
     const pw=ox+Math.max(1,Math.ceil(box.halfW*s)), ph=oy+Math.max(1,Math.ceil(box.bot*s));
@@ -5790,7 +5875,7 @@ function portraitSmallPlant(ctx,e,W,H,season,scale,kept){
     const c2=cv.getContext('2d',{willReadFrequently:true});
     if (c2){
       c2.setTransform(s,0,0,s,ox,oy);
-      drawPlantMaybeCached(c2,0,0,e.p.s,gB/8,season,e.seed,0,e.p.v,undefined,false);
+      drawPlantMaybeCached(c2,0,0,e.p.s,gB/8,season,e.seed,0,e.p.v,undefined,false,{gnd:e.gnd});
       t={cv, crisp, ox, oy, s, w:pw/s, h:ph/s};
     }
     kept.set(key,t);
@@ -8005,8 +8090,9 @@ function drawSelectionOverlay(cx,W,H,t,season,sway){
       if (c.boulder) drawBoulder(cx,W,H,season,c.boulder,nx,ny);
       if (c.ornament) drawOrnament(cx,W,H,season,c.ornament,nx,ny);
       if (c.bulb){ const g=displayPlantGrowth(c.bulb);
+        // with the SOURCE tile's clumps as well as its seed, so the ghost and the scene ask for one sprite
         if (g>0.02) drawPlantMaybeCached(cx,sx,sy+TILE_H/2,c.bulb.s,g,season,
-          (tileSeed(c.x,c.y)^0x9e37)>>>0,sway,c.bulb.v,undefined,ghostSprites); }
+          (tileSeed(c.x,c.y)^0x9e37)>>>0,sway,c.bulb.v,undefined,ghostSprites,{gnd:bulbTileClumps(c.x,c.y,c.bulb)}); }
       /* the SOURCE tile's detail as well as its seed: detail is out of the
          sprite SLOT but in its key, so a ghost that disagreed with the scene
          about a hedge's neighbours would share the clump's slot, miss on the
