@@ -384,7 +384,7 @@ Performance, worst first:
    the New garden page's 134 tiles; an imported garden may be 256.
 7. *Fixed in 0.9.191: it finishes in 90 s.* `dev/perf-audit.cjs --garden` times out at 420 s on this garden.
 
-Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 15 is fixed in 0.9.201 and 0.9.203 but for two botanical names; 9 and 12 to 14 are open):
+Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 12, 14 and 15 are fixed in 0.9.201, 0.9.203 and 0.9.208; 9 and 13 are open):
 
 8. *Fixed in 0.9.199: a garden can be planted close (the garden menu), which
    counts its grasses, sedges and perennials at twice the density and draws two
@@ -415,16 +415,23 @@ Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 15 is
     `displayPlantGrowth` returns 1, so perennials stand at full size on March
     1 and cover the bulbs. Only Today shows the cutback:
     `spring-established-vs-today.png`.
-12. **Plan codes pick up punctuation**: `VER'`, `ANE×`, `IRI'`, `TUL'2`
+12. *Fixed in 0.9.208: a tag is cut from the letters of the name's words, so
+    a hybrid sign or a quote is never part of it.* **Plan codes pick up punctuation**: `VER'`, `ANE×`, `IRI'`, `TUL'2`
     (`planCodes` in js/io.js takes the second word of the Latin name, which
     may be a quote or a hybrid sign).
 13. **A big garden gets one sheet.** At 1:192 the labels crowd and some
     overlap; Oudolf uses three sheets at 1:100 with a key map.
-14. **The planting list's SQ FT total** (36,554) adds bulb tiles to the
+14. *Fixed in 0.9.208, the total: it is the planted ground, each tile once
+    (30,742 sq ft here, the same as the bed area), and a line under the table
+    says how many tiles bulbs share. Open, the lawn: it is a change to how every
+    garden looks in fall, so it wants a sample first.* **The planting list's SQ FT
+    total** (36,554) adds bulb tiles to the
     perennial tiles above them, so it is larger than the beds, and the lawn
     goes tan in fall where the real one stays green.
-15. *Fixed in 0.9.201 (the missing species, 18 perennials and 7 bulbs) and
-    0.9.203 (the missing selections, 29). Open: the two wrong botanical names.* **Catalog.** The 18 missing plants above; `yarrow:moonshine` is listed as
+15. *Fixed in 0.9.201 (the missing species, 18 perennials and 7 bulbs),
+    0.9.203 (the missing selections, 29) and 0.9.208 (the botanical names: the
+    two named here were two of 22 hybrids printing a species name, and 13 more
+    hybrids were marked as selections; all 35 are corrected).* **Catalog.** The 18 missing plants above; `yarrow:moonshine` is listed as
     Achillea millefolium and the Baptisia hybrids as Baptisia australis.
 
 ## Not done

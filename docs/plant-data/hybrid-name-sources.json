@@ -1,0 +1,251 @@
+{
+ "reviewed": "2026-11-30",
+ "note": "Selections that are hybrids and used to print the botanical name of the species whose record they sit on (Achillea millefolium 'Moonshine', Baptisia australis 'Purple Smoke'), or that were marked as selections of that species. Each now carries its own botanical name and is marked a hybrid, so it is offered to neither native-planting mode. A name with no species (Genus 'Cultivar') is the accepted form for a hybrid of mixed or uncertain parentage.",
+ "names": [
+  {
+   "ref": "yarrow|moonshine",
+   "latin": "Achillea 'Moonshine'",
+   "shownAs": "Yarrow 'Moonshine'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=241832",
+   "note": "Listed as Achillea 'Moonshine', a hybrid; it is not a form of common yarrow."
+  },
+  {
+   "ref": "yarrow|terracotta",
+   "latin": "Achillea 'Terracotta'",
+   "shownAs": "Yarrow 'Terracotta'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=241831",
+   "note": "Listed as Achillea 'Terracotta', a hybrid yarrow."
+  },
+  {
+   "ref": "yarrow|waltherfuncke",
+   "latin": "Achillea 'Walther Funcke'",
+   "shownAs": "Yarrow 'Walther Funcke'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=255133",
+   "note": "Listed as Achillea 'Walther Funcke', among the hybrid yarrows. It was marked a selection of common yarrow."
+  },
+  {
+   "ref": "yarrow|summerwine",
+   "latin": "Achillea 'Summerwine'",
+   "shownAs": "Yarrow 'Summerwine'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=268207",
+   "note": "A Galaxy Hybrid (A. aegyptiaca var. taygetea x A. millefolium). It was marked a selection of common yarrow."
+  },
+  {
+   "ref": "baptisia|carolinamoonlight",
+   "latin": "Baptisia 'Carolina Moonlight'",
+   "shownAs": "Baptisia 'Carolina Moonlight'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=258954",
+   "note": "Listed as Baptisia 'Carolina Moonlight'."
+  },
+  {
+   "ref": "baptisia|purplesmoke",
+   "latin": "Baptisia 'Purple Smoke'",
+   "shownAs": "Baptisia 'Purple Smoke'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=254224",
+   "note": "Listed as Baptisia 'Purple Smoke'."
+  },
+  {
+   "ref": "baptisia|pinklemonade",
+   "latin": "Baptisia 'Pink Lemonade'",
+   "shownAs": "Baptisia 'Pink Lemonade'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=438392",
+   "note": "Listed as Baptisia 'Pink Lemonade' (Decadence Deluxe)."
+  },
+  {
+   "ref": "baptisia|solarflare",
+   "latin": "Baptisia 'Solar Flare'",
+   "shownAs": "Baptisia 'Solar Flare'",
+   "source": "https://www.perennials.com/plants/baptisia-solar-flare-prairieblues.html",
+   "note": "Walters Gardens: a hybrid from the Chicago Botanic Garden's Prairieblues series."
+  },
+  {
+   "ref": "baptisia|lemonmeringue",
+   "latin": "Baptisia 'Lemon Meringue'",
+   "shownAs": "Baptisia 'Lemon Meringue'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=273481",
+   "note": "Listed as Baptisia 'Lemon Meringue' (Decadence series). It was marked a selection of blue wild indigo."
+  },
+  {
+   "ref": "baptisia|blueberrysundae",
+   "latin": "Baptisia 'Blueberry Sundae'",
+   "shownAs": "Baptisia 'Blueberry Sundae'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=293641",
+   "note": "Listed as Baptisia 'Blueberry Sundae' (Decadence series). It was marked a selection of blue wild indigo."
+  },
+  {
+   "ref": "baptisia|dutchchocolate",
+   "latin": "Baptisia 'Dutch Chocolate'",
+   "shownAs": "Baptisia 'Dutch Chocolate'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=365955",
+   "note": "Listed as Baptisia 'Dutch Chocolate' (Decadence series). It was marked a selection of blue wild indigo."
+  },
+  {
+   "ref": "baptisia|chocolatechip",
+   "latin": "Baptisia 'Chocolate Chip'",
+   "shownAs": "Baptisia 'Chocolate Chip'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=264480",
+   "note": "Listed as Baptisia 'Chocolate Chip'. It was marked a selection of blue wild indigo."
+  },
+  {
+   "ref": "baptisia|ivorytowers",
+   "latin": "Baptisia 'Ivory Towers'",
+   "shownAs": "Baptisia 'Ivory Towers'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=440992",
+   "note": "Listed as Baptisia 'Ivory Towers'. It was marked a selection of blue wild indigo."
+  },
+  {
+   "ref": "baptisia|lunareclipse",
+   "latin": "Baptisia 'Lunar Eclipse'",
+   "shownAs": "Baptisia 'Lunar Eclipse'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=366582",
+   "note": "Listed as Baptisia 'Lunar Eclipse' (Prairieblues). It was marked a selection of blue wild indigo."
+  },
+  {
+   "ref": "baptisia|plumrosy",
+   "latin": "Baptisia 'Plum Rosy'",
+   "shownAs": "Baptisia 'Plum Rosy'",
+   "source": "https://www.perennials.com/plants/baptisia-plum-rosy.html",
+   "note": "Walters Gardens lists it as Baptisia 'Plum Rosy', with no species. It was marked a selection of blue wild indigo."
+  },
+  {
+   "ref": "baptisia|twilite",
+   "latin": "Baptisia × variicolor 'Twilite'",
+   "shownAs": "Baptisia 'Twilite' (Twilite Prairieblues)",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=268317",
+   "note": "Listed as Baptisia x variicolor 'Twilite'. The name was already right; it was marked a selection, not a hybrid."
+  },
+  {
+   "ref": "baptisia|starlite",
+   "latin": "Baptisia × bicolor 'Starlite'",
+   "shownAs": "Baptisia 'Starlite' (Starlite Prairieblues)",
+   "source": "https://www.perennials.com/plants/baptisia-starlite-prairieblues.html",
+   "note": "Walters Gardens: x bicolor 'Starlite', the second hybrid from the Chicago Botanic Garden. The name was already right; it was marked a selection."
+  },
+  {
+   "ref": "scarletbeebalm|marshallsdelight",
+   "latin": "Monarda 'Marshall's Delight'",
+   "shownAs": "Bee Balm 'Marshall's Delight'",
+   "source": "https://www.perennials.com/plants/monarda-marshalls-delight.html",
+   "note": "Walters Gardens lists it as Monarda 'Marshall's Delight', with no species; a hot-pink hybrid bee balm, so it is not shown as scarlet bee balm."
+  },
+  {
+   "ref": "penstemon|darktowers",
+   "latin": "Penstemon 'Dark Towers'",
+   "shownAs": "Foxglove Beardtongue 'Dark Towers'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=268202",
+   "note": "Listed as Penstemon 'Dark Towers'."
+  },
+  {
+   "ref": "agastache|bluefortune",
+   "latin": "Agastache 'Blue Fortune'",
+   "shownAs": "Anise Hyssop 'Blue Fortune'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=243500",
+   "note": "Listed as Agastache 'Blue Fortune'."
+  },
+  {
+   "ref": "helenium|moerheim",
+   "latin": "Helenium 'Moerheim Beauty'",
+   "shownAs": "Sneezeweed 'Moerheim Beauty'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=248711",
+   "note": "Listed as Helenium 'Moerheim Beauty'."
+  },
+  {
+   "ref": "japanesepaintedfern|ghost",
+   "latin": "Athyrium 'Ghost'",
+   "shownAs": "Japanese Painted Fern 'Ghost'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=254249",
+   "note": "Listed as Athyrium 'Ghost', a hybrid of the painted fern and lady fern."
+  },
+  {
+   "ref": "heuchera|caramel",
+   "latin": "Heuchera 'Caramel'",
+   "shownAs": "Heuchera 'Caramel'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=262099",
+   "note": "Listed as Heuchera 'Caramel'."
+  },
+  {
+   "ref": "highbushblueberry|northland",
+   "latin": "Vaccinium 'Northland'",
+   "shownAs": "Highbush Blueberry 'Northland'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=359582",
+   "note": "Missouri Botanical Garden prints it under V. corymbosum. It is a half-high hybrid with lowbush blueberry, which the record already says, so the genus and cultivar are used."
+  },
+  {
+   "ref": "highbushblueberry|tophat",
+   "latin": "Vaccinium 'Tophat'",
+   "shownAs": "Highbush Blueberry 'Top Hat'",
+   "source": "https://www.rhs.org.uk/plants/231108/vaccinium-tophat-f/details",
+   "note": "RHS: Vaccinium 'Tophat', one word. A half-high hybrid of highbush and lowbush blueberry; 'Top Hat' is kept as the name gardeners search for."
+  },
+  {
+   "ref": "highbushblueberry|pinklemonade",
+   "latin": "Vaccinium 'Pink Lemonade'",
+   "shownAs": "Highbush Blueberry 'Pink Lemonade'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=298790",
+   "note": "Listed as Vaccinium 'Pink Lemonade'."
+  },
+  {
+   "ref": "highbushblueberry|sunshineblue",
+   "latin": "Vaccinium 'Sunshine Blue'",
+   "shownAs": "Highbush Blueberry 'Sunshine Blue'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=256148",
+   "note": "Listed as Vaccinium 'Sunshine Blue'."
+  },
+  {
+   "ref": "magnolia|janemagnolia",
+   "latin": "Magnolia 'Jane'",
+   "shownAs": "Magnolia 'Jane'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=264715",
+   "note": "Listed as Magnolia 'Jane', one of the Little Girl hybrids (M. liliiflora x M. stellata), so it is not shown as a star magnolia."
+  },
+  {
+   "ref": "floweringcherry|okame",
+   "latin": "Prunus 'Okame'",
+   "shownAs": "Flowering Cherry 'Okame'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=364604",
+   "note": "Listed as Prunus 'Okame'."
+  },
+  {
+   "ref": "floweringcherry|autumnalis",
+   "latin": "Prunus × subhirtella 'Autumnalis'",
+   "shownAs": "Flowering Cherry 'Autumnalis'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=252712",
+   "note": "Listed as Prunus subhirtella 'Autumnalis'; the Higan cherry is a hybrid, written P. x subhirtella."
+  },
+  {
+   "ref": "floweringcherry|snowfountains",
+   "latin": "Prunus 'Snofozam'",
+   "shownAs": "Flowering Cherry 'Snow Fountains'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=270525",
+   "note": "Listed as Prunus 'Snofozam'; Snow Fountains is its trade name."
+  },
+  {
+   "ref": "americanelm|accolade",
+   "latin": "Ulmus 'Morton'",
+   "shownAs": "Elm 'Accolade'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=254117",
+   "note": "Listed as Ulmus 'Morton'; Accolade is its trade name. An Asian hybrid elm, so it is not shown as an American elm."
+  },
+  {
+   "ref": "clematisviticella|etoileviolette",
+   "latin": "Clematis 'Étoile Violette'",
+   "shownAs": "Italian Clematis 'Étoile Violette'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=244341",
+   "note": "Listed as Clematis 'Etoile Violette'."
+  },
+  {
+   "ref": "daffodil|lemondrops",
+   "latin": "Narcissus 'Lemon Drops'",
+   "shownAs": "Daffodil 'Lemon Drops'",
+   "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=255454",
+   "note": "A triandrus hybrid daffodil. The name was already right; it was marked a selection."
+  },
+  {
+   "ref": "daffodil|segovia",
+   "latin": "Narcissus 'Segovia'",
+   "shownAs": "Daffodil 'Segovia'",
+   "source": "https://www.rhs.org.uk/plants/89835/narcissus-segovia-3/details",
+   "note": "A small-cupped hybrid daffodil. The name was already right; it was marked a selection."
+  }
+ ]
+}

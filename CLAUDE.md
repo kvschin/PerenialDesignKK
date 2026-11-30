@@ -6695,7 +6695,12 @@ Rough order of the logic, top to bottom (the numbering predates the split):
 14. **Export / planting list** — `exportRows()` tallies planted tiles per
     species (plants + bulbs) and converts to real quantities
     (`ceil(tiles × TILE_IN² / space²)`) plus bed area; `openExport()` renders
-    the overlay table, `exportCsv()` downloads it. `hardscapeRows()` builds a
+    the overlay table, `exportCsv()` downloads it. **The table's area total is
+    the planted GROUND, each tile once** (`plantedGround`, 0.9.208): a bulb
+    shares its tile with the perennial over it, so the species' areas add up to
+    more than the beds hold (36,554 sq ft of planting on 30,742 sq ft of bed in
+    a 16,000-plant garden). The rows are unchanged, and where tiles are shared
+    the note under the table says how many. `hardscapeRows()` builds a
     second table beside it, **Surfaces & hardscape**, because those things are
     bought by the item, by the foot or by the roll, not by area at a spacing.
     **It is a materials take-off, and for a long time it left out most of the
@@ -7140,6 +7145,14 @@ Rough order of the logic, top to bottom (the numbering predates the split):
     now exactly 3 characters. Letters were kept over numbers deliberately (a
     tag should be a hint, not a cipher); switching to `1..n` is a change to
     that function alone, since nothing else reads a code's shape.
+    **A tag is cut from the name's WORDS, letters only** (`planCodeWords`,
+    0.9.208). Where three letters collide a tag grows into the name's second
+    word, and that word is often not an epithet: a hybrid sign, a quoted
+    cultivar, a rank. A garden with Veronica, Veronicastrum and Vernonia, or an
+    *Anemone × hybrida*, printed `VER'`, `ANE×`, `IRI'`, `TUL'2`. Non-letters
+    are dropped, `x`/`×`/`subsp.`/`var.` are not words, accents fold to their
+    letter, and a nothogenus (× Heucherella) is tagged by its name. A test tags
+    every plant in the catalog at once: letters then at most a number, each once.
 14c. **Bloom calendar + live phenology** - `bloomRows()` reads planted plants +
     bulbs, groups them by species/cultivar, and maps `bloomMonths` to
     real-world Jan-Dec columns; missing month data falls back to conservative
@@ -8827,6 +8840,24 @@ Red' the North American *Athyrium angustum* on the European lady fern, and
 'Palace Purple' (disputed parentage) is `Heuchera 'Palace Purple'`, a hybrid
 with no wild range. The saved keys are unchanged; the Library indexes a
 cultivar's `synonyms`, and `planBotanicalName` prints its own `latin` alone.
+**A hybrid selection carries its own `latin`, always** (0.9.208;
+`docs/plant-data/hybrid-name-sources.json`). A selection with none prints its
+record's species name with its own after it, which is right for a selection and
+wrong for a hybrid: 22 printed *Achillea millefolium* 'Moonshine', *Baptisia
+australis* 'Purple Smoke', *Ulmus americana* 'Accolade' (an Asian hybrid elm).
+Thirteen more were marked `selection` on a species they are hybrids of (seven
+Baptisia, 'Twilite' and 'Starlite' whose names already held a ×, two yarrows, two
+daffodils), so a native garden was offered them. Each now has the name its source
+prints, mostly Missouri Botanical Garden's (genus and cultivar, the accepted form
+for a hybrid of mixed parentage), and is a hybrid. Where the record's common name
+is false for the hybrid it takes a `fullName` too: "Yarrow 'Moonshine'" (not
+Common Yarrow), "Elm 'Accolade'", "Magnolia 'Jane'", "Bee Balm 'Marshall's
+Delight'". A trade name stays the name shown, with the registered cultivar as the
+`latin` and the trade name a synonym (*Prunus* 'Snofozam', *Ulmus* 'Morton',
+*Vaccinium* 'Tophat'). A test walks every selection: a hybrid on a species record
+has its own name, it is not that species' name, and a name written with a × is a
+hybrid's. 'Beaumont' macadamia (*M. integrifolia × tetraphylla*) is the one whose
+name starts with its record's species and is right.
 `fullName` is reserved for the rare nested
 exact-species choice whose common name should replace, rather than append to,
 the base name. `synonyms` is an array of accepted or recent botanical names;

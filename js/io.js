@@ -1108,6 +1108,19 @@ function exportRows(){
       order:order[ck]||0};
   }).sort((a,b)=>b.count-a.count);
 }
+/* The GROUND a planting list covers, each tile once. A bulb shares its tile
+   with the perennial planted over it, so where a garden has both, the rows'
+   areas add up to more than the beds hold: a 16,000-plant garden's total read
+   36,554 sq ft of planting on 30,742 sq ft of bed. The rows stay as they are
+   (each species really does cover its own tiles); only the TOTAL is the ground.
+   `shared` is how many tiles carry both, which is what the list's note says. */
+function plantedGround(){
+  const seen=new Set(); let shared=0;
+  for (const k in game.plants){ const p=game.plants[k]; if (p && !p.removed && p.s && !p.ex) seen.add(k); }
+  for (const k in game.bulbs){ const p=game.bulbs[k];
+    if (p && !p.removed && p.s && !p.ex){ if (seen.has(k)) shared++; else seen.add(k); } }
+  return {tiles:seen.size, shared, areaFt:Math.round(seen.size*(TILE_IN/12)*(TILE_IN/12)*10)/10};
+}
 /* Containers and seating are real things to buy, and a pot is a different line
    from a bed: one plant, one vessel, a bag of compost — not an area at a
    spacing. The plants inside pots still count as plants (they are ordinary
@@ -1776,12 +1789,17 @@ function openExport(){
        formatted strings is how a total stops matching its own column. */
     const tr=rows.map(r=>`<tr><td>${r.name}<div class="latin">${r.latin}</div><small>${r.nativeStatus} · ${r.provenance}</small></td>
       <td>${r.count}</td><td>${areaNumberText(r.areaFt)}</td><td>${plantMeasure(r.space,true)}</td><td><b>${r.order}</b></td></tr>`).join('');
-    const tot=rows.reduce((a,r)=>({c:a.c+r.count,f:a.f+r.areaFt,o:a.o+r.order}),{c:0,f:0,o:0});
+    const tot=rows.reduce((a,r)=>({c:a.c+r.count,o:a.o+r.order}),{c:0,o:0});
+    /* The area total is the planted GROUND, each tile once (plantedGround): a
+       bulb shares its tile with the perennial over it, so the column adds up to
+       more than the ground where a garden has both, and the note says so. */
+    const ground=plantedGround();
+    const sharedNote=ground.shared ? ` Bulbs are planted under other plants on ${ground.shared} ${ground.shared===1?'tile':'tiles'}, so the area total counts that ground once and is less than the column adds up to.` : '';
     body.innerHTML=`<div class="export-wrap"><table class="export-table"><thead><tr>
       <th>Species</th><th>Planted</th><th>${areaUnit()}</th><th>Spacing</th><th>To order</th></tr></thead>
       <tbody>${tr}</tbody>
-      <tfoot><tr><td>Total</td><td>${tot.c}</td><td>${areaNumberText(tot.f)}</td><td></td><td>${tot.o}</td></tr></tfoot></table></div>
-      <p class="note">"To order" converts planted ground to plants at ${game.closePlanting
+      <tfoot><tr><td>Total</td><td>${tot.c}</td><td>${areaNumberText(ground.areaFt)}</td><td></td><td>${tot.o}</td></tr></tfoot></table></div>
+      <p class="note">${sharedNote ? sharedNote.trim()+' ' : ''}"To order" converts planted ground to plants at ${game.closePlanting
         ? 'the spacing shown. Close planting is on, so grasses, sedges and perennials are set at about seven tenths of their recommended spacing, twice as many plants'
         : 'each species\' recommended\n      spacing'}. Native status is compared with ${nativeRegionLabel(activeFilters().nativeRegion)}; origin and horticultural provenance remain separate facts.</p>${hardHtml}${exHtml}`;
   }
@@ -2600,11 +2618,23 @@ function drawTreePlan(ctx,p,x,y,cell,X,Y,tints){
 
    Letters were kept over numbers deliberately; switching to 1..n is a change
    to this function alone, since nothing else reads the code's shape. */
+/* The two words a tag is cut from: the genus and whatever follows it, LETTERS
+   only. A botanical name's second word is often not an epithet at all: a
+   hybrid sign (Anemone × hybrida), a quoted cultivar (Vernonia 'Summer's
+   Swan Song'), a rank (subsp.). Taken as written, a tag that had to grow past
+   three letters came out as ANE× or VER', and a nothogenus (× Heucherella) was
+   tagged with the sign alone. Accents fold to their letter, so 'Étoile' gives E. */
+function planCodeWords(latin, s){
+  const words=String(latin||'').normalize('NFD').split(/\s+/)
+    .map(w=>w.replace(/[^A-Za-z]/g,''))
+    .filter(w=>w && !/^(x|subsp|ssp|var|f|cf|aff)$/i.test(w));
+  return {gen:(words[0]||String(s||'')).toUpperCase(), ep:(words[1]||'').toUpperCase()};
+}
 function planCodes(ids){
   const used={}, codes={};
   const info=ids.map(id=>{ const [s,v]=id.split('|'), P=plantDef(s,v||null);
-    const parts=((P&&P.latin)||'').split(' ');
-    return {id, s, v:v||'', gen:(parts[0]||s).toUpperCase(), ep:(parts[1]||'').toUpperCase()}; });
+    const w=planCodeWords(P&&P.latin, s);
+    return {id, s, v:v||'', gen:w.gen, ep:w.ep}; });
   // how many selections of each SPECIES the garden holds, in a stable order so
   // the same garden prints the same tags however it was planted
   const perSpecies={};

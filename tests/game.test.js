@@ -33925,6 +33925,118 @@ test('the selections of the Detroit plans are choices on their own species, as t
   assert(def('daffodil|lemondrops').look.flowersPerStem>=3 && def('daffodil|lemondrops').look.nodding);
 });
 
+/* A hybrid is not a selection of the species whose record it sits on (0.9.208).
+   Twenty-two printed that species' name: Achillea millefolium 'Moonshine',
+   Baptisia australis 'Purple Smoke', Ulmus americana 'Accolade'. Thirteen more
+   were marked as selections of a species they are hybrids of. */
+test('a hybrid selection prints its own botanical name, never the species of its record', () => {
+  let hybrids=0;
+  for (const k of PLANT_KEYS){ const B=PLANTS[k];
+    for (const v of Object.keys(B.cv||{})){
+      const C=B.cv[v], D=plantDef(k,v), ref=k+'|'+v;
+      // a name written as a hybrid's belongs to a hybrid
+      if (C.latin && /(^|\s)[×x]\s/.test(C.latin)) assertEqual(D.provenance, 'hybrid', ref+': a hybrid by name is a hybrid');
+      if (D.provenance!=='hybrid') continue;
+      hybrids++;
+      if (B.provenance==='hybrid') continue;          // the record is itself a hybrid: its name is not a species'
+      assert(typeof C.latin==='string' && C.latin.length>3, ref+': a hybrid on a species record carries a botanical name of its own');
+      assertEqual(planBotanicalName(k,v), C.latin, ref+': which is what the plan prints');
+      assertEqual(D.latin, C.latin, ref+': and the planting list and the Library');
+      if (!/[×x]\s/.test(C.latin.slice(B.latin.length)))   // "A × b" on the record of A is a hybrid's name
+        assert(C.latin!==B.latin && C.latin.indexOf(B.latin+' ')!==0, ref+': it is not '+B.latin+' with a cultivar name after it');
+    } }
+  assert(hybrids>200, 'the catalog holds a few hundred hybrid selections ('+hybrids+')');
+  // every name that was changed is held to where it was read
+  const doc=JSON.parse(readRepoFile('docs/plant-data/hybrid-name-sources.json'));
+  assertEqual(doc.names.length, 35);
+  for (const r of doc.names){
+    const [k,v]=r.ref.split('|'), C=PLANTS[k].cv[v], D=plantDef(k,v);
+    assertEqual(C.latin, r.latin, r.ref+': botanical name');
+    assertEqual(D.name, r.shownAs, r.ref+': the name it is shown under');
+    assertEqual(D.provenance, 'hybrid', r.ref+': a hybrid');
+    assert(/^https:\/\//.test(r.source) && r.note.length>20, r.ref+': a source and a reason');
+    assert(!passesNativeFilter(D, {nativeRegion:'north-america', nativeMode:'regional'}) && !passesNativeFilter(D, {nativeRegion:'europe', nativeMode:'regional'}),
+      r.ref+': offered to neither native mode');
+  }
+  // the two the audit of a recreated garden named
+  assertEqual(planBotanicalName('yarrow','moonshine'), "Achillea 'Moonshine'");
+  assertEqual(planBotanicalName('baptisia','purplesmoke'), "Baptisia 'Purple Smoke'");
+  // a hybrid yarrow is not called common yarrow, nor an Asian hybrid elm an American elm
+  assertEqual(plantDef('yarrow','moonshine').name, "Yarrow 'Moonshine'");
+  assertEqual(plantDef('americanelm','accolade').name, "Elm 'Accolade'");
+  assert(!plantDef('americanelm','accolade').nativeTo.includes('north-america'), 'Accolade claims no North American range');
+  // the species on those records, and true selections of them, are still native plants
+  assert(passesNativeFilter(PLANTS.baptisia, {nativeRegion:'north-america', nativeMode:'straight'}), 'blue wild indigo is a straight species');
+  assert(passesNativeFilter(plantDef('baptisia','screaminyellow'), {nativeRegion:'north-america', nativeMode:'regional'}), "'Screamin' Yellow' is a selection of a species");
+  assert(passesNativeFilter(plantDef('baptisia','whitewild'), {nativeRegion:'north-america', nativeMode:'straight'}), 'white wild indigo is a species');
+  // the trade name finds the plant its registered name is filed under
+  assert(plantDef('floweringcherry','snowfountains').synonyms.some(s=>/Snow Fountains/.test(s)));
+  assert(plantDef('highbushblueberry','tophat').synonyms.some(s=>/Top Hat/.test(s)));
+});
+
+/* A plan tag is cut from the botanical name's WORDS (0.9.208). Its second word
+   is often a hybrid sign or a quoted cultivar, and a tag that had to grow past
+   three letters came out as ANE× or VER'. */
+test('a plan tag is letters and digits, whatever the botanical name holds', () => {
+  const w=(latin,s)=>{ const o=planCodeWords(latin,s); return o.gen+' '+o.ep; };
+  assertEqual(w("Anemone × hybrida 'September Charm'"), 'ANEMONE HYBRIDA', 'a hybrid sign is not a word');
+  assertEqual(w("Aster x 'Little Carlow'"), 'ASTER LITTLE', 'nor is a plain x');
+  assertEqual(w("Vernonia 'Summer's Swan Song'"), 'VERNONIA SUMMERS', 'a quote is not a letter');
+  assertEqual(w("× Heucherella 'Sweet Tea'"), 'HEUCHERELLA SWEET', 'a nothogenus is tagged by its name');
+  assertEqual(w("Molinia caerulea subsp. arundinacea"), 'MOLINIA CAERULEA');
+  assertEqual(w("Clematis 'Étoile Violette'"), 'CLEMATIS ETOILE', 'an accent folds to its letter');
+  assertEqual(w('', 'bluestem'), 'BLUESTEM ', 'with no name, the key');
+  // every plant in the catalog at once, so every collision the catalog can make is made
+  const ids=[];
+  for (const k of PLANT_KEYS){ ids.push(k+'|'); for (const v of Object.keys(PLANTS[k].cv||{})) ids.push(k+'|'+v); }
+  const codes=planCodes(ids), seen=new Set();
+  for (const id of ids){
+    const c=codes[id];
+    assert(/^[A-Z]{2,}[0-9]*$/.test(c), id+': tag '+JSON.stringify(c)+' is letters, then at most a number');
+    assert(!seen.has(c), id+': tag '+c+' is used once');
+    seen.add(c);
+  }
+  // the ones that came out with punctuation: three records share VER, and one name starts with a hybrid sign
+  const some=planCodes(['spikespeedwell|','swansongironweed|','culvers|','japaneseanemone|septembercharm','anemoneblanda|','germaniris|','siberianiris|','gardentulip|shirley','tulip|']);
+  for (const id in some) assert(/^[A-Z]+[0-9]*$/.test(some[id]), id+' -> '+some[id]);
+  // a garden with no such collision keeps its three-letter tags
+  const plain=planCodes(['bluestem|','mexicanfeather|','butterfly|','hosta|']);
+  for (const id in plain) assertEqual(plain[id].length, 3, id+': three letters');
+});
+
+/* The planting list's area total is the planted GROUND (0.9.208). A bulb shares
+   its tile with the perennial over it, so the species' areas add up to more
+   than the beds hold: 36,554 sq ft of planting on 30,742 sq ft of bed. */
+test('the planting list totals its ground once where bulbs are planted under perennials', () => {
+  setup(21, 21);
+  const tile=(TILE_IN/12)*(TILE_IN/12);
+  const put=(layer,x,y,s,extra)=>setTile(layer, x+','+y, Object.assign({s, d:0, t:1}, extra||{}));
+  put('plants',2,2,'bluestem'); put('plants',3,2,'bluestem'); put('plants',4,2,'echinacea');
+  put('bulbs',3,2,'crocus'); put('bulbs',4,2,'crocus'); put('bulbs',5,2,'crocus');
+  let g=plantedGround();
+  assertEqual(g.tiles, 4, 'four tiles of ground carry a plant or a bulb');
+  assertEqual(g.shared, 2, 'two of them carry both');
+  assertEqual(g.areaFt, Math.round(4*tile*10)/10, 'the ground, once');
+  const rows=exportRows(), sum=rows.reduce((a,r)=>a+r.areaFt,0);
+  assert(Math.abs(sum-6*tile)<0.2, 'the rows still give each species its own tiles (each rounded to a tenth): '+sum);
+  assert(g.areaFt<sum, 'so the rows add up to more than the ground');
+  // what stands there already is not on the list, nor a lifted plant
+  put('plants',8,8,'echinacea',{ex:true});
+  setTile('bulbs','5,2',{removed:true,t:2});
+  g=plantedGround();
+  assertEqual(g.tiles, 3); assertEqual(g.shared, 2);
+  // with nothing shared, the total is the column's sum, as it always was
+  setTile('bulbs','3,2',{removed:true,t:3}); setTile('bulbs','4,2',{removed:true,t:3});
+  g=plantedGround();
+  assertEqual(g.shared, 0);
+  assert(Math.abs(g.areaFt-exportRows().reduce((a,r)=>a+r.areaFt,0))<0.2, 'the ground is the rows\' sum');
+  // the sheet prints the ground and says why it differs
+  const src=String(openExport);
+  assert(/plantedGround\(\)/.test(src) && /areaNumberText\(ground\.areaFt\)/.test(src), 'the total cell is the ground');
+  assert(!/f:a\.f\+r\.areaFt/.test(src), 'and no longer the sum of the rows');
+  assert(/counts that ground once/.test(src), 'with a line saying so where tiles are shared');
+});
+
 /* The Chinese garden (0.9.205): twelve plants the catalog lacked, and a style whose
    plants are a list, as a place's are (LISTED_STYLES), drawn from Wikipedia's
    "Chinese garden" and Lan Su Chinese Garden's seasonal plant guides. */
