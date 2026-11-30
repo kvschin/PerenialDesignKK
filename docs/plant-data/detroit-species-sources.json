@@ -1,0 +1,696 @@
+{
+ "reviewed": "2026-11-29",
+ "note": "The species named on Piet Oudolf's published plans for Oudolf Garden Detroit that the catalog lacked, added in 0.9.201: eighteen perennials and seven bulbs, with ten of their selections. `plan` is the name as the garden's own plant list prints it. Height is the height in flower; a range is quoted near its middle unless the estimate says otherwise. Read from Missouri Botanical Garden's Plant Finder first, then a native nursery, Walters Gardens, the RHS or a bulb merchant where it had no page. Anything marked ESTIMATE was not read from a source and should be checked. tests/game.test.js holds each record to these figures.",
+ "choices": [
+  {
+   "ref": "wildquinine",
+   "plan": "Parthenium integrifolium",
+   "heightIn": 36,
+   "spread": 18,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=277453"
+   ],
+   "estimate": "MBG 2-4 ft tall, 1-2 ft wide, zones 4-8, May to August, full sun, dry to medium: 36 in and 18 in. Bloom is given as June to August, MBG's May being St. Louis."
+  },
+  {
+   "ref": "hyssopthoroughwort",
+   "plan": "Eupatorium hyssopifolium",
+   "heightIn": 36,
+   "spread": 24,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://newmoonnursery.com/plant/Eupatorium-hyssopifolium"
+   ],
+   "estimate": "New Moon Nursery: 2-4 ft tall, zones 4-8, flowering August to October, flat corymbs 4-10 in across, linear grey-green leaves, spacing 2-3 ft. Missouri Botanical Garden has no page for it. Its printed spread (\"1-2 in\") is a misprint; 24 in is taken from the spacing."
+  },
+  {
+   "ref": "wingedloosestrife",
+   "plan": "Lythrum alatum",
+   "heightIn": 30,
+   "spread": 18,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": [
+    "https://www.prairiemoon.com/lythrum-alatum-winged-loosestrife",
+    "https://www.minnesotawildflowers.info/flower/winged-loosestrife"
+   ],
+   "estimate": "Prairie Moon: 3 ft, zones 3-8, June to September, full sun, wet to medium-wet. Minnesota Wildflowers: 1-4 ft, flowers single in the leaf axils. 30 in, the middle of the two. Spread is an estimate from Prairie Moon's 2-3 ft spacing and the plant's slender habit."
+  },
+  {
+   "ref": "stokesaster",
+   "plan": "Stokesia laevis",
+   "heightIn": 18,
+   "spread": 15,
+   "zones": [
+    5,
+    9
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=277525"
+   ],
+   "estimate": "MBG 1-2 ft tall, 1-1.5 ft wide, zones 5-9, May to July, rabbit tolerant. 18 in and 15 in; bloom given as June to August for zone 6."
+  },
+  {
+   "ref": "stokesaster|peachiespick",
+   "plan": "Stokesia laevis 'Peachie's Pick'",
+   "heightIn": 15,
+   "spread": 15,
+   "zones": [
+    5,
+    9
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=258937"
+   ],
+   "estimate": "MBG 1-1.5 ft tall and wide, zones 5-9, June to September."
+  },
+  {
+   "ref": "parkallee",
+   "plan": "× Alcalthaea suffrutescens 'Parkallee'",
+   "heightIn": 78,
+   "spread": 36,
+   "zones": [
+    5,
+    9
+   ],
+   "bloomMonths": [
+    7,
+    8,
+    9
+   ],
+   "sources": [
+    "https://www.rhs.org.uk/plants/273028/x-alcalthaea-suffrutescens-parkallee-d/details"
+   ],
+   "estimate": "RHS: 1.5-2.5 m tall and 1-1.5 m wide, apricot-cream semi-double flowers from midsummer to early autumn. 78 in is 2 m; spread is drawn at 36 in, the low end, as a young clump stands. The RHS gives no USDA zone and Missouri Botanical Garden has no page: zones 5-9 is an ESTIMATE from US nursery listings and should be checked."
+  },
+  {
+   "ref": "hoaryskullcap",
+   "plan": "Scutellaria incana",
+   "heightIn": 30,
+   "spread": 21,
+   "zones": [
+    5,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8,
+    9
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=281520"
+   ],
+   "estimate": "MBG 2-3 ft tall, 1.5-2 ft wide, zones 5-8, July to September, full sun to part shade, dry to medium."
+  },
+  {
+   "ref": "appalachianmountainmint",
+   "plan": "Pycnanthemum flexuosum",
+   "heightIn": 30,
+   "spread": 30,
+   "zones": [
+    5,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8,
+    9
+   ],
+   "sources": [
+    "https://newmoonnursery.com/plant/Pycnanthemum-flexuosum"
+   ],
+   "estimate": "New Moon Nursery: 2-3 ft tall, 3-4 ft wide in time (its page prints inches for feet), zones 5-8, flower heads 1-1.5 in across for about six weeks from midsummer, deer resistant, spreads slowly. Spread is set at 30 in, a young clump. Missouri Botanical Garden has no page for it."
+  },
+  {
+   "ref": "purplemilkweed",
+   "plan": "Asclepias purpurascens",
+   "heightIn": 36,
+   "spread": 24,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=276864"
+   ],
+   "estimate": "MBG 2-4 ft tall, 1-3 ft wide, zones 3-8, May to July, deer tolerant. 36 in and 24 in; June and July in zone 6."
+  },
+  {
+   "ref": "tuberousphlomis",
+   "plan": "Phlomis tuberosa",
+   "heightIn": 42,
+   "spread": 24,
+   "zones": [
+    4,
+    9
+   ],
+   "bloomMonths": [
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=281456",
+    "https://www.perennials.com/plants/phlomis-tuberosa-amazone.html"
+   ],
+   "estimate": "MBG 2-4 ft tall, 1.5-2 ft wide, May to July, zones 6-9. Walters Gardens rates its selection for zones 2-9. A steppe plant from Central Europe to Siberia is hardier than zone 6: zones 4-9 is a judgment between the two. 42 in is toward the top of MBG's range, as the plant stands in flower."
+  },
+  {
+   "ref": "tuberousphlomis|amazone",
+   "plan": "Phlomis tuberosa 'Amazone'",
+   "heightIn": 48,
+   "spread": 21,
+   "zones": [
+    4,
+    9
+   ],
+   "bloomMonths": [
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.perennials.com/plants/phlomis-tuberosa-amazone.html"
+   ],
+   "estimate": "Walters Gardens: 35-47 in tall, 18-23 in wide, mauve-lilac, early to late summer. 48 in is the top of the range."
+  },
+  {
+   "ref": "sweetconeflower",
+   "plan": "Rudbeckia subtomentosa",
+   "heightIn": 48,
+   "spread": 24,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=277591"
+   ],
+   "estimate": "MBG 3-5 ft tall, 1-2 ft wide, zones 4-8, July to October, deer tolerant."
+  },
+  {
+   "ref": "sweetconeflower|littlehenry",
+   "plan": "Rudbeckia subtomentosa 'Little Henry'",
+   "heightIn": 33,
+   "spread": 22,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.perennials.com/plants/rudbeckia-subtomentosa-little-henry.html"
+   ],
+   "estimate": "Walters Gardens: 31-35 in tall, 21-23 in wide, a third shorter than Henry Eilers, quilled rays. It rates it zones 4-9; the species' 4-8 is kept."
+  },
+  {
+   "ref": "sweetconeflower|henryeilers",
+   "plan": "Rudbeckia subtomentosa 'Henry Eilers'",
+   "heightIn": 54,
+   "spread": 24,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=266880"
+   ],
+   "estimate": "MBG 3-5 ft tall, 1-2 ft wide, July to September. 54 in, toward the top, as it grows in gardens."
+  },
+  {
+   "ref": "calicoaster",
+   "plan": "Symphyotrichum lateriflorum",
+   "heightIn": 30,
+   "spread": 30,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=277245"
+   ],
+   "estimate": "MBG 2-3 ft tall and wide, zones 4-8, September to October, full sun to part shade."
+  },
+  {
+   "ref": "calicoaster|horizontalis",
+   "plan": "Aster lateriflorus 'Horizontalis'",
+   "heightIn": 24,
+   "spread": 24,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.rhs.org.uk/plants/340698/symphyotrichum-lateriflorum-var-horizontale/details",
+    "https://www.brecks.com/product/horizontalis-aster"
+   ],
+   "estimate": "Breck's: 24 in tall and wide, zones 4-8. The RHS gives 0.1-0.5 m. 24 in."
+  },
+  {
+   "ref": "calicoaster|ladyinblack",
+   "plan": "Symphyotrichum lateriflorum 'Lady in Black'",
+   "heightIn": 37,
+   "spread": 26,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=271352",
+    "https://www.perennials.com/plants/aster-lateriflorus-lady-in-black.html"
+   ],
+   "estimate": "Walters Gardens: 35-39 in tall, 23-29 in wide, purple-black foliage. MBG gives 2-3 ft."
+  },
+  {
+   "ref": "armeniancranesbill",
+   "plan": "Geranium psilostemon",
+   "heightIn": 36,
+   "spread": 36,
+   "zones": [
+    5,
+    7
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280879"
+   ],
+   "estimate": "MBG 2.5-4 ft tall, 3-4 ft wide, zones 5-7, June to August, rabbit and deer tolerant, native to the Caucasus and Turkey."
+  },
+  {
+   "ref": "meadowclary",
+   "plan": "Salvia pratensis",
+   "heightIn": 30,
+   "spread": 24,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    5,
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=281424"
+   ],
+   "estimate": "MBG 1-3 ft tall and wide, zones 4-8, May to September, deer tolerant, native to Europe, western Asia and northern Africa. 30 in in flower; the main flowering is May to July."
+  },
+  {
+   "ref": "meadowclary|pinkdelight",
+   "plan": "Salvia pratensis 'Pink Delight'",
+   "heightIn": 30,
+   "spread": 24,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    5,
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=281424"
+   ],
+   "estimate": "No page found for the selection itself; it is given the species' size and season, with pink flowers. An ESTIMATE."
+  },
+  {
+   "ref": "fernleafyarrow",
+   "plan": "Achillea filipendulina",
+   "heightIn": 42,
+   "spread": 30,
+   "zones": [
+    3,
+    9
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=277264"
+   ],
+   "estimate": "MBG 3-4 ft tall, 2-3 ft wide, zones 3-9, June to August, deer tolerant, native to the Caucasus, Iran, Afghanistan and Central Asia."
+  },
+  {
+   "ref": "fernleafyarrow|parkersvariety",
+   "plan": "Achillea filipendulina 'Parker's Variety'",
+   "heightIn": 42,
+   "spread": 30,
+   "zones": [
+    3,
+    9
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=241834"
+   ],
+   "estimate": "MBG 3-4 ft tall, 2-3 ft wide, June to August: the species' size. MBG rates it zones 3-8; the species' 3-9 is kept."
+  },
+  {
+   "ref": "longleafspeedwell",
+   "plan": "Veronica longifolia",
+   "heightIn": 36,
+   "spread": 18,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=298772"
+   ],
+   "estimate": "MBG 2-4 ft tall, 1-2 ft wide, zones 4-8, June to September, rabbit and deer tolerant."
+  },
+  {
+   "ref": "longleafspeedwell|eveline",
+   "plan": "Veronica longifolia 'Eveline'",
+   "heightIn": 20,
+   "spread": 12,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    5,
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=263341"
+   ],
+   "estimate": "MBG (as Veronica 'Eveline'): 1-2 ft tall, 9-12 in wide, May to July. 20 in."
+  },
+  {
+   "ref": "longleafspeedwell|pinkeveline",
+   "plan": "Veronica longifolia 'Pink Eveline'",
+   "heightIn": 20,
+   "spread": 12,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    5,
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=263341"
+   ],
+   "estimate": "The pink sport of Eveline, given Eveline's size and season. No page of its own was read: an ESTIMATE."
+  },
+  {
+   "ref": "sealavender",
+   "plan": "Limonium latifolium",
+   "heightIn": 27,
+   "spread": 27,
+   "zones": [
+    3,
+    9
+   ],
+   "bloomMonths": [
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=285158"
+   ],
+   "estimate": "MBG (as Limonium platyphyllum, the accepted name): 2-2.5 ft tall and wide, zones 3-9, July to August, drought tolerant, native to southeastern and central Europe."
+  },
+  {
+   "ref": "soapwortmaxfrei",
+   "plan": "Saponaria × lempergii 'Max Frei'",
+   "heightIn": 12,
+   "spread": 18,
+   "zones": [
+    3,
+    7
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=250547"
+   ],
+   "estimate": "MBG 0.75-1.5 ft tall, 1-1.5 ft wide, zones 3-7, June to October, deer tolerant. 12 in tall; 18 in wide, the top of its range, as it sprawls."
+  },
+  {
+   "ref": "bottlegentian",
+   "plan": "Gentiana andrewsii",
+   "heightIn": 20,
+   "spread": 12,
+   "zones": [
+    3,
+    7
+   ],
+   "bloomMonths": [
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280811"
+   ],
+   "estimate": "MBG 1-2 ft tall, 1 ft wide, zones 3-7, flowering in October at St. Louis, part shade, deer tolerant. September and October further north."
+  },
+  {
+   "ref": "ornithogalumnutans",
+   "plan": "Ornithogalum nutans",
+   "heightIn": 14,
+   "spread": 5,
+   "zones": [
+    5,
+    9
+   ],
+   "bloomMonths": [
+    4,
+    5
+   ],
+   "sources": [
+    "https://www.johnscheepers.com/catalogsearch/result/?q=nutans"
+   ],
+   "estimate": "John Scheepers: 12 in, HZ 6-9. Other growers give 12-18 in and zone 5; 14 in, and zone 5 is an ESTIMATE one zone colder than Scheepers. Missouri Botanical Garden has no page."
+  },
+  {
+   "ref": "ornithogalumsochi",
+   "plan": "Ornithogalum ponticum 'Sochi'",
+   "heightIn": 21,
+   "spread": 6,
+   "zones": [
+    5,
+    8
+   ],
+   "bloomMonths": [
+    6
+   ],
+   "sources": [
+    "https://www.johnscheepers.com/catalogsearch/result/?q=Sochi"
+   ],
+   "estimate": "John Scheepers: 18-24 in, HZ 5-8, flowering in June in zone 5. 21 in."
+  },
+  {
+   "ref": "alliumobliquum",
+   "plan": "Allium obliquum",
+   "heightIn": 30,
+   "spread": 8,
+   "zones": [
+    4,
+    9
+   ],
+   "bloomMonths": [
+    6
+   ],
+   "sources": [
+    "https://pacificbulbsociety.org/pbswiki/index.php/Allium_obliquum",
+    "https://plantlust.com/plants/47853/allium-obliquum/"
+   ],
+   "estimate": "Pacific Bulb Society: 60-100 cm, soft yellow, late spring to early summer. Plant Lust: 24-34 in, zones 4a-9b. 30 in."
+  },
+  {
+   "ref": "alliumnigrum",
+   "plan": "Allium nigrum",
+   "heightIn": 26,
+   "spread": 8,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    6
+   ],
+   "sources": [
+    "https://www.johnscheepers.com/allium-nigrum.html",
+    "https://www.chicagobotanic.org/plant-information/plant-finder/allium-nigrum-black-onion-black-garlic",
+    "https://www.rhs.org.uk/plants/843/wd/details",
+    "https://www.luriegarden.org/plants/black-garlic/"
+   ],
+   "estimate": "John Scheepers 18-24 in and zones 4-7; Lurie Garden 1-2 ft and zones 4-9; Chicago Botanic Garden zones 5-8, May to June; RHS 0.5-1 m. 26 in and zones 4-8, the middle of them."
+  },
+  {
+   "ref": "scillamischtschenkoana",
+   "plan": "Scilla mischtschenkoana",
+   "heightIn": 5,
+   "spread": 3,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    3
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=281806",
+    "https://www.johnscheepers.com/catalogsearch/result/?q=mischtschenkoana"
+   ],
+   "estimate": "MBG 3-6 in, zones 4-8, February to March, native to northern Iran and the Caucasus. John Scheepers 5 in. 5 in; March in zone 6."
+  },
+  {
+   "ref": "tulipahumilis",
+   "plan": "Tulipa humilis",
+   "heightIn": 5,
+   "spread": 4,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    4
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=256927"
+   ],
+   "estimate": "MBG has the species only as its selection Eastern Star: 4-6 in, zones 4-8, April. 5 in."
+  },
+  {
+   "ref": "tulipahumilis|persianpearl",
+   "plan": "Tulipa humilis 'Persian Pearl'",
+   "heightIn": 5,
+   "spread": 4,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    4
+   ],
+   "sources": [
+    "https://www.johnscheepers.com/tulipa-humilis-persian-pearl.html",
+    "https://www.chicagobotanic.org/plant-information/plant-finder/tulipa-humilis-persian-pearl-persian-pearl-ground-tulip",
+    "https://www.rhs.org.uk/plants/43114/tulipa-humilis-persian-pearl-15/details"
+   ],
+   "estimate": "RHS to 10 cm, cerise-purple with a yellow ring inside; Chicago Botanic Garden zones 4-8, March to April; John Scheepers zones 4-8, April. 5 in."
+  },
+  {
+   "ref": "crocuskorolkowii",
+   "plan": "Crocus korolkowii",
+   "heightIn": 4,
+   "spread": 3,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    3
+   ],
+   "sources": [
+    "https://www.rhs.org.uk/plants/4898/crocus-korolkowii/details",
+    "https://garden.org/plants/view/236748/Crocus-Crocus-korolkowii-Agalik/",
+    "https://www.dutchbulbs.com/products/species-crocus-korolkowii"
+   ],
+   "estimate": "RHS: to 10 cm, golden yellow feathered purple or dark brown outside, late winter and early spring. Dutch Bulbs: about 4 in, February to March. Garden.org: hardy to zone 3. The upper zone, 8, is an ESTIMATE from the other early crocuses."
+  }
+ ],
+ "leftOut": [
+  {
+   "taxon": "Geranium 'Raven'",
+   "why": "A hybrid selection with no species record of its own; it belongs with the missing cultivars, not the missing species."
+  },
+  {
+   "taxon": "Mertensia virginica (on the bulb plan)",
+   "why": "Already in the catalog as a perennial. The plan sets it among bulbs, and a perennial cannot share a tile with another perennial, so the recreation leaves it out."
+  }
+ ]
+}

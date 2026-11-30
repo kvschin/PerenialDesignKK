@@ -33490,3 +33490,73 @@ test('a bulb tile baked small is one sprig set down at every spot', () => {
     assert(seen.length===1 && !seen[0].clumps, 'a potted bulb at any size is the one sprig, drawn straight into its sprite');
   } finally { drawPlant=was; ZOOM=1; }
 });
+
+/* The species named on the plans for Oudolf Garden Detroit that the catalog
+   lacked (0.9.201). Each record is held to the figures its sources file gives,
+   so a size or a season cannot drift from what was read. */
+test('the plants of the Detroit plans are in the catalog as their sources give them', () => {
+  const doc=JSON.parse(readRepoFile('docs/plant-data/detroit-species-sources.json'));
+  const bases=new Set(), ests=[];
+  for (const r of doc.choices){
+    const [k,v]=r.ref.split('|'), B=PLANTS[k];
+    assert(B && (!v || (B.cv && B.cv[v])), r.ref+': is in the catalog');
+    const D=plantDef(k,v||undefined);
+    bases.add(k);
+    assertEqual(D.heightIn, r.heightIn, r.ref+': height in flower');
+    assertEqual(D.spread, r.spread, r.ref+': spread');
+    assertEqual(D.zones.join('-'), r.zones.join('-'), r.ref+': zones');
+    assertEqual((D.bloomMonths||[]).join(), r.bloomMonths.join(), r.ref+': bloom months');
+    assert(r.sources.length>=1 && r.sources.every(u=>/^https:\/\//.test(u)), r.ref+': at least one source, as a link');
+    assert(r.estimate && r.estimate.length>20, r.ref+': says how the figures were chosen');
+    if (/ESTIMATE/.test(r.estimate)) ests.push(r.ref);
+    // a bloom month falls in a season the record paints a flower in
+    for (const m of r.bloomMonths){ const sn=m>=3&&m<=5?'Spring':m>=6&&m<=8?'Summer':m>=9&&m<=11?'Fall':'Winter'; assert(D.sea[sn] && D.sea[sn].bloom, r.ref+': in flower in month '+m+', and '+sn+' has a bloom colour'); }
+  }
+  assertEqual(bases.size, 25, 'eighteen perennials and seven bulbs');
+  assertEqual(doc.choices.length, 36, 'with eleven of their selections');
+  assertEqual([...bases].filter(k=>PLANTS[k].type==='bulb').length, 7);
+  assertEqual([...bases].filter(k=>PLANTS[k].type==='forb').length, 18);
+  // what was not read from a source is marked, so it can be found and checked
+  assertEqual(ests.sort().join(), 'crocuskorolkowii,longleafspeedwell|pinkeveline,meadowclary|pinkdelight,ornithogalumnutans,parkallee', 'the estimates are the ones the file marks');
+  for (const k of bases){
+    const P=PLANTS[k];
+    assert(Array.isArray(P.nativeTo) && typeof P.provenance==='string', k+': states its range and provenance itself');
+    assert(P.blurb && P.blurb.length>60 && !/\u2014/.test(P.blurb), k+': has a plain description');
+    assert(P.externalLinks && /^https:\/\/en\.wikipedia\.org\/wiki\//.test(P.externalLinks.wikipedia), k+': has its article');
+  }
+  // the garden hybrids claim no wild range and are in neither native mode
+  for (const k of ['parkallee','soapwortmaxfrei']){
+    assertEqual(PLANTS[k].provenance, 'hybrid'); assertEqual(PLANTS[k].nativeTo.length, 0, k+': no wild range');
+    assert(!passesNativeFilter(PLANTS[k], {nativeRegion:'europe', nativeMode:'regional'}) && !passesNativeFilter(PLANTS[k], {nativeRegion:'north-america', nativeMode:'regional'}), k+': not offered to a native garden');
+  }
+  // the North American natives reach a straight-species native garden; the Old World ones do not
+  for (const k of ['wildquinine','hyssopthoroughwort','wingedloosestrife','stokesaster','hoaryskullcap','appalachianmountainmint','purplemilkweed','sweetconeflower','calicoaster','bottlegentian']){
+    assert(passesNativeFilter(PLANTS[k], {nativeRegion:'north-america', nativeMode:'straight'}), k+': a North American native');
+    assert(!passesNativeFilter(PLANTS[k], {nativeRegion:'europe', nativeMode:'regional'}), k+': not a European one');
+  }
+  for (const k of ['tuberousphlomis','meadowclary','longleafspeedwell','sealavender','ornithogalumnutans','alliumobliquum','alliumnigrum'])
+    assert(passesNativeFilter(PLANTS[k], {nativeRegion:'europe', nativeMode:'straight'}) && !passesNativeFilter(PLANTS[k], {nativeRegion:'north-america', nativeMode:'regional'}), k+': a European native, not a North American one');
+  for (const k of ['armeniancranesbill','fernleafyarrow','scillamischtschenkoana','tulipahumilis','crocuskorolkowii'])
+    assert(!passesNativeFilter(PLANTS[k], {nativeRegion:'europe', nativeMode:'regional'}) && !passesNativeFilter(PLANTS[k], {nativeRegion:'north-america', nativeMode:'regional'}), k+': Asian, so in neither selectable native range');
+  // a selection of a Caucasian species is a selection, not a species
+  assertEqual(PLANTS.ornithogalumsochi.provenance, 'selection');
+  // they join the family cards that were there, under a chip of their own
+  const fam={appalachianmountainmint:'mountainmint', purplemilkweed:'milkweed', sweetconeflower:'rudbeckia', calicoaster:'aster', meadowclary:'salvia',
+    alliumobliquum:'alliumbulb', alliumnigrum:'alliumbulb', scillamischtschenkoana:'squill', tulipahumilis:'tulip', crocuskorolkowii:'crocus'};
+  for (const k in fam){
+    assertEqual(PLANTS[k].group, fam[k], k+': on the '+fam[k]+' card');
+    const mates=PLANT_KEYS.filter(o=>o!==k && PLANTS[o].group===fam[k]);
+    assert(mates.length>0 && mates.every(o=>PLANTS[o].chip!==PLANTS[k].chip) && PLANTS[k].chip, k+': with a chip no other member has');
+    assertEqual(PLANTS[k].groupLabel, PLANTS[mates[0]].groupLabel, k+': under the card\'s own name');
+  }
+  // the alliums are left alone by squirrels through their group; the other poisonous bulbs say so themselves
+  for (const k of ['alliumobliquum','alliumnigrum','ornithogalumnutans','ornithogalumsochi','scillamischtschenkoana'])
+    assert(plantRoles(k).includes('squirrelOk'), k+': squirrel-resistant');
+  // the native loosestrife is told apart from the invasive one, and the plants that travel say so
+  assert(/not the invasive purple loosestrife/.test(PLANTS.wingedloosestrife.blurb));
+  assert(/noxious weed/.test(PLANTS.meadowclary.blurb) && /escaped/.test(PLANTS.ornithogalumnutans.blurb));
+  // a quilled Susan is the species with its rays rolled, and a dark-leaved aster keeps its leaves dark all season
+  assert(plantDef('sweetconeflower','littlehenry').look.rayW<plantDef('sweetconeflower').look.rayW/2, 'Little Henry: quilled rays');
+  const lum=h=>{ const n=parseInt(h.slice(1),16); return 0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255); };
+  for (const sn of ['Spring','Summer','Fall']) assert(lum(plantDef('calicoaster','ladyinblack').sea[sn].fol)<lum(plantDef('calicoaster').sea[sn].fol)-25, 'Lady in Black is dark in '+sn);
+});

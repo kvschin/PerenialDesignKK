@@ -1035,6 +1035,79 @@
     "https://www.wildflower.org/plants/result.php?id_plant=LIPH"
    ],
    "estimate": "Prairie Moon 2 ft, Minnesota Wildflowers 1-3 ft, Wildflower Center 1-4 ft: 24 in. Zones 3-7 and July-August, Prairie Moon. Minnesota Wildflowers: leaves mostly alternate with one or two whorls under the flowers, tepals narrowed abruptly at the base."
+  },
+  {
+   "ref": "ornithogalumnutans",
+   "heightIn": 14,
+   "sources": [
+    "https://www.johnscheepers.com/catalogsearch/result/?q=nutans"
+   ],
+   "estimate": "John Scheepers: 12 in, HZ 6-9. Other growers give 12-18 in and zone 5; 14 in, and zone 5 is an ESTIMATE one zone colder than Scheepers. Missouri Botanical Garden has no page."
+  },
+  {
+   "ref": "ornithogalumsochi",
+   "heightIn": 21,
+   "sources": [
+    "https://www.johnscheepers.com/catalogsearch/result/?q=Sochi"
+   ],
+   "estimate": "John Scheepers: 18-24 in, HZ 5-8, flowering in June in zone 5. 21 in."
+  },
+  {
+   "ref": "alliumobliquum",
+   "heightIn": 30,
+   "sources": [
+    "https://pacificbulbsociety.org/pbswiki/index.php/Allium_obliquum",
+    "https://plantlust.com/plants/47853/allium-obliquum/"
+   ],
+   "estimate": "Pacific Bulb Society: 60-100 cm, soft yellow, late spring to early summer. Plant Lust: 24-34 in, zones 4a-9b. 30 in."
+  },
+  {
+   "ref": "alliumnigrum",
+   "heightIn": 26,
+   "sources": [
+    "https://www.johnscheepers.com/allium-nigrum.html",
+    "https://www.chicagobotanic.org/plant-information/plant-finder/allium-nigrum-black-onion-black-garlic",
+    "https://www.rhs.org.uk/plants/843/wd/details",
+    "https://www.luriegarden.org/plants/black-garlic/"
+   ],
+   "estimate": "John Scheepers 18-24 in and zones 4-7; Lurie Garden 1-2 ft and zones 4-9; Chicago Botanic Garden zones 5-8, May to June; RHS 0.5-1 m. 26 in and zones 4-8, the middle of them."
+  },
+  {
+   "ref": "scillamischtschenkoana",
+   "heightIn": 5,
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=281806",
+    "https://www.johnscheepers.com/catalogsearch/result/?q=mischtschenkoana"
+   ],
+   "estimate": "MBG 3-6 in, zones 4-8, February to March, native to northern Iran and the Caucasus. John Scheepers 5 in. 5 in; March in zone 6."
+  },
+  {
+   "ref": "tulipahumilis",
+   "heightIn": 5,
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=256927"
+   ],
+   "estimate": "MBG has the species only as its selection Eastern Star: 4-6 in, zones 4-8, April. 5 in."
+  },
+  {
+   "ref": "tulipahumilis|persianpearl",
+   "heightIn": 5,
+   "sources": [
+    "https://www.johnscheepers.com/tulipa-humilis-persian-pearl.html",
+    "https://www.chicagobotanic.org/plant-information/plant-finder/tulipa-humilis-persian-pearl-persian-pearl-ground-tulip",
+    "https://www.rhs.org.uk/plants/43114/tulipa-humilis-persian-pearl-15/details"
+   ],
+   "estimate": "RHS to 10 cm, cerise-purple with a yellow ring inside; Chicago Botanic Garden zones 4-8, March to April; John Scheepers zones 4-8, April. 5 in."
+  },
+  {
+   "ref": "crocuskorolkowii",
+   "heightIn": 4,
+   "sources": [
+    "https://www.rhs.org.uk/plants/4898/crocus-korolkowii/details",
+    "https://garden.org/plants/view/236748/Crocus-Crocus-korolkowii-Agalik/",
+    "https://www.dutchbulbs.com/products/species-crocus-korolkowii"
+   ],
+   "estimate": "RHS: to 10 cm, golden yellow feathered purple or dark brown outside, late winter and early spring. Dutch Bulbs: about 4 in, February to March. Garden.org: hardy to zone 3. The upper zone, 8, is an ESTIMATE from the other early crocuses."
   }
  ],
  "leftOut": [

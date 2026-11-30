@@ -75,6 +75,18 @@ What was assumed, because the sources do not say:
 
 ### Plants the catalog did not have
 
+**Updated 2026-11-29, at 0.9.201.** The eighteen perennial species and seven bulb
+species listed below as not in the catalog have been added, with the plan's own
+selection where it names one ('Peachie's Pick', 'Little Henry', 'Horizontalis',
+'Pink Delight', 'Parker's Variety', 'Eveline', 'Pink Eveline', 'Persian Pearl').
+The generator plants them and both garden files were rebuilt: 113 kinds of plant
+on the same 13,663 planted tiles and 2,582 bulb tiles. Still stand-ins:
+*Geranium* 'Raven' (as 'Max Frei') and every plant in the "another selection"
+list below. Sea lavender and the soapwort are in the catalog and still not in
+the recreation, because their marks were never transcribed from the plans.
+Sources: `docs/plant-data/detroit-species-sources.json`. What follows is the
+audit as written, when none of them was there.
+
 Of about 90 perennials and grasses named on the three plans, about 40 are in the
 catalog as drawn (species and selection), about 33 are there as the species or
 another selection of it, and 18 are not there at all. Of 30 bulbs, 16 are there.
@@ -362,7 +374,7 @@ Performance, worst first:
    the New garden page's 134 tiles; an imported garden may be 256.
 7. *Fixed in 0.9.191: it finishes in 90 s.* `dev/perf-audit.cjs --garden` times out at 420 s on this garden.
 
-Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 9 and 12 to 15 are open):
+Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 15 is partly fixed in 0.9.201; 9 and 12 to 14 are open):
 
 8. *Fixed in 0.9.199: a garden can be planted close (the garden menu), which
    counts its grasses, sedges and perennials at twice the density and draws two
@@ -401,7 +413,9 @@ Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 9 and
 14. **The planting list's SQ FT total** (36,554) adds bulb tiles to the
     perennial tiles above them, so it is larger than the beds, and the lawn
     goes tan in fall where the real one stays green.
-15. **Catalog.** The 18 missing plants above; `yarrow:moonshine` is listed as
+15. *Partly fixed in 0.9.201: the missing species, 18 perennials and 7 bulbs,
+    are in the catalog and in the recreation. Open: the missing cultivars, and
+    the two wrong botanical names.* **Catalog.** The 18 missing plants above; `yarrow:moonshine` is listed as
     Achillea millefolium and the Baptisia hybrids as Baptisia australis.
 
 ## Not done

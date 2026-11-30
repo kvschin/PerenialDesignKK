@@ -9228,6 +9228,41 @@ the cost**: a tile of clumps is baked into the tile's box, and on an iPad that i
 reason it is a choice. Firefox stays accelerated on a close garden (6,450 frames, pans 150-165 fps) and `webkit-check` is
 clean on one. Six tests, 24 deliberate breaks caught.
 
+**The Detroit species (0.9.201;** the last block of `PLANTS`; `docs/plant-data/detroit-species-sources.json`**).** The species
+on Piet Oudolf's plans for Oudolf Garden Detroit that the catalog lacked, so the recreation planted look-alikes (the audit's
+finding 15). Eighteen perennials: wild quinine, hyssop-leaved thoroughwort, winged loosestrife, Stokes' aster, shrub hollyhock
+'Parkallee', hoary skullcap, Appalachian mountain mint, purple milkweed, tuberous Jerusalem sage, sweet coneflower, calico
+aster, Armenian cranesbill, meadow clary, fernleaf yarrow, long-leaved speedwell, sea lavender, soapwort 'Max Frei' and bottle
+gentian. Seven bulbs: nodding star-of-Bethlehem, star-of-Bethlehem 'Sochi', twisted-leaf garlic, black garlic, early squill,
+*Tulipa humilis* and celandine crocus. Eleven selections came with them where the plan's plant is one ('Peachie's Pick',
+'Little Henry', 'Horizontalis', 'Pink Delight', 'Parker's Variety', 'Eveline', 'Pink Eveline', 'Persian Pearl') or a near
+relation costs nothing ('Amazone', 'Henry Eilers', 'Lady in Black'): 949 base records, 860 nested choices.
+*No drawing code was added.* Each is drawn by a grammar the catalog had: the yarrow plate (wild quinine, fernleaf yarrow), the
+Joe Pye dome made flat and white with whorled narrow leaves (thoroughwort), the mountain mint dome with bigger knots, the
+milkweed umbel, the Jerusalem sage's tiered whorls on dark stems, the Susan's cone with `rayW:1` and spoon rays for the
+quilled selections, the aster leafy-stem habit with small heads and a rose `eye`, the wild geranium's parasol leaves and loose
+flowers, the salvia spike with a long hood, the generic spike (loosestrife, speedwell), the turtlehead's closed `hooded`
+florets (bottle gentian), the cornflower's pincushion (Stokes' aster), the cranesbill mat (soapwort), gaura's `airywand` made
+into a forked haze (sea lavender), and for 'Parkallee' the foxglove spire with its bells facing `out` all round the stem,
+which reads as a hollyhock. The bulbs use the camas raceme, the allium ball and dome, the squill, the species tulip and the
+feathered crocus. A June bulb (both alliums, 'Sochi') needs `bulbSeason:'summer'`, or it is under ground when it flowers.
+*Figures.* Missouri Botanical Garden's Plant Finder first; New Moon, Prairie Moon and Minnesota Wildflowers for the natives it
+lacks; Walters, the RHS and bulb merchants for the rest. Five rows say ESTIMATE (the zones of 'Parkallee', nodding
+star-of-Bethlehem and celandine crocus; 'Pink Delight' and 'Pink Eveline', given their species' or sister's size): a test
+holds the list of them, and holds every record's height, spread, zones and bloom months to the file. Every `h` was solved in
+the renderer to draw within 3% of `heightIn`; all 2,016 real-size pictures and 1,728 sprites of the 36 choices clear their
+edges (the cranesbill needed `sideScale:0.66`). Each record states `nativeTo`, `provenance`, `bloomMonths` and its resistance
+roles inline, so no key table was touched; the two garden hybrids claim no wild range. Blurbs say what travels: meadow clary
+is a listed weed in Washington, nodding star-of-Bethlehem has escaped in the mid-Atlantic, and winged loosestrife is not
+purple loosestrife.
+*Two things about the work.* Another session was editing `plants.js` and `draw.js` at the same time, and a script of mine
+that rewrote the whole of `plants.js` on each run found the file unparseable mid-way once (the other session's edit in
+flight): with two writers, make small edits in place and never rewrite a shared file whole. And a lookup script keyed its
+results by species, so a cultivar's page silently replaced its species': key a result by the whole query.
+*Not done.* *Geranium* 'Raven' and the plan's other missing cultivars (about forty) are still stand-ins. The recreation's
+generator now plants these species, but sea lavender and the soapwort are still not in it: their marks were never transcribed
+from the plans. Nothing here was checked against a living plant by eye; the drawings are first cuts on borrowed grammars.
+
 **Bamboo names three species (0.9.127, audit D08).** It was one record, latin
 'Fargesia / Phyllostachys selections', whose choices ('Clumping bamboo', 'Golden
 groove', 'Black bamboo') named no plant. Now: `bamboo` is yellow groove bamboo
