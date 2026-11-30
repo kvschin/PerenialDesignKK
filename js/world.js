@@ -818,10 +818,11 @@ function terrainRecWater(t){ return !!t && !t.removed && t.k==='water'; }
 function markLayerCacheChanged(layer,key,was){
   LAYER_REV[layer]=(LAYER_REV[layer]||0)+1;
   /* Terrain is not the scene's business, with one exception. A perennial's
-     record says whether its tile is ground (plantTileGnd, renderer.js: that is
-     what lays leafy ground under it), and water is not ground. So water put
-     under a plant that stands in it, or taken from under one, moves the scene;
-     every other terrain edit, lawn laid over a planting included, leaves it be. */
+     record says whether its tile is ground (plantTileGnd, renderer.js: in a
+     garden planted close that is the tile that draws two or three clumps), and
+     water is not ground. So water put under a plant that stands in it, or
+     taken from under one, moves the scene; every other terrain edit, lawn laid
+     over a planting included, leaves it be. */
   if (layer==='terrain' && was && key!==undefined && terrainRecWater(was.old)!==terrainRecWater(game.terrain[key])){
     const p=game.plants[key]; if (p && !p.removed) game.sceneRev++;
   }

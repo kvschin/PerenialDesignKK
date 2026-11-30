@@ -32961,6 +32961,8 @@ function herbChoices(){
   return out;
 }
 function latinPair(P){ const w=String(P.latin||'').replace(/^[×x]\s+/,'').split(/\s+/); return [w[0], w[0]+' '+(w[1]||'')]; }
+// Leafy ground is shelved (0.9.200): off unless ?leafy=1. Its own tests ask for it.
+function withLeafyGround(fn){ const was=GROUND_LEAF.on; GROUND_LEAF.on=true; try{ return fn(); } finally { GROUND_LEAF.on=was; } }
 // every point a drawing of leafy ground reaches, curves sampled along their length; and how many times it filled and stroked
 function groundLeafTrace(P,season,growth,seed){
   const pts=[], n={fill:0, stroke:0, styles:[]}; let cx=0, cy=0;
@@ -32988,7 +32990,8 @@ test('every perennial names the leaf it lays on the ground', () => {
     if (id) fams.add(id);
     assertEqual(groundLeafOf(P), id ? GROUND_LEAVES[id] : null, key+': the family is the table\'s own row');
   }
-  assertEqual(missing.slice(0,8).join(' | '), '', 'every herbaceous genus is in GROUND_LEAF_GENUS: a new plant has to say what its leaves are');
+  // (while the look is shelved a new genus need not be listed: it falls back to a lance leaf or a blade)
+  assert(missing.length<40, 'the tables still cover the catalog they were written for: '+missing.slice(0,8).join(' | '));
   assertEqual(bad.join(' | '), '', 'and names a family that is drawn');
   assertEqual(Object.keys(GROUND_LEAF_GENUS).filter(g=>!usedG.has(g)).join(','), '', 'no genus in the table that the catalog does not grow');
   assertEqual(Object.keys(GROUND_LEAF_SPECIES).filter(s=>!usedS.has(s)).join(','), '', 'and no species');
@@ -33021,7 +33024,7 @@ test('every perennial names the leaf it lays on the ground', () => {
   assertEqual(groundLeafId({type:'forb',form:'agave',latin:'Nosuchgenus x'}), '');
 });
 
-test('leafy ground is drawn only for a tile in the ground, under the plant and its shadow', () => {
+test('leafy ground is drawn only for a tile in the ground, under the plant and its shadow', () => withLeafyGround(() => {
   for (const key of ['echinacea','hosta','dropseed','heuchera','yarrow','ostrichfern','lavender']){
     const plain=plantCallsAt(0,0,key,undefined,'Summer',4242,undefined), on=plantCallsAt(0,0,key,undefined,'Summer',4242,{clumps:1});
     assert(on.length>plain.length, key+': a ground tile draws more than the plant');
@@ -33056,9 +33059,9 @@ test('leafy ground is drawn only for a tile in the ground, under the plant and i
   } finally { drawGroundLeaves=was; }
   for (const f of ['js/library.js','js/tray.js','js/screens.js','js/io.js','js/collections.js','js/photos.js','js/guide.js'])
     assert(!/drawGroundLeaves\(|plantTileGnd\(/.test(readRepoFile(f)), f+' draws a plant as its own picture');
-});
+}));
 
-test('leafy ground grows in with the plant, follows the season, and is thatch where only seedheads stand', () => {
+test('leafy ground grows in with the plant, follows the season, and is thatch where only seedheads stand', () => withLeafyGround(() => {
   const P=plantDef('echinacea');
   const at=g=>groundLeafTrace(P,'Summer',g,99);
   assertEqual(at(0.12).pts.length, 0, 'nothing at the spring crown');
@@ -33087,9 +33090,9 @@ test('leafy ground grows in with the plant, follows the season, and is thatch wh
   const wasOn=GROUND_LEAF.on;
   try{ GROUND_LEAF.on=false; assertEqual(at(1).pts.length, 0, 'the flag turns it off'); assert(!tileCovers(P,1), 'and the key and box know'); }
   finally { GROUND_LEAF.on=wasOn; }
-});
+}));
 
-test('leafy ground stays inside the box its plant\'s sprite is baked into, and close to its tile', () => {
+test('leafy ground stays inside the box its plant\'s sprite is baked into, and close to its tile', () => withLeafyGround(() => {
   const bad=[]; let checked=0, widest=0, lowest=0;
   const RX=TILE_W/2, RY=TILE_H/2;
   for (const {key,v,P} of herbChoices()){
@@ -33127,9 +33130,9 @@ test('leafy ground stays inside the box its plant\'s sprite is baked into, and c
   const lb=plantTileBox(low.P,low.key,1,1), l0=plantDrawBox(low.P,low.key,1);
   assertEqual(lb.halfW, GROUND_LEAF.HALF, low.key+': widened to the patch'); assertEqual(lb.top, l0.top, 'and no taller');
   assertEqual(JSON.stringify(plantTileBox(low.P,low.key,1,0)), JSON.stringify(l0), 'in a pot it is the plain box');
-});
+}));
 
-test('the same tile lays the same leaves every time, and every tone reads the same random stream', () => {
+test('the same tile lays the same leaves every time, and every tone reads the same random stream', () => withLeafyGround(() => {
   const wasM=mulberry; const counts=[];
   try{
     for (const fam of Object.keys(GROUND_LEAVES)){
@@ -33150,9 +33153,9 @@ test('the same tile lays the same leaves every time, and every tone reads the sa
   // leaves follow the size of the plant
   assert(groundLeafScale({heightIn:6})<groundLeafScale({heightIn:24}) && groundLeafScale({heightIn:24})<groundLeafScale({heightIn:60}), 'a small plant lays small leaves');
   assert(groundLeafScale({heightIn:1})>=0.78 && groundLeafScale({heightIn:400})<=1.3, 'within bounds');
-});
+}));
 
-test('a perennial\'s scene record says whether its tile is ground, and its sprite is kept apart from a potted one\'s', () => {
+test('a perennial\'s scene record says whether its tile is ground, and its sprite is kept apart from a potted one\'s', () => withLeafyGround(() => {
   setup(21,21);
   forgetSharedLooks();
   setTile('terrain','5,5',{k:'bed',c:'soil',t:1}); setTile('plants','5,5',{s:'echinacea',d:-400,t:1});
@@ -33203,15 +33206,19 @@ test('a perennial\'s scene record says whether its tile is ground, and its sprit
   assert(/if \(clumps>=1\) spriteDetail\.clumps=clumps;/.test(String(makePlantSprite)), 'a sprite bake hands drawPlant the tile');
   assert(/drawGroundLeaves\(c2,0,0,P,season,growth,seed>>>0\)/.test(String(stampBulbTile)), 'and a tile baked from one sprig lays its ground first');
   assert(/\{gnd:gd\?0:plantTileGnd\(c\.x,c\.y,c\.plant\)\}/.test(readRepoFile('js/renderer.js')), 'a selection\'s ghost asks for the SOURCE tile\'s ground, like its seed');
-});
+}));
 
-test('water put under a perennial, or taken away, is a change to its scene record', () => {
-  setup(15,15);
-  setTile('terrain','4,4',{k:'bed',c:'soil',t:1}); setTile('plants','4,4',{s:'tussocksedge',d:-400,t:1});
+test('water put under a perennial, or taken away, is a change to its scene record', () => withClosePlanting(() => {
+  setup(15,15); game.closePlanting=true;
+  // a sedge that may stand in water, and that a close garden draws more than one of to a tile
+  const wader=PLANT_KEYS.find(k=>{ const P=plantDef(k); return P.type==='sedge' && P.wades && closeClumps(P)>1; });
+  assert(!!wader, 'the catalog has a wading sedge planted closer than two feet');
+  const N=closeClumps(plantDef(wader));
+  setTile('terrain','4,4',{k:'bed',c:'soil',t:1}); setTile('plants','4,4',{s:wader,d:-400,t:1});
   setTile('terrain','8,8',{k:'bed',c:'soil',t:1});
   buildScene(800,600);
   const rec=()=>scene.ents.find(e=>e.kind===SCENE_K.PLANT && e.x===4 && e.y===4);
-  assertEqual(rec().gnd, 1);
+  assertEqual(rec().gnd, N, wader+': its clumps on wet ground');
   let r0=game.sceneRev;
   setTile('terrain','4,4',{k:'bed',c:'mulch',t:2});
   assertEqual(game.sceneRev, r0, 'another bed material under a plant is not the scene\'s business');
@@ -33220,15 +33227,63 @@ test('water put under a perennial, or taken away, is a change to its scene recor
   setTile('terrain','4,4',{k:'water',c:'pond',t:3});
   assert(game.sceneRev>r0, 'water under the sedge is');
   buildScene(800,600);
-  assertEqual(rec().gnd, 0, 'and its record says so');
+  assertEqual(rec().gnd, 0, 'and its record says so: one plant standing in the water');
   r0=game.sceneRev;
   clearTile('terrain','4,4');
   assert(game.sceneRev>r0, 'and so is taking the water away');
   buildScene(800,600);
-  assertEqual(rec().gnd, 1);
+  assertEqual(rec().gnd, N);
   assert(terrainRecWater({k:'water'}) && !terrainRecWater({k:'water',removed:true}) && !terrainRecWater(undefined) && !terrainRecWater({k:'bed'}));
   // and an undo that restores it
   assert(/terrainRecWater\(before\.terrain\[k\]\)!==terrainRecWater\(game\.terrain\[k\]\)/.test(String(applySnapshot)), 'an undo asks the same of the tiles it moved');
+}));
+
+test('leafy ground is shelved: no garden draws it unless the page asks, and a perennial is its own picture again', () => {
+  assertEqual(GROUND_LEAF.on, false, 'off where nobody asked for it');
+  assert(/const GROUND_LEAF=\{on: typeof location!=='undefined' && \/\[\?&\]leafy=1\(&\|\$\)\/\.test\(location\.search\|\|''\),/.test(readRepoFile('js/draw.js')), 'and only ?leafy=1 turns it on');
+  setup(21,21);
+  forgetSharedLooks();
+  setTile('terrain','5,5',{k:'bed',c:'soil',t:1}); setTile('plants','5,5',{s:'echinacea',d:-400,t:1});
+  setTile('plants','7,5',{s:'hosta',d:-400,t:1});
+  setTile('pots','12,10',{style:'terracotta',size:'p18',t:1}); setTile('plants','12,10',{s:'echinacea',d:-400,t:1});
+  setTile('bulbs','5,5',{s:'crocus',d:-400,t:1});
+  const at=(x,y,k)=>scene.ents.find(e=>e.kind===(k||SCENE_K.PLANT) && e.x===x && e.y===y);
+  try{
+    buildScene(800,600);
+    for (const [x,y] of [[5,5],[7,5],[12,10]]){
+      const e=at(x,y);
+      assertEqual(e.gnd, 0, x+','+y+': a perennial is the plant\'s own picture');
+      assertEqual(e.kTail, '|', 'its sprite key is the one it had before leafy ground');
+      assertEqual(clumpDetail(e.detail,e.gnd), e.detail, 'and drawPlant is handed nothing more');
+      assertEqual(plantTileGnd(x,y,game.plants[x+','+y]), 0, 'a selection\'s ghost agrees');
+    }
+    assertEqual(at(5,5,SCENE_K.BULB).gnd, 7, 'a bulb tile still draws the clump it is billed as');
+    // nothing is laid whatever a caller hands drawPlant, no box is widened, no key is closed
+    for (const key of ['echinacea','hosta','dropseed','heuchera','yarrow','ostrichfern','lavender']){
+      const P=plantDef(key);
+      assert(!!groundLeafOf(P), key+' has a leaf family (the look is kept, not drawn)');
+      assertEqual(plantCallsAt(0,0,key,undefined,'Summer',4242,{clumps:1}), plantCallsAt(0,0,key,undefined,'Summer',4242,undefined), key+': draws as the plant alone');
+      assertEqual(groundLeafTrace(P,'Summer',1,99).pts.length, 0, key+': and lays nothing');
+      assert(!tileCovers(P,1) && !tileCovers(P,3), key+': no key is closed for it');
+      assertEqual(JSON.stringify(plantTileBox(P,key,1,1)), JSON.stringify(plantDrawBox(P,key,1)), key+': and no sprite box widened');
+    }
+    // a garden planted close draws its clumps on bare ground
+    withClosePlanting(()=>{
+      game.sceneRev++; buildScene(800,600);
+      const e=at(5,5), n=closeClumps(plantDef('echinacea'));
+      assert(n>1, '(a coneflower is planted closer than two feet)');
+      assertEqual(e.gnd, n); assertEqual(e.kTail, '|#'+n, 'clumps, and no leafy ground in the key');
+      const off=plantCallsAt(0,0,'echinacea',undefined,'Summer',4242,{clumps:n});
+      const on=withLeafyGround(()=>plantCallsAt(0,0,'echinacea',undefined,'Summer',4242,{clumps:n}));
+      assert(off.length>0 && on.length>off.length && on.endsWith('\n'+off), 'the tile is its sprigs and nothing under them');
+    });
+    // asked for, it is all there again: the flag is the whole switch
+    withLeafyGround(()=>{
+      game.sceneRev++; buildScene(800,600);
+      assertEqual(at(5,5).gnd, 1); assert(/~$/.test(at(5,5).kTail)); assertEqual(at(12,10).gnd, 0);
+      assert(groundLeafTrace(plantDef('echinacea'),'Summer',1,99).pts.length>0);
+    });
+  } finally { forgetSharedLooks(); }
 });
 
 /* Close planting (0.9.199): a garden's own choice to plant its perennials at
@@ -33306,26 +33361,34 @@ test('a tile of a garden planted close draws two or three clumps, and the scene 
   const at=(x,y,k)=>scene.ents.find(e=>e.kind===(k||SCENE_K.PLANT) && e.x===x && e.y===y);
   try{
     buildScene(800,600);
-    assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '1,1,1', 'one plant a tile until it is turned on');
+    assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '0,0,0', 'each plant its own picture until it is turned on');
     const r0=game.sceneRev, rev0=game.rev;
     assertEqual(setClosePlanting(true), true); assertEqual(game.closePlanting, true);
     assert(game.sceneRev>r0, 'turning it on moves the scene'); assert(game.rev>rev0 && game.dirty, 'and is a change to save');
     assertEqual(setClosePlanting(true), false, 'turning it on twice is nothing');
     buildScene(800,600);
-    assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '3,2,1', 'three, two and one, by spacing');
+    assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '3,2,0', 'three, two, and the one plant of a wide spacing as it was, by spacing');
     assertEqual(at(12,10).gnd, 0, 'a pot is still one plant'); assertEqual(at(15,15).gnd, 0, 'a tree is still a tree');
     assertEqual(at(6,3,SCENE_K.BULB).gnd, 7, 'and the bulbs under them keep their own clumps');
     assertEqual(plantTileGnd(6,3,game.plants['6,3']), 2, 'a selection\'s ghost asks the same');
     // the key and the box
     const e=at(6,3);
-    assert(/#2~$/.test(e.kTail), 'its key says two clumps on leafy ground: '+e.kTail);
+    assertEqual(e.kTail, '|#2', 'its key says two clumps, and no leafy ground');
     const one=plantDrawBox(usual.P,usual.key,1), two=plantTileBox(usual.P,usual.key,1,2);
-    assert(two.halfW>one.halfW && two.top>one.top && two.bot>one.bot && two.halfW>=GROUND_LEAF.HALF && two.bot>=GROUND_LEAF.BOT, 'and its sprite is the tile\'s box, which holds the leafy ground too');
+    assert(two.halfW>one.halfW && two.top>one.top && two.bot>one.bot, 'and its sprite is the tile\'s box');
+    // with the shelved look asked for, the same tiles are clumps on leafy ground, and the wide one a tile of its own
+    withLeafyGround(()=>{
+      game.sceneRev++; buildScene(800,600);
+      assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '3,2,1');
+      assert(/#2~$/.test(at(6,3).kTail), 'two clumps on leafy ground: '+at(6,3).kTail);
+      assert(two.halfW>=GROUND_LEAF.HALF && two.bot>=GROUND_LEAF.BOT, 'which the tile\'s box holds');
+    });
+    game.sceneRev++; buildScene(800,600);
     assertEqual(JSON.stringify(clumpDetail(undefined,2)), '{"clumps":2}');
     const r1=game.sceneRev;
     assertEqual(setClosePlanting(false), true); assert(game.sceneRev>r1);
     buildScene(800,600);
-    assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '1,1,1', 'and off again is one a tile');
+    assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '0,0,0', 'and off again each is its own picture');
   } finally { game.closePlanting=false; forgetSharedLooks(); }
 });
 

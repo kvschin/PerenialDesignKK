@@ -9928,9 +9928,15 @@ const CLIMB_REACH = 0.72;
    so everything that already knows when a plant's picture changes (the sprite
    key, the stand-ins, the look-ahead, the shared looks, the far picture, the
    portrait) knows about this too, and nothing new is invalidated. */
-// ?leafy=0 (GROUND_LEAF.on=false) draws no leafy ground, for an A/B: it must be set before a garden is opened,
-// since a scene record's sprite key says whether its tile carries any (tileCovers)
-const GROUND_LEAF={on: typeof location==='undefined' || !/[?&]leafy=0(&|$)/.test(location.search), FROM:0.2, FULL:0.7, THATCH:0.55, HALF:40, BOT:23, seed:0x7ea5c0de};
+/* SHELVED (0.9.200): off unless the page is opened with ?leafy=1. Kevin, looking at
+   it in his own gardens: it does not look right, and it repeats under plants
+   that should not have it. The painters, the families and the tables are kept
+   so the look can be worked on again; no garden draws it. Off, a perennial's
+   tile is the plant's own picture, the record it had before 0.9.198
+   (plantTileGnd, renderer.js), and a close-planted tile draws its clumps on
+   bare ground. The flag must be set before a garden is opened, since a scene
+   record's sprite key says whether its tile carries any (tileCovers). */
+const GROUND_LEAF={on: typeof location!=='undefined' && /[?&]leafy=1(&|$)/.test(location.search||''), FROM:0.2, FULL:0.7, THATCH:0.55, HALF:40, BOT:23, seed:0x7ea5c0de};
 /* The families. `draw` names the painter; lengths and widths are draw units for
    a plant about two feet tall (groundLeafScale sizes them to the plant); `n` is
    how many leaves a full tile carries; `wash` how much of the soil the foliage

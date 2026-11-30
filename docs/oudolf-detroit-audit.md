@@ -362,7 +362,7 @@ Performance, worst first:
    the New garden page's 134 tiles; an imported garden may be 256.
 7. *Fixed in 0.9.191: it finishes in 90 s.* `dev/perf-audit.cjs --garden` times out at 420 s on this garden.
 
-Looks and numbers (findings 8 to 11 are fixed, in 0.9.195 to 0.9.199; 12 to 15 are open):
+Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 9 and 12 to 15 are open):
 
 8. *Fixed in 0.9.199: a garden can be planted close (the garden menu), which
    counts its grasses, sedges and perennials at twice the density and draws two
@@ -372,10 +372,13 @@ Looks and numbers (findings 8 to 11 are fixed, in 0.9.195 to 0.9.199; 12 to 15 a
    orders half the plants the garden holds** (12,965 against
    26,737). One plant a tile is 4.8 a square metre at most; Oudolf plants at
    about 9. There is no way to say "this drift, at 9 per m2".
-9. *Fixed in 0.9.198: every grass, sedge and perennial in the ground lays low
-   foliage over its tile, in its own kind of leaf and the season's colour, so
-   neighbours close the soil between them. Pictures: `leafy-ground-detroit.png`,
-   `leafy-ground-demo.png`, `leafy-ground-families.png`, `close-planting.png`.*
+9. *Open. Tried in 0.9.198 and shelved in 0.9.200: every grass, sedge and
+   perennial in the ground laid low foliage over its tile, in its own kind of
+   leaf. Kevin, on seeing it built: it does not look right, and it repeats under
+   plants that should not have it. It is off (kept behind `?leafy=1`). What was
+   tried is in `leafy-ground-detroit.png`, `leafy-ground-demo.png` and
+   `leafy-ground-families.png`. Close planting (finding 8) still puts two or
+   three clumps on a tile, which closes some of the soil: `close-planting-bare.png`.*
    **Bare soil shows between plants in summer**, and from far off the beds read
    brown where the real garden's aerial shows unbroken foliage. A rough pixel
    count of soil against planting in summer close-ups: 63% in a block bed, 41%

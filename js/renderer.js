@@ -2959,24 +2959,27 @@ function plantTileBox(P,key,growth,clumps){
 // what drawPlant is handed for a tile of `n` clumps. With no other detail, one frozen object a count.
 const CLUMP_DETAIL=[];
 function clumpDetail(detail,n){
-  if (!(n>=1)) return detail;                  // 1: one plant standing in the garden's ground, on its leafy ground
+  if (!(n>=1)) return detail;                  // 1: one plant on its leafy ground, which only ?leafy=1 asks for (GROUND_LEAF)
   if (!detail) return CLUMP_DETAIL[n] || (CLUMP_DETAIL[n]=Object.freeze({clumps:n}));
   return Object.assign({},detail,{clumps:n});
 }
 // the clumps the bulb on this tile draws: a selection's ghost asks, to agree with the scene's record
 function bulbTileClumps(x,y,p){ return potAt(x,y) ? 0 : bulbClumps(plantDef(p.s,p.v)); }
 /* A perennial's tile as the garden draws it: 0 the plant's own picture and
-   nothing else (a pot, a water tile, a woody plant or a climber), else the
-   number of clumps standing in the ground there, which is what lays leafy
-   ground under them (tileCovers, draw.js). One, or in a garden planted close
-   two or three (closeClumps, world.js), drawn through the machinery a bulb
-   tile's clumps use. The scene's record and a selection's ghost both ask, so
-   the two ask for one sprite. */
+   nothing else, else the number of clumps standing in the ground there. In a
+   garden planted close that is two or three (closeClumps, world.js), drawn
+   through the machinery a bulb tile's clumps use. ONE plant is the plant's own
+   picture, 0, as is a pot, a water tile, a woody plant or a climber: a single
+   plant was a tile of its own (1) only to lay leafy ground under it, and that
+   is shelved (GROUND_LEAF, draw.js; 0.9.200), so an ordinary garden's records,
+   keys and sprite boxes are what they were before it. The scene's record and
+   a selection's ghost both ask, so the two ask for one sprite. */
 function plantTileGnd(x,y,p){
   const P=p && plantDef(p.s,p.v);
   if (!P || !(P.type==='grass'||P.type==='sedge'||P.type==='forb')) return 0;
   if (potAt(x,y) || tileTerrain(x,y)==='water') return 0;
-  return closeClumps(P);   // one, or the two or three of a garden planted close (world.js)
+  const n=closeClumps(P);   // one, or the two or three of a garden planted close (world.js)
+  return n>1 || GROUND_LEAF.on ? n : 0;
 }
 /* A bulb tile baked small: ONE sprig drawn, then set down at each of the tile's
    spots, every other one mirrored. Seven sprigs drawn one by one tripled what a
@@ -4993,7 +4996,7 @@ function scenePlantRec(x,y,p,W,H){
     const po=potAt(x,y);
     if (po) dep=potPlantDepth(po)+0.3;
   }
-  // gnd: a perennial standing in the ground, which lays leafy ground under it (plantTileGnd)
+  // gnd: the clumps a close-planted perennial's tile draws, else 0 (plantTileGnd)
   return {d:dep, kind:SCENE_K.PLANT, bx0:x,bx1:x,by0:y,by1:y,
     x,y,p, seed:tileSeed(x,y), detail:pDetail, stunt:false, gnd:pDetail?0:plantTileGnd(x,y,p)};
 }

@@ -9143,21 +9143,37 @@ spring: full-size perennials cover much of this in April (audit finding 11), whi
 The recreation still has bulbs on 19% of its tiles, which is how it was planted, not how the app draws.
 `tests`: nine, each mutation-checked (23 breaks, all caught).
 
-**Leafy ground (0.9.198;** `GROUND_LEAF`, `GROUND_LEAVES`, `groundLeafId`/`groundLeafOf`, `tileCovers`, `drawGroundLeaves`,
-`GL_PAINT`, `glRay`/`glReach`/`glPad`, draw.js; `GROUND_LEAF_GENUS`, `GROUND_LEAF_SPECIES`, plants.js; `plantTileGnd`,
-`plantTileBox`, renderer.js**).** A perennial standing in the garden's ground lays low foliage over its tile, in its own leaf and
-the season's own colour. Ground is drawn at about 3 px an inch and a plant's height at 1.75, and a clump's width follows its
+**Leafy ground (0.9.198, SHELVED in 0.9.200;** `GROUND_LEAF`, `GROUND_LEAVES`, `groundLeafId`/`groundLeafOf`, `tileCovers`,
+`drawGroundLeaves`, `GL_PAINT`, `glRay`/`glReach`/`glPad`, draw.js; `GROUND_LEAF_GENUS`, `GROUND_LEAF_SPECIES`, plants.js;
+`plantTileGnd`, `plantTileBox`, renderer.js**).** **No garden draws it: `GROUND_LEAF.on` is false unless the page is opened with
+`?leafy=1`.** Kevin, on seeing it in his own gardens the day it shipped: it does not look right, and it repeats under plants
+that should not have it. He asked for it to be shelved, so it is switched off and not removed: the painters, the twenty
+families and the genus tables stay behind the flag so the look can be worked on again, and its tests run with the flag set
+(`withLeafyGround`). Do not turn it back on, or start the plant-by-plant check of leaf families, unless he asks.
+*What off means.* `plantTileGnd` answers 0 for ONE plant (a single plant was a tile of its own only to lay these leaves),
+so an ordinary garden's scene records, sprite keys and sprite boxes are 0.9.197's. Checked in headless Chrome against a
+0.9.197 export: on the demo garden every plant is handed the same `drawPlant` arguments and holds the same key parts, in 16
+frames over four seasons, two views and both lenses (5,168 draws; the same build twice agrees with itself), and draw.js
+differs from 0.9.197 by additions only. A close-planted tile draws its clumps on bare ground (key `#n`, no `~`). Whole-frame
+pixel hashes were tried first for that check and are not repeatable in headless Chrome, even with `game.photo` set and both
+sprite caches off: compare what is drawn, not the pixels.
+*The lesson.* The sample Kevin picked from was a mock: one plain foliage patch under every plant. What shipped was another
+drawing (leaves by family, laid from the crown) that he first saw after it was live. When what is built differs from the
+sample that was approved, show the built look and wait before it goes to master.
+What follows describes it as it was built. A perennial standing in the garden's ground lays low foliage over its tile, in
+its own leaf and the season's own colour. Ground is drawn at about 3 px an inch and a plant's height at 1.75, and a clump's width follows its
 height, so a clump covers a little over half its real width: planted a tile apart, a border showed bare soil between every
 plant (the Detroit audit's finding 9). Kevin picked this from samples, and asked that the leaves match each plant.
 *Which leaf is read from the plant.* Twenty families (`GROUND_LEAVES`: blade, thread, ribbon, strap; lance, narrow, oval, broad,
 small; lyrate, fern; lobed, cut, fingers, ternate, fleshy; fine; trefoil, pinnate; needle), each a row naming one of nine
 painters. `groundLeafId` asks, in order: the record's `look.groundLeaf` (a family, or false for none); its binomial in
 `GROUND_LEAF_SPECIES`; a sedge's own blade width (`look.leafW`: thread to 0.95, ribbon from 2); its genus in
-`GROUND_LEAF_GENUS`, which lists all 241 herbaceous genera (a test holds that, so a new plant has to say). Bulbs, water plants,
+`GROUND_LEAF_GENUS`, which lists the 241 herbaceous genera of 0.9.198 (while it is shelved a new plant need not be added: an
+unlisted forb falls back to a lance leaf and a grass to a blade). Bulbs, water plants,
 woody plants, climbers and the rosettes of spines lay none. This is a first pass by genus: check a tab by eye and correct a
 species in the species table or a record with `look.groundLeaf`.
-*When is the garden's to say.* A plant's scene record carries `gnd` (`plantTileGnd`): 0 for a pot, a water tile, a woody plant,
-a climber or anything with `detail`, else 1, and `clumpDetail` hands drawPlant `{clumps:1}`, the bulb-tile machinery's own
+*When is the garden's to say.* With the flag set, a plant's scene record carries `gnd` (`plantTileGnd`): 0 for a pot, a water
+tile, a woody plant, a climber or anything with `detail`, else 1, and `clumpDetail` hands drawPlant `{clumps:1}`, the bulb-tile machinery's own
 signal. drawPlant lays the leaves at `detail.clumps===1`, after its early returns and BEFORE its ground shadow, which then
 falls on them; `drawBulbTile` and `stampBulbTile` lay them once for a tile of several clumps. No other picture has them (the
 catalog, the Library, chips, the menu, the guidebook's stage). They grow in with the plant (nothing to a fifth grown, all by
@@ -9177,7 +9193,7 @@ than `BOT` 23 and no other, a selection's ghost passes the SOURCE tile's `plantT
 small-plant key says `gnd`. What it costs is that a patch is sorted with its plant: a front tile's can lie over leaves the
 plant behind hangs into it. Terrain is otherwise not the scene's business, with one exception: water put under a plant that
 stands in it, or taken away, moves `sceneRev` (`markLayerCacheChanged`, `terrainRecWater`; an undo asks the same).
-Measured (headless Chrome; `?leafy=0` turns it off, set before a garden opens): one drawing costs 35-45 us more, 12% over twenty
+Measured while it was on for every garden (headless Chrome, against `?leafy=0`, which turned it off then): one drawing costs 35-45 us more, 12% over twenty
 plants; the demo garden held forward is within noise (Summer 3.96 -> 4.25ms a frame, cache 18.5 -> 19.3MB); the 16,000-plant
 garden opens in the same 2.85 s, pans the same at 120% (script 3.1 -> 3.3ms, 66 -> 67MB) and whole, and at 50% script goes
 9.3 -> 10.4ms a frame and sharp after a zoom 0.74 -> 0.87 s. The sample mock cost 46MB at 120% because it forced every box to
@@ -9190,22 +9206,24 @@ choice, off unless its gardener turns it on (the garden menu's **Close planting*
 menu stays open and the row says what it is set to). The catalog's spacing is a nursery's, each plant given room to reach its
 spread; a naturalistic border is planted closer, and the Detroit recreation held half the real garden's plants (finding 8).
 In a garden planted close a grass, sedge or perennial is counted at TWICE the density on every document, and its tile draws
-two or three clumps. Kevin picked this as an option, with leafy ground for every garden, so existing lists do not change.
+two or three clumps. Kevin picked this as an option, so existing lists do not change. It shipped on leafy ground (0.9.198),
+which was shelved the next release; since 0.9.200 the clumps stand on bare ground.
 *Counting.* `plantsForTiles` takes a density and `plantsForStand` passes `plantingDensity(def)`, so the stand labels, the
 schedule, the planting list, what is already there and a selection's estimate all double together. It is the density that is
 kept whole (2 x 324 / 18^2 is exactly 2 a tile; a spacing divided by root 2 and squared again is not), and the spacing a
 document prints is that density's to the nearest inch (`plantingSpaceShown`: 18 in reads 13). Bulbs already draw and bill
 the clump they are; trees, shrubs and climbers are counted one by one; water plants are left. The list's note says it is on.
-*Drawing.* `plantTileGnd` returns `closeClumps(P)`: three for a plant set a foot apart or closer, two up to two feet, one from
-two feet. That count is the record's `gnd`, so the tile is drawn by the machinery a bulb tile's clumps use (one leafy ground,
-then each sprig from a seed of its own; a small bake stamps one sprig), keyed `#n~`, boxed by `plantTileBox`, shared as a
-look far out. Turning it on or off moves `sceneRev` and crossfades like a layer toggle; it is a setting, not an undo step.
+*Drawing.* `closeClumps(P)` is three for a plant set a foot apart or closer, two up to two feet, one from two feet, and
+`plantTileGnd` returns it where it is two or three; one plant is 0, the plant's own picture, as in any garden. That count is
+the record's `gnd`, so the tile is drawn by the machinery a bulb tile's clumps use (each sprig from a seed of its own; a
+small bake stamps one sprig), keyed `#n`, boxed by `plantTileBox`, shared as a look far out. Turning it on or off moves `sceneRev` and crossfades like a layer toggle; it is a setting, not an undo step.
 *Saved* as `close:true` only where it is on, so an ordinary garden's file is what it was; an import refuses a `close` that is
 not a boolean; a new garden starts without it.
-Measured on the 16,000-plant garden against leafy ground alone (headless Chrome, 1440x900): the list orders 25,512
-perennials where it ordered 12,920 (the real garden holds 26,737) and the garden draws 23,971 clumps for 13,618; it opens in
-the same time; at 120% frames are level and sprite memory is 97MB against 67; at 50% the median frame is level, one in twenty
-drops a refresh, sharp after a zoom is 1.4 s against 0.9, memory 55MB against 48; the whole view is unchanged. **The memory is
+Measured on the 16,000-plant garden against the same garden not planted close (headless Chrome, 1440x900; again in 0.9.200
+without leafy ground, which moved nothing): the list orders 25,512 perennials where it ordered 12,920 (the real garden holds
+26,737) and the garden draws 23,971 clumps for 13,618; it opens in the same 2.8 s; at 120% frames are level (script 3.5ms
+against 3.1) and sprite memory is 97MB against 67; at 50% the median frame is level, one in twenty drops a refresh, sharp
+after a zoom is 1.2 s against 0.75, memory 55MB against 48; the whole view is unchanged. **The memory is
 the cost**: a tile of clumps is baked into the tile's box, and on an iPad that is a risk nobody has measured, which is one
 reason it is a choice. Firefox stays accelerated on a close garden (6,450 frames, pans 150-165 fps) and `webkit-check` is
 clean on one. Six tests, 24 deliberate breaks caught.
