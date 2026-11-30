@@ -1678,7 +1678,7 @@ test('a woody climber keeps its stems on its frame through spring; hops and Ital
      wisteria were cut to a stub at the foot of their arch and grew it again. */
   setup();
   game.dayOffset=(game.dayOffset||0)-(((absDay()%YEAR_DAYS)+YEAR_DAYS)%YEAR_DAYS);
-  const woody=['virginiacreeper','trumpethoneysuckle','crossvine','americanwisteria','climbinghydrangea','climbingrose','starjasmine'];
+  const woody=['virginiacreeper','trumpethoneysuckle','crossvine','americanwisteria','chinesewisteria','climbinghydrangea','climbingrose','starjasmine'];
   for (const k of woody) assertEqual(seasonEnvelope(k),1,k+': stands at full size on the first day of spring');
   for (const k of ['goldenhops','clematisviticella']) assert(seasonEnvelope(k)<0.2,k+': is cut back and grows again');
   assertEqual(PLANT_KEYS.filter(k=>PLANTS[k].type==='vine'&&PLANTS[k].noCutback).sort().join(),woody.slice().sort().join(),
@@ -33755,4 +33755,92 @@ test('the selections of the Detroit plans are choices on their own species, as t
   // a feathered tulip and a three-flowered daffodil draw as such
   assertEqual(def('gardentulip|shirley').look.pattern, 'feathered');
   assert(def('daffodil|lemondrops').look.flowersPerStem>=3 && def('daffodil|lemondrops').look.nodding);
+});
+
+/* The Chinese garden (0.9.205): twelve plants the catalog lacked, and a style whose
+   plants are a list, as a place's are (LISTED_STYLES), drawn from Wikipedia's
+   "Chinese garden" and Lan Su Chinese Garden's seasonal plant guides. */
+test('the Chinese garden plants are in the catalog as their sources give them', () => {
+  const doc=JSON.parse(readRepoFile('docs/plant-data/chinese-sources.json'));
+  const bases=new Set(), ests=[];
+  for (const r of doc.choices){
+    const [k,v]=r.ref.split('|'), B=PLANTS[k];
+    assert(B && (!v || (B.cv && B.cv[v])), r.ref+': is in the catalog');
+    const D=plantDef(k,v||undefined);
+    bases.add(k);
+    assertEqual(D.heightIn, r.heightIn, r.ref+': height');
+    assertEqual(D.spread, r.spread, r.ref+': spread');
+    assertEqual(D.zones.join('-'), r.zones.join('-'), r.ref+': zones');
+    assertEqual((D.bloomMonths||[]).join(), r.bloomMonths.join(), r.ref+': bloom months');
+    assert(r.sources.length>=1 && r.sources.every(u=>/^https:\/\//.test(u)), r.ref+': at least one source, as a link');
+    assert(r.estimate && r.estimate.length>20, r.ref+': says how the figures were chosen');
+    if (/ESTIMATE/.test(r.estimate)) ests.push(r.ref);
+    for (const m of r.bloomMonths){ const sn=m>=3&&m<=5?'Spring':m>=6&&m<=8?'Summer':m>=9&&m<=11?'Fall':'Winter';
+      assert(D.sea[sn] && D.sea[sn].bloom, r.ref+': in flower in month '+m+', and '+sn+' has a bloom colour'); }
+  }
+  assertEqual(bases.size, 12, 'twelve plants');
+  assertEqual(doc.choices.length, 20, 'with eight of their selections');
+  assertEqual(ests.join(), 'prunusmume|alba', 'the one estimate is the one the file marks');
+  for (const k of bases){
+    const P=PLANTS[k];
+    assert(Array.isArray(P.nativeTo) && typeof P.provenance==='string', k+': states its range and provenance itself');
+    assert(P.blurb && P.blurb.length>60 && !/—/.test(P.blurb), k+': has a plain description');
+    assert(P.externalLinks && /^https:\/\/en\.wikipedia\.org\/wiki\//.test(P.externalLinks.wikipedia), k+': has its article');
+  }
+  // the plants that escape say so, and the hybrids claim no wild range
+  assert(/invasive/.test(PLANTS.nandina.blurb) && /Fire Power/.test(PLANTS.nandina.blurb), 'heavenly bamboo names its problem and the way round it');
+  assert(/escaped/.test(PLANTS.chinesewisteria.blurb) && /American wisteria/.test(PLANTS.chinesewisteria.blurb), 'Chinese wisteria says where it has escaped');
+  for (const ref of ['treepeony','chrysanthemum','crapemyrtle|natchez','crapemyrtle|tuscarora']){
+    const [k,v]=ref.split('|'), D=plantDef(k,v||undefined);
+    assertEqual(D.provenance,'hybrid',ref+': a hybrid'); assertEqual(D.nativeTo.length,0,ref+': with no wild range');
+  }
+  assertEqual(plantDef('yulanmagnolia').group, PLANTS.saucermagnolia.group, 'the yulan is on the Magnolia card beside its offspring');
+});
+
+test('the Chinese style recommends the plants a Chinese garden is planted with, and nothing else', () => {
+  const doc=JSON.parse(readRepoFile('docs/plant-data/chinese-sources.json'));
+  assertEqual([...CHINESE_GARDEN_KEYS].sort().join(), Object.keys(doc.styleKeys).sort().join(), 'every plant on the list has its source in the file');
+  for (const k of CHINESE_GARDEN_KEYS){
+    assert(PLANTS[k], k+': is in the catalog');
+    assert(/Lan Su|Wikipedia/.test(doc.styleKeys[k]), k+': a garden source names it');
+    assert(staticPlantRoles(k).includes('chinese'), k+': carries the role');
+  }
+  assert(GARDEN_TYPES.some(g=>g[0]==='chinese'), 'the New garden page offers it');
+  assertEqual(designTypeName('chinese'), 'Chinese');
+  assertEqual(edgeStyleFromType('chinese'), 'organic', 'its beds and paths curve');
+  const sel={zone:7, nativeRegion:'north-america', nativeMode:'any'};
+  const rec=PLANT_KEYS.filter(k=>plantStyleRecommended(k,'chinese',sel));
+  assertEqual(rec.slice().sort().join(), [...CHINESE_GARDEN_KEYS].sort().join(), 'the style asks for the list');
+  for (const k of ['japanesemaple','hakone','boxwoodround','ginkgo','hosta'])
+    assertEqual(plantStyleScore(k,'chinese',null,sel), 0, k+': an evergreen, a tree or a Japanese garden plant is not one for being that');
+  assert(paletteCount(sel,'chinese')>0 && paletteCount(sel,'chinese')<paletteCount(sel,'japanese'), 'a short list beside the Japanese style');
+  // the three it is named for, and the four flowers of its painting
+  for (const k of ['lacebarkpine','blackbamboo','prunusmume','sacredlotus','treepeony','chrysanthemum','bletilla'])
+    assert(rec.includes(k), k+': is recommended');
+});
+
+test('a tree peony carries big flowers, and a shrub that never flowers draws none', () => {
+  function ops(key,season,v){
+    const o=[]; let fill=null;
+    const ctx=new Proxy({},{get(t,p){ if(p in t) return t[p];
+        if(p==='createLinearGradient'||p==='createRadialGradient') return ()=>({addColorStop(){}});
+        return (...a)=>o.push({op:p,a,fill}); },
+      set(t,p,x){ t[p]=x; if(p==='fillStyle') fill=x; return true; }});
+    drawPlant(ctx,0,0,key,1,season,101,0,v||null,1); return o;
+  }
+  // a fill is hex or rgb(), whichever shade() handed back
+  const rgb=s=>{ if (typeof s!=='string') return null;
+    const h=/^#([0-9a-f]{6})/i.exec(s); if (h){ const n=parseInt(h[1],16); return [n>>16,(n>>8)&255,n&255]; }
+    const r=/^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(s); return r ? [+r[1],+r[2],+r[3]] : null; };
+  const pinkArea=k=>ops(k,'Spring').reduce((s,x)=>{ const c=rgb(x.fill); return s+(x.op==='ellipse'&&c&&c[0]>c[1]+40&&c[0]>170 ? Math.abs(x.a[2]*x.a[3]) : 0); },0);
+  const white=(k,v)=>ops(k,'Spring',v).filter(x=>{ const c=rgb(x.fill); return c&&c[0]>215&&c[1]>215&&c[2]>200; }).length;
+  PLANTS.__treepeonyunscaled=Object.assign({},PLANTS.treepeony,{cv:undefined,look:Object.assign({},PLANTS.treepeony.look,{flowerScale:1})});
+  try {
+    const big=pinkArea('treepeony'), small=pinkArea('__treepeonyunscaled');
+    assert(small>0, 'the tree peony flowers in spring');
+    assert(big>small*4, 'and each flower is drawn at its scale, several times the area of a shrub flower ('+Math.round(big)+' against '+Math.round(small)+')');
+  } finally { delete PLANTS.__treepeonyunscaled; }
+  assert(white('nandina')>0, 'heavenly bamboo flowers white in spring');
+  assertEqual(white('nandina','firepower'), 0, "'Fire Power' does not flower");
+  assertEqual(plantDef('nandina','firepower').look.berryN, 0, 'nor fruit');
 });

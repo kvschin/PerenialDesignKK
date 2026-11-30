@@ -16347,7 +16347,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       // a ninebark's corymbs stand along its flowering canes: one place for each
       // head, shared by the buds, the flowers and the pods (corymbSites)
       const cory=sh && mature && L.bloomStyle==='corymb' ? corymbSites(tips,L,seed) : null;
-      if (blooming && mature){
+      // flowerN:0 is a shrub that does not flower ('Fire Power' heavenly bamboo,
+      // 0.9.205), as berryN:0 is one that sets no fruit
+      if (blooming && mature && L.flowerN!==0){
         const heads=tips.slice(0,Math.max(1,Math.ceil(tips.length*blv)));
         if (L.bloomStyle==='whorls'){
           heads.forEach(([tx2,ty2])=>drawShrubWhorls(ctx,tx2,ty2,H,L,S.bloom,S.bract,true));
@@ -16373,7 +16375,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
           for (let k=0;k<n;k++){ const tip=tips[k%tips.length], t=0.45+rnd()*0.5;
             shrubTwigAt(tip,t);
             const fx=_saX+(rnd()-0.5)*cw*0.08, fy=_saY+(rnd()-0.5)*H*0.05;
-            fl(ctx,fx,fy,shape==='camellia'?3.4:shape==='rosette'?2.8:2.2,
+            // flowerScale (0.9.205): a tree peony's flowers are six to eight inches
+            // across, on a shrub whose other flowers are an inch or two
+            fl(ctx,fx,fy,(shape==='camellia'?3.4:shape==='rosette'?2.8:2.2)*(L.flowerScale||1),
               shade(S.bloom,(rnd()-0.5)*12),shape,rnd,rnd()*Math.PI,S.eye,L.flowerPetals); }
         } else if (L.bloomStyle==='flatCorymb'){
           const cr=L.clusterR||8;

@@ -1,0 +1,180 @@
+{
+ "reviewed": "2026-11-30",
+ "note": "The Chinese garden plants the catalog lacked, added in 0.9.205: twelve records and eight of their selections, and the list behind the Chinese garden style (CHINESE_GARDEN_KEYS in js/ui.js). Height is the height in flower; a range is quoted near its top for a tree or shrub left to grow, near its middle for a perennial. Read from Missouri Botanical Garden's Plant Finder and NC State's Extension Gardener Plant Toolbox; anything marked ESTIMATE was not read from a source and should be checked. tests/game.test.js holds each record to these figures and the style to the garden list.",
+ "gardenSources": {
+  "wikipedia": "https://en.wikipedia.org/wiki/Chinese_garden",
+  "wikipediaNote": "The 'Flowers and trees' section names the plants the scholar gardens gave meanings to: pine, bamboo and the Chinese plum (Prunus mume, the Three Friends of Winter), peach, pear, apricot, pomegranate, willow, orchid, peony, lotus (Nelumbo nucifera) and chrysanthemum, and Ji Cheng's banana planted to hear the rain.",
+  "lansu": [
+   "https://lansugarden.org/wp-content/uploads/Winter-Plant-Guide-2025.pdf",
+   "https://lansugarden.org/wp-content/uploads/Spring-Plant-Guide-2025_compressed.pdf",
+   "https://lansugarden.org/wp-content/uploads/Lan_Su_Summer_Plant_Guide_2026.pdf"
+  ],
+  "lansuNote": "Lan Su Chinese Garden (Portland, Oregon) publishes a plant guide each season. Winter: heavenly bamboo, wintersweet, Chinese plum (P. mume 'Kobai' and 'Alba'), winter jasmine, loquat, Japanese white pine, lacebark pine, bamboo. Spring: wisteria, camellia (C. japonica), magnolia (M. x soulangeana), peony (P. delavayi, P. suffruticosa), barrenwort, bergenia, forsythia. Summer: star jasmine, lily turf (Liriope muscari), water lotus, water lily, crape myrtle ('Natchez' and 'Tuscarora'). Its site has an article on osmanthus and mentions the weeping willow. The fall guide's text could not be extracted.",
+  "yulan": "https://en.wikipedia.org/wiki/Magnolia_denudata",
+  "yulanNote": "Cultivated in Chinese Buddhist temple gardens since 600 AD and planted in the grounds of the emperor's palace."
+ },
+ "styleKeys": {
+  "lacebarkpine": "Lan Su winter (lacebark pine); Wikipedia (pine)",
+  "japanesewhitepine": "Lan Su winter (Japanese white pine); Wikipedia (pine)",
+  "bamboo": "Lan Su winter (bamboo, multiple species); Wikipedia (bamboo)",
+  "blackbamboo": "Lan Su winter (bamboo, multiple species); Wikipedia (bamboo)",
+  "umbrellabamboo": "Lan Su winter (bamboo, multiple species); Wikipedia (bamboo)",
+  "greenpandabamboo": "Lan Su winter (bamboo, multiple species); Wikipedia (bamboo)",
+  "prunusmume": "Lan Su winter (Chinese plum); Wikipedia (Chinese plum, Prunus mume)",
+  "peach": "Wikipedia (the peach tree, longevity)",
+  "apricot": "Wikipedia (the apricot tree)",
+  "asianpear": "Wikipedia (pear trees)",
+  "pomegranate": "Wikipedia (the pomegranate tree)",
+  "loquat": "Lan Su winter (loquat)",
+  "weepingwillow": "Wikipedia (the willow tree); Lan Su (weeping willow)",
+  "sacredlotus": "Lan Su summer (water lotus); Wikipedia (lotus, Nelumbo nucifera)",
+  "hardywaterlily": "Lan Su summer (water lily, Nymphaea)",
+  "peony": "Wikipedia (peony)",
+  "treepeony": "Lan Su spring (P. suffruticosa); Wikipedia (peony)",
+  "chrysanthemum": "Wikipedia (chrysanthemum)",
+  "bletilla": "Wikipedia (orchid); Lan Su spring (orchid). The hardy orchid of the catalog.",
+  "sweetolive": "Lan Su (osmanthus article)",
+  "wintersweet": "Lan Su winter (wintersweet)",
+  "winterjasmine": "Lan Su winter (winter jasmine)",
+  "nandina": "Lan Su winter (heavenly bamboo)",
+  "chinesewisteria": "Lan Su spring (wisteria)",
+  "crapemyrtle": "Lan Su summer (crape myrtle 'Natchez' and 'Tuscarora')",
+  "japanesecamellia": "Lan Su spring (Camellia japonica)",
+  "saucermagnolia": "Lan Su spring (Magnolia x soulangeana)",
+  "yulanmagnolia": "Wikipedia's Magnolia denudata (temple gardens); Lan Su spring (magnolia)",
+  "barrenwort": "Lan Su spring (barrenwort)",
+  "bergenia": "Lan Su spring (bergenia)",
+  "forsythia": "Lan Su spring (forsythia)",
+  "starjasmine": "Lan Su summer (star jasmine)",
+  "liriope": "Lan Su summer (lily turf, Liriope muscari)"
+ },
+ "leftOut": {
+  "Musa basjoo": "Named by Wikipedia (Ji Cheng's banana by the window). The catalog has no drawing for a banana's paddle leaves on a soft trunk.",
+  "Ulmus parvifolia": "Listed as invasive in the District of Columbia, North Carolina, Nebraska, New Jersey, Virginia and Wisconsin (Wikipedia, Ulmus parvifolia), and neither garden source names it.",
+  "Firmiana simplex": "NC State: invasive in several southeastern states; MBG: self-seeds aggressively. Neither garden source names it.",
+  "Ophiopogon japonicus": "Neither garden source names mondo grass; Lan Su's guides name lilyturf, which the catalog has.",
+  "Edgeworthia, Loropetalum, Rohdea, Sarcococca, Kerria, Gardenia, Hibiscus syriacus, Albizia, Cymbidium": "Named in Lan Su's guides; not in the catalog, and left for another pass. Albizia julibrissin is invasive in much of the eastern United States."
+ },
+ "choices": [
+  {
+   "ref": "prunusmume",
+   "heightIn": 216, "spread": 216, "zones": [6, 9], "bloomMonths": [2, 3],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=286543", "https://plants.ces.ncsu.edu/plants/prunus-mume/"],
+   "estimate": "MBG 15-20 ft tall and wide, zones 6-9, pink flowers February to March before the leaves; NC State 15-20 ft, zones 6a-9b, winter and spring. 216 in each way."
+  },
+  {
+   "ref": "prunusmume|peggyclarke",
+   "heightIn": 216, "spread": 216, "zones": [6, 9], "bloomMonths": [2, 3],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=252692"],
+   "estimate": "MBG: the species' size and zones, double rose-pink flowers in March. Kept on the species' February-March window, MBG's March being St. Louis."
+  },
+  {
+   "ref": "prunusmume|alba",
+   "heightIn": 216, "spread": 216, "zones": [6, 9], "bloomMonths": [2, 3],
+   "sources": ["https://lansugarden.org/wp-content/uploads/Winter-Plant-Guide-2025.pdf"],
+   "estimate": "ESTIMATE: Lan Su names P. mume 'Alba' in its winter guide; white by its name. Size, zones and season are the species'."
+  },
+  {
+   "ref": "weepingwillow",
+   "heightIn": 480, "spread": 480, "zones": [6, 8], "bloomMonths": [],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=286787", "https://plants.ces.ncsu.edu/plants/salix-babylonica/"],
+   "estimate": "MBG 30-50 ft tall and wide, zones 6-8, medium to wet soil, deer tolerant; NC State 30-40 ft, zones 6a-8b. 480 in each way. Its catkins (April to May) are insignificant and not drawn, so it has no bloom months."
+  },
+  {
+   "ref": "yulanmagnolia",
+   "heightIn": 420, "spread": 420, "zones": [6, 9], "bloomMonths": [3],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282526", "https://plants.ces.ncsu.edu/plants/magnolia-denudata/"],
+   "estimate": "MBG 30-40 ft tall and wide, zones 6-9, white flowers in March; NC State 30-40 ft, zones 6a-8b. 420 in each way, MBG's zones."
+  },
+  {
+   "ref": "crapemyrtle",
+   "heightIn": 300, "spread": 240, "zones": [6, 9], "bloomMonths": [7, 8, 9],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282496", "https://plants.ces.ncsu.edu/plants/lagerstroemia-indica/"],
+   "estimate": "MBG: typically 15-25 ft tall (its range field 6-25 ft tall, 6-20 ft wide), zones 6-9, July to September; NC State 6-30 ft. 300 in tall and 240 in wide, a tree left unpruned."
+  },
+  {
+   "ref": "crapemyrtle|natchez",
+   "heightIn": 252, "spread": 252, "zones": [6, 9], "bloomMonths": [7, 8, 9],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=249360"],
+   "estimate": "MBG 4-21 ft tall and wide, white, July to September; 252 in, the top of its range. A hybrid with L. fauriei, so provenance hybrid."
+  },
+  {
+   "ref": "crapemyrtle|tuscarora",
+   "heightIn": 192, "spread": 192, "zones": [6, 9], "bloomMonths": [7, 8, 9],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=261536"],
+   "estimate": "MBG 2-16 ft tall and wide, pinkish coral, July to September; 192 in, the top of its range. A hybrid with L. fauriei."
+  },
+  {
+   "ref": "sweetolive",
+   "heightIn": 180, "spread": 144, "zones": [8, 11], "bloomMonths": [3, 4, 9, 10],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282983", "https://plants.ces.ncsu.edu/plants/osmanthus-fragrans/"],
+   "estimate": "MBG 10-15 ft in cultivation, hardy to about 10 F (zones 8b-11), flowers in spring with sporadic bloom into fall; NC State 10-20 ft tall, 10-14 ft wide, zones 8a-11b, blooms fall and spring. 180 in tall, 144 in wide; zones 8-11; March-April and September-October."
+  },
+  {
+   "ref": "sweetolive|aurantiacus",
+   "heightIn": 180, "spread": 144, "zones": [8, 11], "bloomMonths": [3, 4, 9, 10],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=291321"],
+   "estimate": "MBG: orange flowers, zones 8-11, 15-30 ft tall and 8-16 ft wide. Kept at the species' size, MBG's height being for the wild; season the species'."
+  },
+  {
+   "ref": "treepeony",
+   "heightIn": 54, "spread": 48, "zones": [4, 8], "bloomMonths": [4, 5],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=286086", "https://en.wikipedia.org/wiki/Paeonia_%C3%97_suffruticosa"],
+   "estimate": "MBG 3-5 ft tall, 3-4 ft wide, zones 4-8, April to May, flowers 6-8 in across, pink to white with purple basal patches, rabbit and deer tolerant. 54 in tall, 48 in wide. Wikipedia treats it as a group of hybrid cultivars, so provenance hybrid with no wild range."
+  },
+  {
+   "ref": "chinesewisteria",
+   "heightIn": 300, "spread": 96, "zones": [5, 8], "bloomMonths": [5],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280632", "https://plants.ces.ncsu.edu/plants/wisteria-sinensis/"],
+   "estimate": "MBG 10-25 ft, spread 4-8 ft, zones 5-8, blue-violet racemes in May, deer tolerant, escaped and invasive in the eastern and southern US; NC State lists it as invasive in North Carolina. 300 in, spread 96 in."
+  },
+  {
+   "ref": "chinesewisteria|alba",
+   "heightIn": 300, "spread": 96, "zones": [5, 8], "bloomMonths": [5],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=255824"],
+   "estimate": "MBG: white, the species' size and zones; MBG gives June to July in St. Louis, kept on the species' May."
+  },
+  {
+   "ref": "nandina",
+   "heightIn": 72, "spread": 36, "zones": [6, 9], "bloomMonths": [5, 6],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=277775", "https://plants.ces.ncsu.edu/plants/nandina-domestica/"],
+   "estimate": "MBG 4-8 ft tall, 2-4 ft wide, zones 6-9, white flowers in June, red berries fall to spring; NC State 3-8 ft tall, 2-5 ft wide, flowers in spring, listed as invasive by the NC Invasive Plant Council and toxic to pets. 72 in tall, 36 in wide; May-June."
+  },
+  {
+   "ref": "nandina|firepower",
+   "heightIn": 24, "spread": 24, "zones": [6, 9], "bloomMonths": [],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=274490"],
+   "estimate": "MBG 1-2 ft tall and wide, zones 6-9, non-flowering; NC State recommends it as the alternative to the fruiting species. 24 in each way, no bloom."
+  },
+  {
+   "ref": "wintersweet",
+   "heightIn": 144, "spread": 120, "zones": [7, 9], "bloomMonths": [12, 1, 2],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=278793", "https://plants.ces.ncsu.edu/plants/chimonanthus-praecox/"],
+   "estimate": "MBG 10-15 ft tall, 8-12 ft wide, zones 7-9 (possibly 6), December to January on bare stems, February to March at the north of its range; NC State zones 7a-9b. 144 in tall, 120 in wide; December to February."
+  },
+  {
+   "ref": "winterjasmine",
+   "heightIn": 48, "spread": 72, "zones": [6, 10], "bloomMonths": [2, 3, 4],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282930", "https://plants.ces.ncsu.edu/plants/jasminum-nudiflorum/"],
+   "estimate": "MBG: as a shrub a sprawling mound to 4 ft that roots as it goes (10-15 ft trained as a vine), zones 6-10, March to April; NC State width 3-6 ft, zones 6a-10b, winter and spring. 48 in tall, 72 in wide; February to April."
+  },
+  {
+   "ref": "chrysanthemum",
+   "heightIn": 30, "spread": 24, "zones": [5, 9], "bloomMonths": [9, 10],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=274180", "https://plants.ces.ncsu.edu/plants/chrysanthemum-x-morifolium/"],
+   "estimate": "MBG (C. morifolium 'Bedazzled Bronze'): the species 2-3 ft tall, 1-2 ft wide, zones 5-9, September to frost, rabbit and deer tolerant; NC State 1-3 ft tall, 1-2 ft wide, zones 5a-9b, fall. 30 in tall, 24 in wide. Wikipedia calls it a hybrid species, so provenance hybrid with no wild range."
+  },
+  {
+   "ref": "chrysanthemum|sheffieldpink",
+   "heightIn": 30, "spread": 30, "zones": [5, 9], "bloomMonths": [9, 10],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=272512"],
+   "estimate": "MBG 2-3 ft tall and wide, zones 5-9, apricot-pink single flowers with gold centres from September to frost. 30 in each way."
+  },
+  {
+   "ref": "bletilla",
+   "heightIn": 18, "spread": 12, "zones": [5, 9], "bloomMonths": [4, 5],
+   "sources": ["https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=283860", "https://plants.ces.ncsu.edu/plants/bletilla-striata/"],
+   "estimate": "MBG 1-1.5 ft tall, 0.5-1 ft wide, scapes to 18 in, zones 5-9, April to May, foliage dies down in winter; NC State 8-18 in tall, 7-12 in wide, zones 5a-9b. 18 in tall, 12 in wide."
+  }
+ ]
+}

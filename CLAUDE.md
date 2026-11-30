@@ -8491,7 +8491,7 @@ Rough order of the logic, top to bottom (the numbering predates the split):
     require another choice. Manual choices invalidate pending responses, and a
     reopened page ignores an earlier page's request. No ZIP lookup changes
     existing saved gardens.
-    *Garden style* is twelve cards, each picturing three of the plants the
+    *Garden style* is thirteen cards (Chinese since 0.9.205), each picturing three of the plants the
     style puts first, drawn by `drawPlant` (`styleCardKeys`, `paintStyleArt`,
     `STYLE_ART`): the menu's idea, that an entry shows what it opens. The three
     are the style's top-ranked plants for the zone and origin
@@ -9301,6 +9301,31 @@ the mark's letters and the garden's printed list, not re-read off a legend: 'Cup
 `Ts` tulip) and 'Raven' (a quarter of its 'Summer's Surrender' blocks). Bluestem 'Blue Paradise' has no mark I can place.
 *Not done.* The garden's printed list (2023) names selections the plans do not ('Fashionably Early Lavender Ice', 'Sailboat',
 'Potter's Wheel', 'Red Arrows', 'Blue Glow', 'Hula Dancer' and more); nobody has checked that list against the catalog.
+
+**The Chinese garden (0.9.205;** `CHINESE_GARDEN_KEYS`, `LISTED_STYLES`, ui.js; the last block of `PLANTS`;
+`docs/plant-data/chinese-sources.json`**).** Kevin asked what a Chinese garden needs and whether the app had it. A
+classical Chinese garden is water, rock and buildings, with plants chosen one at a time for what they mean; about half
+of those plants were in the catalog. Added: flowering apricot (*Prunus mume*, the winter plum, with 'Peggy Clarke' and
+'Alba'), weeping willow, yulan magnolia (on the Magnolia card), crape myrtle ('Natchez', 'Tuscarora'), sweet olive
+(*Osmanthus fragrans*, with the orange form), tree peony, Chinese wisteria ('Alba'), heavenly bamboo ('Fire Power'),
+wintersweet, winter jasmine, garden mum ('Hillside Sheffield Pink') and the hardy Chinese ground orchid (*Bletilla*):
+961 base records, 897 nested choices. Each is drawn on a grammar the catalog had, a tree or shrub sized off a similar
+record with `dev/cultivar-size.cjs`. Figures from Missouri Botanical Garden and NC State; 'Alba' plum is the one estimate.
+*Which plants are Chinese garden plants is two sources*, not a word match: Wikipedia's "Chinese garden" (pine, bamboo,
+plum, peach, pear, apricot, pomegranate, willow, orchid, peony, lotus, chrysanthemum) and Lan Su Chinese Garden's
+seasonal plant guides (PDFs; their text comes out through a Node script that inflates the streams and maps glyphs
+through each font's ToUnicode). Matching "chinese" in a name would have taken Chinese chestnut and Chinese astilbe.
+*The Chinese style recommends that list and nothing else* (`LISTED_STYLES`, beside `PLACE_STYLES` in `styleCouldAsk`):
+as a sum, its structure and evergreen weights would have recommended every tree and holly. 33 plants, 25 family cards
+in zone 7 and 17 in zone 5; beds curve (`edgeStyleFromType`). *Two opt-in shrub knobs* (draw.js, the habit's flower
+pass): `flowerScale` multiplies the `rose`/`scattered` flower radius (the tree peony's six-to-eight-inch flowers, 2.4,
+5.8 times the area), and `flowerN:0` is a shrub that never flowers, as `berryN:0` is one that sets no fruit
+('Fire Power'). No other record sets either, so every other drawing is unchanged. The weeping willow declares
+`sideScale:0.83`, the least that clears its catalog and Library pictures plus 0.03. 960 sprites, 320 previews and 1,120
+real-size pictures of the new choices clear their edges. *Left out, with reasons in the sources file*: banana (no
+drawing for it), Chinese elm and Chinese parasol tree (invasive in several states, and no garden source), mondo grass
+(the sources name lilyturf, which the catalog has). *Not done*: the built half of a Chinese garden: whitewashed walls
+with tile coping, moon gates, lattice windows, a pitted scholar's rock, a pavilion, a zigzag bridge, pebble mosaic paving.
 
 **Bamboo names three species (0.9.127, audit D08).** It was one record, latin
 'Fargesia / Phyllostachys selections', whose choices ('Clumping bamboo', 'Golden

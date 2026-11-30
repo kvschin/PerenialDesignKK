@@ -2528,6 +2528,7 @@ const GARDEN_TYPES=[
   ['butterfly','Pollinator','Nectar and host plants for butterflies and bees.'],
   ['shade','Shade / Woodland','Understory calm: hostas, ferns, sedges, woodland bulbs.'],
   ['japanese','Japanese','Restraint and structure: evergreens, moss, stone.'],
+  ['chinese','Chinese','Pine, bamboo and plum by water and rock, each plant chosen for its meaning.'],
   ['mediterranean','Mediterranean','Silver foliage and herbs that love dry heat.'],
   ['modern','Modern','Bold blocks and clean structure, a tight palette.'],
   ['gravel','Gravel / Rock','Drought-tough plants in lean, sharp drainage.'],

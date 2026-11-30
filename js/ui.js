@@ -933,6 +933,7 @@ const DESIGN_STYLE_LABELS={
   butterfly:'Pollinator',
   shade:'Shade / Woodland',
   japanese:'Japanese',
+  chinese:'Chinese',
   mediterranean:'Mediterranean',
   modern:'Modern',
   gravel:'Gravel / Rock',
@@ -963,6 +964,7 @@ const ROLE_LABELS={
   hedge:'Hedge',
   host:'Host plant',
   hydrangea:'Hydrangea',
+  chinese:'Chinese',
   japanese:'Japanese',
   matrix:'Matrix',
   mediterranean:'Mediterranean',
@@ -992,7 +994,7 @@ const ROLE_LABELS={
 };
 const ROLE_DISPLAY_ORDER=[
   'orchard','fruit','nut','prairie','matrix','pollinator','nectar','host','shade','woodland','groundcover',
-  'structure','hedge','evergreen','architectural','modern','formal','japanese',
+  'structure','hedge','evergreen','architectural','modern','formal','japanese','chinese',
   'cottage','romantic','bulbLayer','early','dry','gravel','mediterranean',
   'coastal','dune','wind','winter','seedhead','native','flower','seasonal','rain','water','wet',
   'fern','hydrangea','aromatic','silver','movement','canopy','block',
@@ -1004,6 +1006,7 @@ const STYLE_ROLE_WEIGHTS={
   butterfly:{pollinator:9,nectar:6,host:6,flower:4,native:3,early:2,seasonal:1},
   shade:{shade:9,woodland:7,groundcover:4,fern:5,early:2,wet:2,structure:1,canopy:1},
   japanese:{japanese:10,structure:5,evergreen:4,shade:3,formal:2,canopy:2,groundcover:1},
+  chinese:{chinese:10,winter:3,structure:2,evergreen:2,water:1,canopy:1},
   mediterranean:{mediterranean:9,dry:6,aromatic:4,silver:4,architectural:3,gravel:2},
   modern:{modern:9,architectural:6,structure:5,block:5,matrix:3,winter:3,formal:2,seedhead:2},
   gravel:{gravel:9,dry:6,architectural:4,silver:3,matrix:2,mediterranean:2},
@@ -1017,6 +1020,7 @@ const STYLE_RECOMMEND_MIN={
   butterfly:14,
   shade:10,
   japanese:10,
+  chinese:10,
   mediterranean:10,
   modern:10,
   gravel:10,
@@ -1046,6 +1050,26 @@ const RAIN_GARDEN_KEYS={
     'yauponholly','zigzaggoldenrod']),
   europe:new Set(['bugle','callalily','cardinallobelia','miscanthus','siberianiris','softrush','weepingsedge','yellowflag']),
 };
+/* What a Chinese garden is planted with (0.9.205), from two sources. Wikipedia's
+   "Chinese garden" names the plants the scholar gardens gave meanings to: pine,
+   bamboo and the winter plum, peach, pear, apricot, pomegranate, willow, peony,
+   lotus, orchid and chrysanthemum. Lan Su Chinese Garden in Portland names what it
+   plants in its seasonal guides: lacebark and Japanese white pine, bamboo, the
+   plum, wintersweet, winter jasmine, heavenly bamboo, loquat, camellia, saucer
+   magnolia, tree peony, wisteria, barrenwort, bergenia, forsythia, star jasmine,
+   lilyturf, lotus, water lily, crape myrtle and osmanthus. Yulan magnolia is a
+   Chinese temple-garden tree (Wikipedia's "Magnolia denudata"). Where a source
+   names a genus, the plants here are the catalog's of that genus that grow in
+   China or are bred from its plants. Every plant and its source:
+   docs/plant-data/chinese-sources.json. */
+const CHINESE_GARDEN_KEYS=new Set([
+  'lacebarkpine','japanesewhitepine','bamboo','blackbamboo','umbrellabamboo','greenpandabamboo',
+  'prunusmume','peach','apricot','asianpear','pomegranate','loquat','weepingwillow',
+  'sacredlotus','hardywaterlily','peony','treepeony','chrysanthemum','bletilla',
+  'sweetolive','wintersweet','winterjasmine','nandina','chinesewisteria','crapemyrtle',
+  'japanesecamellia','saucermagnolia','yulanmagnolia','barrenwort','bergenia','forsythia',
+  'starjasmine','liriope',
+]);
 const ROLE_CACHE={};
 const SEDGE_GROUNDCOVER_IN=18;
 /* A grass, a sedge, a rush or a catkin tree has an authored "bloom" colour and nothing
@@ -1215,6 +1239,7 @@ function staticPlantRoles(k){
     roles.add('silver');
   if (roleMatches(text,['japanese maple','flowering cherry','hakonechloa','hosta','fern','astilbe','heuchera','hydrangea','ginkgo','birch','yew','boxwood','bamboo']))
     roles.add('japanese');
+  if (CHINESE_GARDEN_KEYS.has(k)) roles.add('chinese');
   if (roleMatches(text,['fountain grass','miscanthus','feather reed','calamagrostis','fescue','hakonechloa','boxwood','yew','hydrangea','allium','ginkgo','maple','cherry','birch','rattlesnake','eryngium','echinops']))
     roles.add('modern'), roles.add('block');
   if (roleMatches(text,['boxwood','yew','hydrangea','allium','japanese maple','flowering cherry','ginkgo','serviceberry']))
@@ -1294,8 +1319,12 @@ function designTypeName(type){ return DESIGN_STYLE_LABELS[type] || cap(type||'de
    for (no sedge is a butterfly plant, so that style has none); and a cottage border has no
    water plants but its irises, and no palms or spines. */
 const PLACE_STYLES=new Set(['prairie','coastal','rain']);
+/* A style whose plants are a list, as a place's are: a Chinese garden is planted
+   with what its tradition names (CHINESE_GARDEN_KEYS), and an evergreen or a tree
+   is not one for being an evergreen or a tree. */
+const LISTED_STYLES=new Set(['chinese']);
 function styleCouldAsk(P,type,roles){
-  if (PLACE_STYLES.has(type)||P.type==='sedge') return roles.includes(type);
+  if (PLACE_STYLES.has(type)||LISTED_STYLES.has(type)||P.type==='sedge') return roles.includes(type);
   if (type==='cottage') return !frondOrSpine(P) && (P.type!=='water'||roles.includes('cottage'));
   return true;
 }
