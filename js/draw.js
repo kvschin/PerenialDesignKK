@@ -2179,6 +2179,7 @@ function drawStemTipHeads(ctx,L,col,m,H,sway,rnd,fol,blooming,a2,stemCol,eye){
   if (!_stN || m<=0) return;
   const step=_stN/m, style=L.headStyle||'star';
   const pick=k=>Math.min(_stN-1,Math.floor((k+0.5)*step));
+  if (style==='lavender'){ drawLavenderSpikes(ctx,L,col,m,H,rnd,blooming,fol); return; }   // (0.9.206)
   if (style==='star'){
     const n=Math.max(3,Math.min(16,Math.round(L.clusterFlorets||7)));
     const cr=L.clusterR||3.2, fr=L.clusterFloretR||1.15;
@@ -3134,6 +3135,425 @@ function drawFilipendulaHead(ctx,hx,hy,L,S,phase,blv,stem,rec,stemCol){
       }
       fcDraw(ctx,tones[tn],10,-6);
     }
+  }
+}
+
+/* ---------- anise hyssop (0.9.206) ----------
+   Agastache foeniculum flowers in a dense, blunt-topped cylinder of whorls at
+   the top of each leafy stem, often with a whorl or two set apart below it:
+   a body of dusky purple calyces bristling with small lavender tubes and their
+   long stamens, opening from the bottom of the spike up, with a few smaller
+   spikes on side shoots below the main one. After flowering the calyces stay,
+   a dark brown spike that stands into winter. It was a column of lilac beads.
+   `spikeLen` (a share of the height), `spikeW`, `sideSpikes`.
+   phase: 1 in flower, 0 a stem still in bud, -1 in seed. */
+function agastacheSpikeAt(ctx,x,y,len,w,L,S,phase,blv,stem,rec){
+  const col=S.bloom||S.seed, body=phase<0?S.seed:(L.calyxCol||shade(col,-46));
+  const n=Math.max(5,Math.round(len/(w*0.8))), gap=len/n;
+  // the gap below the spike: one or two whorls apart from the rest
+  const loose=L.looseWhorls===undefined?1:L.looseWhorls;
+  // the body: a rounded cylinder, lit from the upper left
+  const bw=w*(phase<0?0.62:0.7);
+  ctx.beginPath(); ctx.moveTo(x-bw,y);
+  ctx.lineTo(x-bw*0.92,y-len+bw); ctx.quadraticCurveTo(x,y-len-bw*0.6,x+bw*0.92,y-len+bw);
+  ctx.lineTo(x+bw,y); ctx.quadraticCurveTo(x,y+bw*0.5,x-bw,y);
+  litFill(ctx,x,y-len*0.5,Math.max(bw,len*0.4),body,18,-20);
+  for (let k=0;k<loose;k++){
+    const ly=y+gap*(1.6+k*1.4);
+    fcPush(x-bw*0.5,ly,bw*0.5,0.7); fcPush(x+bw*0.5,ly,bw*0.5,0.7);
+  }
+  fcDraw(ctx,body,14,-16);
+  if (phase===0) return;
+  if (phase<0){
+    // the dry calyces: rows of small teeth up the spike
+    ctx.strokeStyle=shade(body,22); ctx.lineWidth=Math.max(0.3,w*0.12); ctx.beginPath();
+    for (let r=0;r<n;r++){ const yy=y-gap*(r+0.4);
+      for (let s=-1;s<=1;s+=2){ ctx.moveTo(x+s*bw*0.4,yy); ctx.lineTo(x+s*bw*1.05,yy-gap*0.5); } }
+    ctx.stroke(); return;
+  }
+  // the flowers: small tubes standing out of the whorls, open from the bottom up,
+  // short and many, so the spike reads as a fuzzy column and not a little fir tree
+  const openTo=Math.min(1,0.35+0.65*Math.min(1,blv));
+  ctx.lineCap='round';
+  for (let pass=0;pass<2;pass++){
+    ctx.strokeStyle=pass?col:shade(col,-18); ctx.lineWidth=Math.max(0.35,w*0.26); ctx.beginPath();
+    for (let r=0;r<n;r++){
+      const t=(r+0.5)/n; if (t>openTo) break;
+      const yy=y-gap*(r+0.5);
+      for (let f=0;f<6;f++){
+        const az=f/6*Math.PI*2+r*0.9+stem, c=Math.cos(az), fore=Math.sin(az);
+        if ((fore<0)!==(pass===0)) continue;
+        const fl=w*(0.36+0.22*hash01(r+f,stem));
+        ctx.moveTo(x+c*bw*0.7,yy+fore*bw*0.2); ctx.lineTo(x+c*(bw*0.85+fl),yy-fl*0.4+fore*bw*0.3);
+      }
+    }
+    ctx.stroke();
+  }
+  // the stamens, a fine haze past the tubes
+  ctx.strokeStyle=shade(col,30); ctx.lineWidth=Math.max(0.25,w*0.08); ctx.beginPath();
+  for (let r=0;r<n;r+=1){
+    const t=(r+0.5)/n; if (t>openTo) break;
+    const yy=y-gap*(r+0.5), s=((r+stem)&1)?1:-1, fl=w*0.75;
+    ctx.moveTo(x+s*bw,yy); ctx.lineTo(x+s*(bw+fl),yy-fl*0.7);
+  }
+  ctx.stroke(); ctx.lineCap='butt';
+}
+function drawAgastacheSpike(ctx,hx,hy,H,L,S,phase,blv,stem,rec){
+  const len=H*(L.spikeLen||0.16)*rec*(phase===0?0.7:1), w=(L.spikeW||1.8)*rec;
+  const side=Math.max(0,Math.min(3,Math.round(L.sideSpikes||0)));
+  // side spikes first, on short shoots from the leaf axils below
+  if (side){
+    ctx.strokeStyle=L.stemCol||shade(S.fol||'#5d7a4c',-20); ctx.lineWidth=Math.max(0.5,w*0.35); ctx.beginPath();
+    for (let s=0;s<side;s++){
+      const d=((s+stem)&1)?1:-1, by=hy+len*(1.15+s*0.5), ex=hx+d*w*(2.6+s), ey=by-len*0.55;
+      ctx.moveTo(hx,by); ctx.quadraticCurveTo(hx+d*w*1.5,by-len*0.1,ex,ey);
+    }
+    ctx.stroke();
+    for (let s=0;s<side;s++){
+      const d=((s+stem)&1)?1:-1, by=hy+len*(1.15+s*0.5);
+      agastacheSpikeAt(ctx,hx+d*w*(2.6+s),by-len*0.55,len*0.55,w*0.75,L,S,phase,blv*0.8,stem+s+7,rec);
+    }
+  }
+  agastacheSpikeAt(ctx,hx,hy,len,w,L,S,phase,blv,stem,rec);
+}
+
+/* ---------- speedwell (0.9.206) ----------
+   A Veronica spike is a narrow raceme of tiny star-shaped flowers packed all
+   round the top of the stem, tapering to a fine tip that often leans, opening
+   from the bottom up so the tip stays a paler point of buds. Long-leaved
+   speedwell carries smaller spikes on side shoots below the main one. After
+   flowering the same taper is a brown spike of little capsules. It was a
+   column of round beads. `spikeLen`, `spikeW`, `sideSpikes`, `budCol`.
+   phase: 1 in flower, 0 a stem still in bud, -1 in seed. */
+function veronicaSpikeAt(ctx,x,y,len,w,L,S,phase,blv,stem){
+  const col=S.bloom||S.seed, fol=S.fol||'#597647', lean=(hash01(stem,3)-0.5)*len*0.24;
+  const bud=L.budCol||mixCol(col,fol,0.5);
+  const budFrom=phase===1?0.62+0.26*Math.min(1,blv):phase===0?0:1;
+  // the taper, as one filled shape: wide at the foot, coming to a fine leaning point
+  const taper=(t0,t1,k)=>{
+    ctx.beginPath();
+    for (let i=0;i<=6;i++){ const t=t0+(t1-t0)*i/6, ww=w*Math.pow(1-t,0.55)*k;
+      if (i) ctx.lineTo(x+lean*t*t-ww,y-len*t); else ctx.moveTo(x+lean*t*t-ww,y-len*t); }
+    for (let i=6;i>=0;i--){ const t=t0+(t1-t0)*i/6, ww=w*Math.pow(1-t,0.55)*k; ctx.lineTo(x+lean*t*t+ww,y-len*t); }
+    ctx.closePath();
+  };
+  const body=phase<0?S.seed:phase===0?bud:col;
+  taper(0,phase===1?budFrom:1,phase<0?0.72:phase===0?0.78:0.9);
+  litFill(ctx,x+lean*0.3,y-len*0.4,Math.max(w,len*0.3),body,20,-24);
+  if (phase===1 && budFrom<1){ taper(budFrom-0.03,1,0.72); ctx.fillStyle=bud; ctx.fill(); }
+  // the flowers on it: a dot of each small flower, lit on one side and in shade on the other
+  const n=Math.max(5,Math.round(len/(w*1.05)));
+  for (let pass=0;pass<2;pass++){
+    for (let r=0;r<n;r++){
+      const t=(r+0.5)/n; if (phase===1 && t>=budFrom) break;
+      const yy=y-len*t, xx=x+lean*t*t, ww=w*Math.pow(1-t,0.55)*0.92, s=pass?1:-1;
+      fcPush(xx+s*ww*(0.55+0.25*hash01(r,stem)),yy-ww*0.2*((r+pass)&1),Math.max(0.35,ww*(phase<0?0.38:0.46)),0.85);
+    }
+    fcDraw(ctx,pass?shade(body,-26):shade(body,26),10,-6);
+  }
+  if (phase===1){
+    // stamens: a faint haze off the open part
+    ctx.strokeStyle=shade(col,34); ctx.lineWidth=Math.max(0.22,w*0.1); ctx.globalAlpha=0.7; ctx.beginPath();
+    for (let r=0;r<n;r+=2){
+      const t=(r+0.5)/n; if (t>=budFrom) break;
+      const yy=y-len*t, xx=x+lean*t*t, ww=w*Math.pow(1-t,0.55), s=((r>>1)&1)?1:-1;
+      ctx.moveTo(xx+s*ww*0.8,yy); ctx.lineTo(xx+s*ww*1.5,yy-ww*0.7);
+    }
+    ctx.stroke(); ctx.globalAlpha=1;
+  }
+}
+function drawVeronicaSpike(ctx,hx,hy,H,L,S,phase,blv,stem,rec){
+  const len=H*(L.spikeLen||0.3)*rec*(phase===0?0.7:1), w=(L.spikeW||1.5)*rec;
+  const side=Math.max(0,Math.min(3,Math.round(L.sideSpikes||0)));
+  if (side){
+    ctx.strokeStyle=shade(S.fol||S.seed||'#597647',-16); ctx.lineWidth=Math.max(0.5,w*0.35); ctx.beginPath();
+    for (let s=0;s<side;s++){
+      const d=((s+stem)&1)?1:-1, by=hy+len*(0.95+s*0.25);
+      ctx.moveTo(hx,by); ctx.quadraticCurveTo(hx+d*w*2,by-len*0.05,hx+d*w*3.4,by-len*0.3);
+    }
+    ctx.stroke();
+    for (let s=0;s<side;s++){
+      const d=((s+stem)&1)?1:-1, by=hy+len*(0.95+s*0.25);
+      veronicaSpikeAt(ctx,hx+d*w*3.4,by-len*0.3,len*0.6,w*0.8,L,S,phase,blv*0.85,stem+s+5);
+    }
+  }
+  veronicaSpikeAt(ctx,hx,hy+len*0.92,len,w,L,S,phase,blv,stem);
+}
+
+/* ---------- scabious (0.9.206) ----------
+   Scabiosa columbaria's head is a flat dome, not a pincushion ball: a ring of
+   larger florets round the edge, each with one broad frilled outer lobe, a
+   smaller ring inside them, and a central dome of tiny unopened florets with
+   pale stamens standing out of it like pins. The bud is a green knob in a
+   collar of narrow bracts. The seed head is the plant's other show: a round
+   drumstick of papery cups, each with a star of dark bristles, green and then
+   straw, standing into winter on wiry stems with a few pairs of thread-fine
+   leaves. `headR`. phase: 1 in flower, 0 a stem still in bud, -1 in seed. */
+function drawScabiousHead(ctx,x,y,sc,L,S,phase,stem){
+  const R=(L.headR||4.6)*sc, col=S.bloom||S.seed, fol=S.fol||'#6f8f6e', sq=0.62;
+  const rot=hash01(stem,2)*6.283;
+  if (phase===0){
+    // a green knob in its collar of bracts, the colour just showing
+    ctx.strokeStyle=shade(fol,-10); ctx.lineWidth=Math.max(0.35,R*0.08); ctx.beginPath();
+    for (let b=0;b<8;b++){ const a=b/8*Math.PI*2+rot; ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(a)*R*0.62,y+Math.sin(a)*R*0.62*sq); }
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+R*0.34,y-R*0.1); ctx.ellipse(x,y-R*0.1,R*0.34,R*0.3,0,0,7);
+    litFill(ctx,x,y-R*0.1,R*0.34,mixCol(fol,col,0.35),18,-18);
+    return;
+  }
+  if (phase<0){
+    // the drumstick: a ball of cups, each with a star of bristles
+    const br=R*0.5, by=y-br*0.5, seed=S.seed;
+    ctx.beginPath(); ctx.moveTo(x+br,by); ctx.ellipse(x,by,br,br,0,0,7);
+    litFill(ctx,x,by,br,seed,22,-22);
+    if (R>=3){
+      ctx.strokeStyle=shade(seed,-40); ctx.lineWidth=Math.max(0.25,R*0.035); ctx.beginPath();
+      for (let k=0;k<14;k++){
+        const a=k*2.39996+rot, rr=Math.sqrt((k+0.5)/14), cx=x+Math.cos(a)*br*rr*0.86, cy=by+Math.sin(a)*br*rr*0.86;
+        const ox=(cx-x)/br, oy=(cy-by)/br, l=R*0.28;
+        for (let s=0;s<3;s++){ const ang=Math.atan2(oy,ox)+(s-1)*0.6;
+          ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(ang)*l*(0.4+0.6*Math.hypot(ox,oy)),cy+Math.sin(ang)*l*(0.4+0.6*Math.hypot(ox,oy))); }
+      }
+      ctx.stroke();
+      ctx.fillStyle=shade(seed,26); ctx.beginPath();
+      for (let k=0;k<10;k++){ const a=k*2.39996+rot+0.4, rr=Math.sqrt((k+0.5)/10)*0.8;
+        const cx=x+Math.cos(a)*br*rr, cy=by+Math.sin(a)*br*rr; ctx.moveTo(cx+br*0.13,cy); ctx.ellipse(cx,cy,br*0.13,br*0.13,0,0,7); }
+      ctx.fill();
+    }
+    return;
+  }
+  // the outer ring: broad frilled lobes, the far ones first and darker
+  const nO=Math.max(7,Math.min(12,Math.round(L.rays||9)));
+  for (let pass=0;pass<2;pass++){
+    ctx.beginPath();
+    for (let p=0;p<nO;p++){
+      const a=rot+p/nO*Math.PI*2, s=Math.sin(a); if ((s<0)!==(pass===0)) continue;
+      const px=x+Math.cos(a)*R*0.68, py=y+s*R*0.68*sq;
+      ctx.moveTo(px+Math.cos(a)*R*0.36,py+Math.sin(a)*R*0.36*sq); ctx.ellipse(px,py,R*0.38,R*0.26,Math.atan2(s*sq,Math.cos(a)),0,7);
+    }
+    if (pass) litFill(ctx,x,y,R,col,20,-20); else { ctx.fillStyle=shade(col,-20); ctx.fill(); }
+  }
+  // the inner ring, smaller
+  ctx.beginPath();
+  for (let p=0;p<nO;p++){
+    const a=rot+(p+0.5)/nO*Math.PI*2, s=Math.sin(a), px=x+Math.cos(a)*R*0.42, py=y+s*R*0.42*sq-R*0.06;
+    ctx.moveTo(px+R*0.2,py); ctx.ellipse(px,py,R*0.2,R*0.15,Math.atan2(s*sq,Math.cos(a)),0,7);
+  }
+  ctx.fillStyle=shade(col,-6); ctx.fill();
+  if (R>=3.4){
+    // the frills: a notch or two in each outer lobe's edge
+    ctx.strokeStyle=shade(col,-34); ctx.lineWidth=Math.max(0.25,R*0.04); ctx.globalAlpha=0.6; ctx.beginPath();
+    for (let p=0;p<nO;p++){
+      const a=rot+p/nO*Math.PI*2, s=Math.sin(a), c=Math.cos(a);
+      const ex=x+c*R*1.0, ey=y+s*R*1.0*sq;
+      ctx.moveTo(ex,ey); ctx.lineTo(x+c*R*0.86,y+s*R*0.86*sq);
+    }
+    ctx.stroke(); ctx.globalAlpha=1;
+  }
+  // the central dome of tiny florets, paler, with its pins
+  const dr=R*0.34, dy=y-R*0.12;
+  ctx.beginPath(); ctx.moveTo(x+dr,dy); ctx.ellipse(x,dy,dr,dr*0.78,0,0,7);
+  litFill(ctx,x,dy,dr,mixCol(col,'#f4eef0',0.25),20,-22);
+  if (R>=3 && S.eye){
+    ctx.fillStyle=S.eye; ctx.beginPath();
+    for (let k=0;k<9;k++){ const a=k*2.39996+rot, rr=dr*Math.sqrt((k+0.5)/9)*1.1;
+      const px=x+Math.cos(a)*rr, py=dy+Math.sin(a)*rr*0.78-R*0.08; ctx.moveTo(px+R*0.06,py); ctx.ellipse(px,py,R*0.06,R*0.06,0,0,7); }
+    ctx.fill();
+  }
+}
+
+/* ---------- river thistle (0.9.206) ----------
+   Cirsium rivulare holds its heads in a tight cluster of two to four at the
+   top of a long, nearly bare stem: each an egg of overlapping bracts topped by
+   a shaving brush of thin florets, crimson on 'Atropurpureum', the side heads
+   lower on short stalks and a little behind. After flowering each head opens
+   into a puff of silky thistledown, and the empty brown cups stand into
+   winter. It was a single mauve ball on each stalk. `headR`, `headsPer`.
+   phase: 1 in flower, 0 a stem still in bud, -1 in seed (`winter` when the
+   down has blown). */
+function drawThistleCluster(ctx,x,y,sc,L,S,phase,stem,winter){
+  const R=(L.headR||3.2)*sc, n=Math.max(1,Math.min(4,Math.round(L.headsPer||3))), fol=S.fol||'#61764f';
+  const col=S.bloom||S.seed, cup=phase<0?(S.seed):mixCol(fol,col||fol,phase===1?0.3:0.18);
+  // the side heads on short stalks, lower down and behind; the top head last
+  ctx.strokeStyle=phase<0?shade(S.seed,-10):shade(fol,-14); ctx.lineWidth=Math.max(0.5,R*0.16); ctx.beginPath();
+  const hx=new Array(n), hy=new Array(n);
+  for (let k=0;k<n;k++){
+    if (!k){ hx[k]=x; hy[k]=y; continue; }
+    const d=((k+stem)&1)?1:-1, sp=1+(k>>1)*0.5;
+    hx[k]=x+d*R*1.15*sp; hy[k]=y+R*(0.7+0.5*(k>>1));
+    ctx.moveTo(x,y+R*1.6); ctx.quadraticCurveTo(x+d*R*0.4*sp,y+R*1.2,hx[k],hy[k]+R*0.5);
+  }
+  ctx.stroke();
+  for (let q=n-1;q>=0;q--){
+    const cx=hx[q], cy=hy[q], r=R*(q?0.82:1);
+    // the egg of bracts
+    ctx.beginPath(); ctx.moveTo(cx+r*0.5,cy); ctx.ellipse(cx,cy,r*0.5,r*0.62,0,0,7);
+    litFill(ctx,cx,cy,r*0.62,cup,18,-22);
+    if (r>=2.6){
+      ctx.strokeStyle=shade(cup,-30); ctx.lineWidth=Math.max(0.25,r*0.05); ctx.beginPath();
+      for (let row=0;row<3;row++) for (let b=0;b<3;b++){
+        const bx=cx+(b-1+(row&1)*0.5-0.25)*r*0.3, by=cy+r*(0.32-row*0.26), br=r*0.13;
+        ctx.moveTo(bx-br,by+br*0.4); ctx.lineTo(bx,by-br*0.5); ctx.lineTo(bx+br,by+br*0.4);
+      }
+      ctx.stroke();
+    }
+    if (phase===0){
+      ctx.fillStyle=col?mixCol(cup,col,0.6):cup; ctx.beginPath(); ctx.ellipse(cx,cy-r*0.55,r*0.28,r*0.14,0,0,7); ctx.fill();
+      continue;
+    }
+    const top=cy-r*0.5;
+    if (phase===1){
+      // the brush: a fan of thin florets, the far ones darker, over a soft crown
+      ctx.beginPath(); ctx.moveTo(cx+r*0.72,top-r*0.3); ctx.ellipse(cx,top-r*0.3,r*0.72,r*0.42,0,0,7);
+      ctx.fillStyle=shade(col,-14); ctx.fill();
+      ctx.lineCap='round';
+      for (let pass=0;pass<2;pass++){
+        ctx.strokeStyle=pass?shade(col,14):shade(col,-24); ctx.lineWidth=Math.max(0.3,r*0.09); ctx.beginPath();
+        for (let f=0;f<14;f++){
+          if ((f&1)!==pass) continue;
+          const a=-Math.PI/2+(f/13-0.5)*2.3+(hash01(f,q+stem)-0.5)*0.2, l=r*(0.85+0.3*hash01(q,f+stem));
+          ctx.moveTo(cx+Math.cos(a)*r*0.15,top); ctx.lineTo(cx+Math.cos(a)*l,top+Math.sin(a)*l*0.9);
+        }
+        ctx.stroke();
+      }
+      ctx.lineCap='butt';
+    } else if (!winter){
+      // the down: a silky puff over the opened cup
+      ctx.fillStyle=L.downCol||'#ece6da'; ctx.globalAlpha=0.85; ctx.beginPath();
+      ctx.moveTo(cx+r*0.85,top-r*0.35); ctx.ellipse(cx,top-r*0.35,r*0.85,r*0.62,0,0,7); ctx.fill();
+      ctx.globalAlpha=1;
+      if (r>=2.6){
+        ctx.strokeStyle='#f8f4ec'; ctx.lineWidth=Math.max(0.2,r*0.04); ctx.beginPath();
+        for (let f=0;f<10;f++){ const a=-Math.PI/2+(f/9-0.5)*2.8; ctx.moveTo(cx,top); ctx.lineTo(cx+Math.cos(a)*r*1.1,top-r*0.3+Math.sin(a)*r*0.9); }
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+/* ---------- prairie verbena (0.9.206) ----------
+   Glandularia bipinnatifida is a low mat of lacy, finely cut leaves with stems
+   turning up at their tips, each ending in a rounded cluster of small flat
+   five-lobed flowers, every lobe notched, the youngest buds in the middle. As
+   the cluster flowers it lengthens, and after the flowers drop it is a short
+   spike of green and then brown calyces. It was a tuft of grass under pink
+   dots. `head` the cluster's radius. phase as above. */
+function drawVerbenaHead(ctx,hx,hy,L,S,phase,stem,rec){
+  const R=(L.head||4)*rec, col=S.bloom||S.seed, fol=S.fol||'#5d7a4c';
+  if (phase<0 || phase===0){
+    // the elongated calyx spike after flowering, or the tight knot of buds before it
+    const c=phase<0?S.seed:mixCol(fol,col,0.45), n=phase<0?7:5;
+    for (let k=0;k<n;k++){ const t=k/(n-1);
+      fcPush(hx+(hash01(k,stem)-0.5)*R*0.3,hy-R*(phase<0?1.4:0.6)*t,R*(phase<0?0.24:0.3)*(1-0.3*t),0.9); }
+    fcDraw(ctx,c,14,-14);
+    return;
+  }
+  // a rounded cluster: flowers on a flattened spiral, far ones first, buds in the middle
+  const nf=Math.max(5,Math.min(14,Math.round(L.florets||10))), fr=R*0.34, ord=[];
+  for (let k=0;k<nf;k++){ const a=k*2.39996+stem, rr=R*0.78*Math.sqrt((k+0.5)/nf);
+    ord.push({x:hx+Math.cos(a)*rr,y:hy-R*0.2+Math.sin(a)*rr*0.6-(1-rr/R)*R*0.25,k}); }
+  ord.sort((p,q)=>p.y-q.y);
+  const dark=shade(col,-22);
+  for (const o of ord){
+    if (o.k<2){ fcPush(o.x,o.y,fr*0.5,1); continue; }      // the buds at the centre
+    ctx.beginPath();
+    for (let p=0;p<5;p++){ const a=-Math.PI/2+p/5*Math.PI*2+o.k, px=o.x+Math.cos(a)*fr*0.55, py=o.y+Math.sin(a)*fr*0.42;
+      ctx.moveTo(px+fr*0.42,py); ctx.ellipse(px,py,fr*0.42,fr*0.32,a,0,7); }
+    ctx.fillStyle=o.y<hy-R*0.35?shade(col,-10):col; ctx.fill();
+    if (fr>=0.9){ ctx.fillStyle=dark; ctx.beginPath(); ctx.ellipse(o.x,o.y,fr*0.16,fr*0.14,0,0,7); ctx.fill(); }
+  }
+  fcDraw(ctx,dark,12,-8);
+}
+
+/* ---------- Mexican hat and gray-headed coneflower (0.9.206) ----------
+   A Ratibida's disc is a column, not a cone: on Mexican hat a cylinder an inch
+   or two tall, grey-green and finely chequered, with a ring of tiny yellow disc
+   florets opening round it that climbs from the bottom up as the head ages, so
+   the part below the ring has gone brown. Its few broad rays hang straight
+   down from the foot of the column like a sombrero's brim, yellow, or red-brown
+   at the base with yellow edges. Gray-headed coneflower's disc is a short grey
+   ellipsoid with long yellow rays drooping under it. After the rays drop the
+   brown column stands into winter. `coneH`, `coneW`, `rays`, `rayLen`,
+   `rayInner` (the red base), `innerFrac`. phase as above. */
+function drawRatibidaHead(ctx,x,y,sc,L,S,phase,stem,blv){
+  const ch=(L.coneH||6)*sc*(phase===0?0.55:1), cw=(L.coneW||1.8)*sc, col=S.bloom||S.seed;
+  const coneCol=phase<0?S.seed:(L.coneCol||'#8a9478'), done=phase<0?S.seed:(S.eye||'#5a3a22');
+  const ring=phase===1?0.18+0.6*Math.min(1,blv===undefined?1:blv)*0.8:-1;
+  // the rays first, hanging down from the foot of the column
+  if (phase===1){
+    const n=Math.max(3,Math.min(12,Math.round(L.rays||6))), rl=(L.rayLen||4)*sc, rw=(L.rayW||1.6)*sc;
+    for (let pass=0;pass<2;pass++) for (let p=0;p<n;p++){
+      const a=p/n*Math.PI*2+hash01(stem,1)*1.2, s=Math.sin(a), c=Math.cos(a);
+      if ((s<0)!==(pass===0)) continue;
+      const bx=x+c*cw*0.85, by=y+s*cw*0.4, tx=bx+c*rl*0.42, ty=by+rl*(0.86-0.1*s)+s*rl*0.12;
+      drawLeaf(ctx,bx,by,tx,ty,rw,pass?col:shade(col,-22),{shape:L.rayShape||'obovate',bow:c*0.1,rib:false,flat:!art2On(L)});
+      if (L.rayInner) drawLeaf(ctx,bx,by,bx+(tx-bx)*(L.innerFrac||0.6),by+(ty-by)*(L.innerFrac||0.6),rw*0.86,
+        pass?L.rayInner:shade(L.rayInner,-18),{shape:'obovate',bow:c*0.1,rib:false,flat:true});
+    }
+  }
+  // the column: rounded top, lit from the left
+  ctx.beginPath(); ctx.moveTo(x-cw,y);
+  ctx.lineTo(x-cw*0.95,y-ch+cw); ctx.quadraticCurveTo(x,y-ch-cw*0.7,x+cw*0.95,y-ch+cw);
+  ctx.lineTo(x+cw,y); ctx.quadraticCurveTo(x,y+cw*0.5,x-cw,y);
+  litFill(ctx,x,y-ch*0.5,Math.max(cw,ch*0.4),coneCol,20,-22);
+  if (phase===1){
+    // below the ring the florets are spent and brown; the ring itself yellow
+    const ry=y-ch*ring;
+    ctx.beginPath(); ctx.moveTo(x-cw,y); ctx.lineTo(x-cw,ry); ctx.lineTo(x+cw,ry); ctx.lineTo(x+cw,y);
+    ctx.quadraticCurveTo(x,y+cw*0.5,x-cw,y); litFill(ctx,x,(y+ry)/2,cw,done,16,-18);
+    const fl=L.ringCol||'#e8c23a';
+    for (let k=0;k<7;k++){ const t=(k-3)/3; fcPush(x+t*cw*0.92,ry+Math.abs(t)*cw*0.2,Math.max(0.35,cw*0.3),0.8); }
+    fcDraw(ctx,fl,16,-8);
+  }
+  if (ch>=4 && cw>=0.9){
+    // the chequer of florets up the column: a lattice of small dots, offset row to row
+    const rows=Math.round(ch/(cw*0.62)), dc=shade(phase===1?coneCol:done,-28);
+    for (let r=1;r<rows;r++){
+      const yy=y-ch*r/rows;
+      for (let q=-1;q<=1;q++){ const xx=x+(q+((r&1)?0.5:0))*cw*0.55; if (Math.abs(xx-x)>cw*0.8) continue;
+        fcPush(xx,yy,Math.max(0.25,cw*0.13),0.8); }
+    }
+    fcDraw(ctx,dc,6,-4);
+  }
+}
+
+/* ---------- English lavender (0.9.206) ----------
+   A dome of narrow grey leaves (the threadleaf habit), and out of it in summer
+   a halo of long bare flower stems, each ending in a short spike of whorled
+   violet flowers, the lowest whorls spaced apart. In fall and winter the dome
+   stays grey and the spent spikes stand grey-brown over it. It was a grey
+   column with blobs on top. `pedLen` how far the flower stems stand past the
+   dome, a share of the height; `spikeLen`, `whorls`. */
+function drawLavenderSpikes(ctx,L,col,m,H,rnd,blooming,fol){
+  if (!_stN || m<=0) return;
+  const step=_stN/m, pl=H*(L.pedLen||0.36), sl=H*(L.spikeLen||0.14), nw=Math.max(3,Math.min(9,Math.round(L.whorls||6)));
+  const fr=L.floretR||1.1, ped=shade(fol,-6);
+  const tips=[];
+  ctx.strokeStyle=ped; ctx.lineWidth=0.6; ctx.lineCap='round'; ctx.beginPath();
+  for (let k=0;k<m;k++){
+    const i=Math.min(_stN-1,Math.floor((k+0.5)*step)), th=_stA[i]*0.78+(hash01(k,3)-0.5)*0.14;
+    const x0=_stX[i]*0.92, y0=_stY[i]*0.94, len=pl*(0.85+0.3*hash01(k,5));
+    const x1=x0+Math.sin(th)*len, y1=y0-Math.cos(th)*len;
+    ctx.moveTo(x0,y0); ctx.quadraticCurveTo(x0+Math.sin(th)*len*0.5,y0-Math.cos(th)*len*0.55,x1,y1);
+    tips.push([x1,y1,th]);
+  }
+  ctx.stroke(); ctx.lineCap='butt';
+  // whorls up each spike: spaced apart below, crowded toward the tip
+  const tones=blooming?[shade(col,-24),col,shade(col,20)]:[shade(col,-18),col,shade(col,14)];
+  for (let tn=0;tn<3;tn++){
+    for (let k=0;k<tips.length;k++){
+      const [x1,y1,th]=tips[k], s=Math.sin(th), c=Math.cos(th);
+      for (let w=0;w<nw;w++){
+        const t=Math.pow(w/(nw-1),0.7), px=x1+s*sl*t, py=y1-c*sl*t, r=fr*(1-0.35*t);
+        for (let f=-1;f<=1;f+=2){
+          const lit=f*-0.55+t*0.4+(hash01(w,k)-0.5)*0.5;
+          if ((lit>0.3?2:lit<-0.2?0:1)!==tn) continue;
+          if (_fcN>=FC_MAX) fcDraw(ctx,tones[tn],10,-6);
+          fcPush(px+f*r*0.55*c,py+f*r*0.55*s,r*(blooming?0.75:0.6),0.9);
+        }
+      }
+    }
+    fcDraw(ctx,tones[tn],10,-6);
   }
 }
 
@@ -12499,15 +12919,18 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         if (L.umbelStyle==='joepye') snowAnchors.push([hx,hy-(L.head||10)*rec*(L.dome===undefined?0.42:L.dome),3]);
         // queen of the prairie's seed panicle stands above the stem tip it grows from
         else if (L.umbelStyle==='filipendula') snowAnchors.push([hx,hy-(L.head||10)*rec*0.62,2.6]);
+        // an anise hyssop's seed spike stands above the stem tip it grows from (0.9.206)
+        else if (L.spikeStyle==='agastache') snowAnchors.push([hx,hy-H*(L.spikeLen||0.16)*rec,2.2]);
         else if(!pod && !L.snowOnLeaves)snowAnchors.push([hx,hy,2.2]);
       }
       // bloom staggering: only the leading fraction of stems flower
       const headOn = blooming && i < Math.max(1, Math.ceil(sn*blv));
-      if (P.form==='cone' && (L.flowerStyle==='cornflower'||L.flowerStyle==='spiderwort')){
+      if (P.form==='cone' && (L.flowerStyle==='cornflower'||L.flowerStyle==='spiderwort'||L.flowerStyle==='ratibida')){
         // (0.9.204) a stem whose turn to flower has not come carries its bud; one finished, its seed
         const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
         if (ph!==null){
           if (L.flowerStyle==='cornflower') drawCornflowerHead(ctx,hx,hy,(1+rec)/2,L,S,ph,i);
+          else if (L.flowerStyle==='ratibida') drawRatibidaHead(ctx,hx,hy,(1+rec)/2,L,S,ph,i,blv);
           else drawSpiderwortHead(ctx,hx,hy,(1+rec)/2,L,S,ph,i);
         }
       }
@@ -12865,6 +13288,10 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
             ctx.beginPath(); ctx.ellipse(ghx, ghy-hr*1.15, hr*0.42, hr*0.28, 0, 0, 7); ctx.fill();
           } } }
       }
+      else if (P.form==='umbel' && L.umbelStyle==='verbena'){ // a rounded cluster of notched flowers (0.9.206); a later stem is in bud
+        const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
+        if (ph!==null) drawVerbenaHead(ctx,hx,hy,L,S,ph,i,rec);
+      }
       else if (P.form==='umbel' && L.umbelStyle==='filipendula'){ // a branched cloud of florets; a later stem is in bud
         const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
         if (ph!==null) drawFilipendulaHead(ctx,hx,hy,L,S,ph,blv,i,rec,P.stem);
@@ -13012,6 +13439,14 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       else if (L.spikeStyle==='dalea'){ // prairie clover thimble; a later stem is in bud
         const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
         if (ph!==null) drawDaleaHead(ctx,hx,hy,L,S,ph,blv,i,rec);
+      }
+      else if (L.spikeStyle==='agastache'){ // anise hyssop's whorled cylinder (0.9.206); a later stem is in bud
+        const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
+        if (ph!==null) drawAgastacheSpike(ctx,hx,hy,H,L,S,ph,blv,i,rec);
+      }
+      else if (L.spikeStyle==='veronica'){ // a speedwell's taper (0.9.206); a later stem is in bud
+        const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
+        if (ph!==null) drawVeronicaSpike(ctx,hx,hy,H,L,S,ph,blv,i,rec);
       }
       else if (L.spikeStyle==='foxglove'){ // a spire of hanging bells; a later stem is in bud
         const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
@@ -13587,6 +14022,24 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       if (!mature) continue;
       if (snowLv) snowLv.push([tip,-len,0]);
       const headOn=blooming && i < Math.max(1,Math.ceil(sn*blv));
+      if (L.pincushionStyle==='scabious'||L.pincushionStyle==='brush'){
+        // (0.9.206) a scabious's frilled dome and drumstick seed head, or a river
+        // thistle's cluster of shaving brushes; a later stem is in bud
+        if (L.pincushionStyle==='scabious' && S.fol){
+          // a pair of thread-fine leaves at a node or two up the wiry stem
+          ctx.strokeStyle=shade(S.fol,-6); ctx.lineWidth=0.55; ctx.beginPath();
+          for (let nd=0;nd<2;nd++){ const f=0.28+nd*0.24, px=ox*0.3+(tip-ox*0.3)*f, py=-len*f, ll=H*0.09*(1-nd*0.3);
+            for (const sd of [-1,1]) for (let q=0;q<3;q++){ const a=-Math.PI/2+sd*(0.7+q*0.32);
+              ctx.moveTo(px,py); ctx.lineTo(px+Math.cos(a)*ll*(1-q*0.18),py+Math.sin(a)*ll*(1-q*0.18)*0.7); } }
+          ctx.stroke();
+        }
+        const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
+        if (ph!==null){
+          if (L.pincushionStyle==='scabious') drawScabiousHead(ctx,tip,-len,1,L,S,ph,i);
+          else drawThistleCluster(ctx,tip,-len,1,L,S,ph,i,season==='Winter');
+        }
+        continue;
+      }
       const col=(headOn?S.bloom:null)||S.seed;
       if (col){
         const r=L.headR||4.6, aspect=L.headAspect===undefined?0.78:Math.max(0.5,Math.min(1.4,L.headAspect));

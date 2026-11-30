@@ -10155,7 +10155,42 @@ the snow on top of the plume. It was a small dome of dots over a grassy tuft; it
 Chrome, before -> after): peony 0.21-0.30 -> 0.30-0.39 ms in flower, cornflower 0.19-0.20 -> 0.35-0.39,
 Ohio spiderwort 0.19 -> 0.26, queen of the prairie 0.19 -> 0.87 in flower (Joe Pye is 0.75) and 0.70
 in seed. `dev/peony-cornflower-review.html` shows each in four seasons, its heads close up and at true
-scale, with `?check` and `?bench`. Meadowsweet, the other Filipendula, keeps its old drawing.
+scale, with `?check` and `?bench`. (Meadowsweet followed in 0.9.206.)
+
+**Meadowsweet, anise hyssop, scabiosa, river thistle, the speedwells, prairie verbena, the
+Ratibidas and English lavender (0.9.206)**, the same treatment, from Commons photographs and MBG.
+All opt-in (every other plant call for call as before, 58,676 drawings), no size, zone or bloom month
+changed. *Meadowsweet* takes queen of the prairie's `umbelStyle:'filipendula'` in cream with
+yellowish cream buds (`budCol`) on red branches, over a spring mound of pinnate leaves
+(`leafStyle:'pinnate'`); its Summer `seed` went, or a stem showed seed before it flowered. *Anise
+hyssop* (`spikeStyle:'agastache'`, `drawAgastacheSpike`): leafy square stems with toothed leaves in
+pairs, each topped by a blunt cylinder of whorls (dusky calyces, short lavender tubes, a haze of
+stamens) opening from the bottom, a whorl or two apart below it and `sideSpikes` on side shoots;
+dark seed spikes into winter. It was a column of lilac beads. *Scabiosa* (`pincushionStyle:
+'scabious'`, `drawScabiousHead`): a flat dome of frilled outer florets round a paler pinned centre,
+a green bud in its collar, a round bristly drumstick in seed, thread-fine leaf pairs on the wiry
+stems. *River thistle* (`pincushionStyle:'brush'`, `drawThistleCluster`): a cluster of `headsPer`
+shaving brushes on egg-shaped bract cups at the top of each long stem, white thistledown in fall,
+brown cups in winter. It was one mauve ball a stalk. *Speedwell* (both; `spikeStyle:'veronica'`,
+`drawVeronicaSpike`): a narrow taper filled as one shape with a dot of each small flower on it,
+opening from the bottom so the leaning tip stays a paler point of buds, a brown capsule spike after;
+long-leaved speedwell branches (`sideSpikes`). Drawn floret by floret it cost 1.9 ms a bake on
+long-leaved speedwell's 27 spikes; the taper took it to 0.71. *Prairie verbena* (`umbelStyle:
+'verbena'`, `drawVerbenaHead`): a low lacy mat (`leafStyle:'feather'`) with stems turning up into
+rounded clusters of small notched flowers, buds at the centre, a calyx spike after;
+`bloomStemsOnly:'seed'` and a dull winter mat. *Mexican hat and gray-headed coneflower*
+(`flowerStyle:'ratibida'`, `drawRatibidaHead`): a column of a disc (`coneH`, `coneW`), grey-green and
+dotted, brown below a ring of yellow florets that climbs it as the bloom rises, over hanging rays
+(`rayInner` the red base on Mexican hat, `rayShape` narrow on gray-headed); the brown column stands
+into winter. *English lavender* moved from the spike form to the shrub form's threadleaf dome
+(`winterMass`, evergreen grey) with `headStyle:'lavender'` (`drawLavenderSpikes`): a halo of long
+bare stems radiating past the dome, each ending in a short spike of whorls spaced apart below
+(`pedLen`, `spikeLen`, `whorls`), grey-brown in fall. It was a grey column with blobs on top. Bake
+costs in flower (headless Chrome, before -> after, ms): meadowsweet 0.16 -> 0.64, anise hyssop
+0.09 -> 0.44, scabiosa 0.10 -> 0.19, river thistle 0.11-0.14 -> 0.20, spike speedwell 0.14 -> 0.31,
+long-leaved 0.24 -> 0.71, prairie verbena 0.09 -> 0.36, Mexican hat 0.11 -> 0.36, gray-headed
+0.34 -> 0.29, lavender 0.31 -> 0.26. Lavender and prairie verbena carry a solved `sideScale` (0.87,
+0.91). The review page covers them all.
 
 **Smoke plumes and the coppiced smokebush (0.9.164).** *The smoke* (`look.smoke`;
 `drawSmokePlumes`, `smokeSite`, `smokeAim`, `shrubSmoke`, `treeSmoke`, draw.js) was four

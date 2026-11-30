@@ -3481,6 +3481,85 @@ test('queen of the prairie is a mound of jagged leaves under leafy stems and bra
   assert(spyCalls('drawFilipendulaHead',()=>quietDraw('filipendula','Winter',null,1)).every(a=>a[4].seed===P.sea.Winter.seed),'brown seed in winter');
   assert(P.sea.Summer.eye && P.sea.Summer.eye!==P.sea.Summer.bloom,'deep rose buds over the pale pink flowers');
 });
+/* The 0.9.206 redraw: meadowsweet, anise hyssop, scabiosa, river thistle, the
+   speedwells, prairie verbena, the Ratibidas and English lavender, each read
+   the same way, through its painter. */
+test('meadowsweet is queen of the prairie\'s cloud in cream, over a mound of pinnate leaves', () => {
+  const P=plantDef('meadowsweet'), L=P.look;
+  assertEqual(L.umbelStyle,'filipendula','the branched cloud of florets');
+  assertEqual(spyCalls('drawPinnateLeaf',()=>quietDraw('meadowsweet','Spring',null,0)).length,L.leaves,'a spring mound of pinnate leaves');
+  assertEqual(spyCalls('drawFilipendulaHead',()=>quietDraw('meadowsweet','Spring',null,0)).length,0,'and no stems yet');
+  const heads=spyCalls('drawFilipendulaHead',()=>quietDraw('meadowsweet','Summer',null,1));
+  assertEqual(heads.length,L.stems,'a cloud on every stem in flower');
+  assert(heads.every(a=>a[5]===1&&a[3].budCol===L.budCol),'cream, with yellowish cream buds');
+  assert(!P.sea.Summer.seed,'no seed authored for summer, so no seed head before the flowers');
+  assert(spyCalls('drawFilipendulaHead',()=>quietDraw('meadowsweet','Fall',null,1)).every(a=>a[5]===-1),'seed in fall');
+});
+test('anise hyssop carries blunt whorled spikes, with side spikes, on leafy stems, and dark spikes in winter', () => {
+  const P=plantDef('agastache'), L=P.look;
+  const spikes=spyCalls('drawAgastacheSpike',()=>quietDraw('agastache','Summer',null,1));
+  assertEqual(spikes.length,L.stems,'a spike on every stem');
+  assert(spikes.every(a=>a[6]===1),'all in flower at full bloom');
+  assert(L.sideSpikes>=1 && L.stemLeafArrangement==='opposite' && L.decussate,'side spikes over leaves in pairs up a square stem');
+  assert(spyCalls('drawAgastacheSpike',()=>quietDraw('agastache','Winter',null,1)).every(a=>a[6]===-1),'the seed spikes stand in winter');
+});
+test('scabious is a frilled dome on a wiry stem, then a round bristly seed head', () => {
+  const P=plantDef('scabiosa');
+  assertEqual(P.look.pincushionStyle,'scabious','not a pincushion ball');
+  const h=spyCalls('drawScabiousHead',()=>quietDraw('scabiosa','Summer',null,1));
+  assertEqual(h.length,P.look.stems,'a head on every stem');
+  assert(h.every(a=>a[6]===1),'all in flower');
+  assert(spyCalls('drawScabiousHead',()=>quietDraw('scabiosa','Winter',null,1)).every(a=>a[6]===-1),'drumsticks in winter');
+});
+test('river thistle holds a cluster of shaving brushes on each stem, then thistledown, then brown cups', () => {
+  for (const k of ['riverthistle','cirsiumatropurpureum']){
+    const P=plantDef(k);
+    const s=spyCalls('drawThistleCluster',()=>quietDraw(k,'Summer',null,1));
+    assertEqual(s.length,P.look.stems,`${k}: a cluster on every stem`);
+    assert(P.look.headsPer>=2 && s.every(a=>a[6]===1),`${k}: two or more heads to a cluster, in flower`);
+    assert(spyCalls('drawThistleCluster',()=>quietDraw(k,'Fall',null,1)).every(a=>a[6]===-1&&!a[8]),`${k}: down in fall`);
+    assert(spyCalls('drawThistleCluster',()=>quietDraw(k,'Winter',null,1)).every(a=>a[6]===-1&&a[8]),`${k}: the down gone by winter`);
+  }
+});
+test('a speedwell is a narrow taper of tiny flowers, its tip in bud, and a brown spike after', () => {
+  for (const k of ['spikespeedwell','longleafspeedwell']){
+    const P=plantDef(k);
+    const s=spyCalls('drawVeronicaSpike',()=>quietDraw(k,'Summer',null,1));
+    assertEqual(s.length,P.look.stems,`${k}: a spike on every stem`);
+    assert(s.every(a=>a[6]===1),`${k}: in flower`);
+    assert(spyCalls('drawVeronicaSpike',()=>quietDraw(k,'Fall',null,1)).every(a=>a[6]===-1),`${k}: capsules in fall`);
+  }
+  assert(plantDef('longleafspeedwell').look.sideSpikes>=1,'long-leaved speedwell branches below its main spike');
+});
+test('prairie verbena is a lacy mat under rounded clusters of notched flowers', () => {
+  const P=plantDef('prairieverbena');
+  assertEqual(P.look.leafStyle,'feather','finely cut leaves');
+  const h=spyCalls('drawVerbenaHead',()=>quietDraw('prairieverbena','Summer',null,1));
+  assertEqual(h.length,P.look.stems,'a cluster on every stem');
+  assert(h.every(a=>a[5]===1),'in flower');
+  assert(spyCalls('drawVerbenaHead',()=>quietDraw('prairieverbena','Fall',null,0)).every(a=>a[5]===-1),'calyx spikes after the flowers');
+  assertEqual(spyCalls('drawVerbenaHead',()=>quietDraw('prairieverbena','Winter',null,1)).length,0,'a low mat in winter, no stems');
+});
+test('a Ratibida is a column of a disc over hanging rays: tall on Mexican hat, short on gray-headed', () => {
+  const M=plantDef('mexicanhat').look, G=plantDef('grayheadedconeflower').look;
+  assert(M.coneH/M.coneW>=4,'Mexican hat\'s column is several times as tall as it is wide');
+  assert(G.coneH/G.coneW<2.5 && G.rayLen>G.coneH*1.8,'gray-headed: a short disc over long rays');
+  assert(M.rayInner,'Mexican hat\'s rays are red at the base');
+  for (const k of ['mexicanhat','grayheadedconeflower']){
+    const h=spyCalls('drawRatibidaHead',()=>quietDraw(k,'Summer',null,1));
+    assertEqual(h.length,plantDef(k).look.stems,`${k}: a head on every stem`);
+    assert(spyCalls('drawRatibidaHead',()=>quietDraw(k,'Winter',null,1)).every(a=>a[6]===-1),`${k}: the brown column stands in winter`);
+  }
+});
+test('English lavender is a grey dome under a halo of long-stemmed spikes, and stays grey in winter', () => {
+  const P=plantDef('lavender'), L=P.look;
+  assert(P.form==='shrub' && L.habit==='threadleaf' && L.winterMass,'an evergreen dome of narrow leaves');
+  const s=spyCalls('drawLavenderSpikes',()=>quietDraw('lavender','Summer',null,1));
+  assertEqual(s.length,1,'one pass of spikes');
+  assertEqual(s[0][3],L.flowerStems,'every flower stem carries its spike');
+  assertEqual(spyCalls('drawLavenderSpikes',()=>quietDraw('lavender','Winter',null,1)).length,0,'no spikes in winter');
+  assert(stemMoundOps('lavender','Winter').length>0,'but the grey dome is there');
+});
 /* The 0.9.164 smokebush audit: the smoke is a panicle of silky hairs at every
    shoot tip (drawSmokePlumes), and a coppiced smokebush is its own choice. A
    plume's stalks are one stroke for the plant, a moveTo and lineTo up each
