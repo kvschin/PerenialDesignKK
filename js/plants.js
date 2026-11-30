@@ -11657,4 +11657,73 @@ for (const k in WIKIPEDIA_ARTICLES){
     encodeURIComponent(WIKIPEDIA_ARTICLES[k].replace(/ /g, '_'));
 }
 
+/* The leaf a perennial lays on the ground round its foot (leafy ground, draw.js:
+   GROUND_LEAVES names the families and draws them). It is a fact about the
+   plant, and nearly always about its genus: every coneflower has a lance leaf
+   and every cranesbill a cut one. So it is read from here, not written on six
+   hundred records. '' is none (a rosette of spines stands in gravel). A species
+   that differs from its genus goes in GROUND_LEAF_SPECIES by its binomial, and a
+   single record or cultivar may say look.groundLeaf. A sedge's family follows
+   its own blade width (look.leafW) before its genus. Every herbaceous genus in
+   the catalog is listed: a test holds that, so a new plant has to say. */
+const GROUND_LEAF_GENUS = {
+  Acanthus:'lyrate', Achillea:'fine', Achlys:'trefoil', Achnatherum:'blade', Aconitum:'cut', Acorus:'blade',
+  Actaea:'ternate', Adiantum:'fern', Agastache:'oval', Agave:'', Ajuga:'oval', Alchemilla:'lobed', Allium:'blade',
+  Ammophila:'blade', Ampelodesmos:'blade', Amsonia:'narrow', Andropogon:'blade', Anemanthele:'thread', Anemone:'cut',
+  Antennaria:'small', Aquilegia:'ternate', Aralia:'pinnate', Arisaema:'trefoil', Aristida:'thread', Armeria:'needle',
+  Artemisia:'fine', Aruncus:'pinnate', Asarum:'broad', Asclepias:'lance', Asplenium:'strap', Aster:'lance',
+  Astilbe:'ternate', Astrantia:'cut', Athyrium:'fern', Aubrieta:'small', Baileya:'oval', Baptisia:'trefoil',
+  Begonia:'broad', Bergenia:'broad', Berlandiera:'lyrate', Betonica:'oval', Bistorta:'lance', Bouteloua:'blade',
+  Briza:'blade', Brunnera:'broad', Calamagrostis:'blade', Calamintha:'small', Callirhoe:'cut', Calylophus:'narrow',
+  Campanula:'small', Cardamine:'pinnate', Carex:'blade', Caulophyllum:'ternate', Cenchrus:'blade',
+  Cenolophium:'fine', Centaurea:'lance', Centranthus:'oval', Chasmanthium:'ribbon', Chelone:'lance',
+  Chrysogonum:'small', Cirsium:'lyrate', Cladium:'blade', Conoclinium:'oval', Convallaria:'oval', Coreopsis:'lance',
+  Corydalis:'ternate', Cynara:'lyrate', Cyrtomium:'fern', Dalea:'fine', Darmera:'lobed', Dasylirion:'',
+  Delphinium:'cut', Dennstaedtia:'fern', Deschampsia:'thread', Dianthus:'needle', Diarrhena:'ribbon',
+  Dicentra:'fine', Digitalis:'oval', Digitaria:'blade', Dryopteris:'fern', Echinacea:'lance', Echinops:'lyrate',
+  Elymus:'blade', Engelmannia:'lyrate', Epilobium:'narrow', Epimedium:'broad', Eragrostis:'blade', Erigeron:'oval',
+  Eriocoma:'thread', Eriogonum:'small', Eriophyllum:'small', Eryngium:'cut', Eupatorium:'lance', Euphorbia:'narrow',
+  Eurybia:'oval', Eutrochium:'lance', Festuca:'thread', Filipendula:'pinnate', Fouquieria:'', Fragaria:'trefoil',
+  Gaillardia:'lance', Galium:'narrow', Geranium:'cut', Geum:'lyrate', Glandularia:'fine', Gunnera:'lobed',
+  Hakonechloa:'ribbon', Helenium:'lance', Helianthemum:'small', Helianthus:'lance', Helictotrichon:'thread',
+  Heliopsis:'oval', Helleborus:'fingers', Hemerocallis:'strap', Hepatica:'lobed', Hesperaloe:'', Heuchera:'lobed',
+  Heucherella:'lobed', Hibiscus:'oval', Hosta:'broad', Hydrophyllum:'cut', Hylotelephium:'fleshy', Hypericum:'oval',
+  Iberis:'narrow', Iris:'strap', Jeffersonia:'broad', Kalimeris:'narrow', Kirengeshoma:'lobed', Knautia:'lyrate',
+  Kniphofia:'strap', Koeleria:'thread', Lamium:'small', Lamprocapnos:'ternate', Lavandula:'needle',
+  Leucanthemum:'lance', Leymus:'ribbon', Liatris:'narrow', Ligularia:'broad', Linum:'needle', Liriope:'ribbon',
+  Lobelia:'lance', Lupinus:'fingers', Luzula:'ribbon', Maianthemum:'oval', Manfreda:'', Matteuccia:'fern',
+  Melampodium:'narrow', Melica:'blade', Mertensia:'oval', Milium:'ribbon', Mimosa:'fine', Mimulus:'lance',
+  Miscanthus:'ribbon', Mitella:'lobed', Molinia:'blade', Monarda:'oval', Muhlenbergia:'thread', Myosotis:'small',
+  Nassella:'thread', Nepeta:'small', Nolina:'', Oenothera:'lance', Omphalodes:'oval', Onoclea:'fern', Osmunda:'fern',
+  Osmundastrum:'fern', Oxalis:'trefoil', Pachysandra:'oval', Packera:'oval', Paeonia:'trefoil', Panicum:'blade',
+  Papaver:'lyrate', Penstemon:'lance', Phlomis:'oval', Phlox:'lance', Phyla:'small', Physostegia:'lance',
+  Poa:'thread', Podophyllum:'cut', Polemonium:'pinnate', Polygonatum:'oval', Polystichum:'fern', Primula:'oval',
+  Pulmonaria:'oval', Pulsatilla:'fine', Pycnanthemum:'narrow', Ratibida:'fine', Rheum:'lobed', Rhynchospora:'thread',
+  Rodgersia:'fingers', Rudbeckia:'oval', Ruellia:'oval', Salvia:'oval', Sanguinaria:'lobed', Sanguisorba:'pinnate',
+  Sarracenia:'', Saxifraga:'oval', Scabiosa:'lyrate', Schizachyrium:'blade', Scutellaria:'oval', Sesleria:'blade',
+  Silene:'oval', Silphium:'broad', Sisyrinchium:'blade', Solidago:'lance', Sorghastrum:'blade', Spartina:'blade',
+  Sphaeralcea:'lobed', Spigelia:'lance', Sporobolus:'thread', Stachys:'oval', Stachytarpheta:'oval', Stipa:'thread',
+  Stylophorum:'lyrate', Succisa:'oval', Symphyotrichum:'narrow', Symphytum:'oval', Tellima:'lobed',
+  Tetraneuris:'narrow', Thalictrum:'ternate', Thelypteris:'fern', Tiarella:'lobed', Tolmiea:'lobed',
+  Tradescantia:'ribbon', Tricyrtis:'oval', Tridens:'blade', Trillium:'broad', Tripsacum:'ribbon', Trollius:'cut',
+  Uniola:'blade', Uvularia:'oval', Vancouveria:'ternate', Verbascum:'oval', Vernonia:'lance', Veronica:'lance',
+  Veronicastrum:'lance', Vinca:'small', Viola:'broad', Yucca:'', Zinnia:'needle', Zizia:'ternate',
+};
+const GROUND_LEAF_SPECIES = {
+  'Amsonia tabernaemontana':'lance', 'Amsonia illustris':'lance', 'Artemisia ludoviciana':'narrow',
+  'Asclepias verticillata':'narrow', 'Asclepias syriaca':'oval', 'Asclepias speciosa':'oval',
+  'Bouteloua gracilis':'thread', 'Campanula persicifolia':'narrow', 'Conoclinium greggii':'cut',
+  'Coreopsis verticillata':'narrow', 'Dianthus barbatus':'lance', 'Eryngium yuccifolium':'strap',
+  'Euphorbia polychroma':'lance', 'Eurybia macrophylla':'broad',
+  'Filipendula rubra':'cut', 'Geranium macrorrhizum':'lobed', 'Geum triflorum':'fine',
+  'Helianthus salicifolius':'narrow', 'Helianthus debilis':'oval', 'Hibiscus coccineus':'fingers',
+  'Monarda punctata':'lance', 'Muhlenbergia lindheimeri':'blade', 'Oenothera lindheimeri':'narrow',
+  'Packera aurea':'broad', 'Penstemon pinifolius':'needle', 'Phlox subulata':'needle', 'Phlox stolonifera':'small',
+  'Phlox divaricata':'narrow', 'Pycnanthemum muticum':'oval', 'Pycnanthemum incanum':'oval',
+  'Rudbeckia maxima':'broad', 'Salvia yangii':'fine', 'Salvia azurea':'narrow', 'Salvia greggii':'small',
+  'Saxifraga stolonifera':'lobed', 'Silene flos-cuculi':'narrow', 'Sporobolus wrightii':'blade',
+  'Sporobolus airoides':'blade', 'Symphyotrichum novae-angliae':'lance', 'Symphyotrichum laeve':'lance',
+  'Vernonia lettermannii':'narrow', 'Zizia aptera':'broad',
+};
+
 const PLANT_KEYS = Object.keys(PLANTS);

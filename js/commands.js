@@ -3863,6 +3863,15 @@ function applySnapshot(s){ // restore every layer + refresh UI
      groundDamage afterwards: the very next bake consumes the set, and in the
      test sandbox the rAF stub runs that frame inside buildToolTray below. */
   const groundResult=applySnapshotGround(before);
+  /* ...and water restored under a perennial, or taken back from under one: its
+     record says whether its tile is ground (markLayerCacheChanged, world.js). */
+  if (!sceneMoved){
+    if (snapshotGroundTiles===false) sceneMoved=true;           // too many tiles to ask one by one
+    else if (snapshotGroundTiles) for (const k of snapshotGroundTiles){
+      const p=game.plants[k];
+      if (p && !p.removed && terrainRecWater(before.terrain[k])!==terrainRecWater(game.terrain[k])){ sceneMoved=true; break; }
+    }
+  }
   markModelChanged();
   /* The scene list holds every layer this just replaced. sceneStale's map
      identity check catches it today, but pots and seats are not in that check,

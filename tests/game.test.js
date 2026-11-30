@@ -32911,7 +32911,7 @@ test('the garden hands a bulb tile\'s clumps to the drawing, live and baked', ()
   assert(/const box=plantTileBox\(P,key,growth,clumps\);/.test(String(makePlantSprite)), 'and the bake sizes its sprite for the tile, not for one sprig');
   assert(/makePlantSprite\(key,gB,bB,season,seed,variant,detail,lB,rec\.gnd\)/.test(String(drawPlantMaybeCached)), 'from the record it is drawing');
   assert(/drawPlantMaybeCached\(c2,0,0,e\.p\.s,gB\/8,season,e\.seed,0,e\.p\.v,undefined,false,\{gnd:e\.gnd\}\)/.test(String(portraitSmallPlant)), 'the cover portrait\'s small plants');
-  assert(/plantTileBox\(P,e\.p\.s,gB\/8,e\.gnd\)/.test(String(portraitSmallPlant)) && /\(e\.gnd>1\?'\|c':''\)/.test(String(portraitSmallPlant)), 'in a picture big enough, kept apart from a potted sprig\'s');
+  assert(/plantTileBox\(P,e\.p\.s,gB\/8,e\.gnd\)/.test(String(portraitSmallPlant)) && /\(e\.gnd>=1\?'\|c'\+e\.gnd:''\)/.test(String(portraitSmallPlant)), 'in a picture big enough, kept apart from a potted sprig\'s');
   assert(/clumpDetail\(e\.detail,e\.gnd\)/.test(readRepoFile('js/renderer.js')), 'the erase ghost\'s own drawing');
   assert(/\{gnd:bulbTileClumps\(c\.x,c\.y,c\.bulb\)\}/.test(readRepoFile('js/renderer.js')), 'a selection\'s ghost, from the SOURCE tile like its seed');
   assert(/const n=bulbClumps\(plantDef\(p\.s,p\.v\)\);/.test(String(gsPaintEntities)), 'and the guidebook\'s stage, which draws a bulb tile as the garden does');
@@ -32944,6 +32944,291 @@ test('small bulbs far out share a look that has their clumps, apart from a potte
     assertEqual(plantKeyNow(own,'crocus',undefined,'Spring',1), plantKeyNow(again,'crocus',undefined,'Spring',1), 'and one key for one picture');
     assert(/#7$/.test(a.kTail) && p.kTail==='|', 'a look\'s key says it too');
   } finally { SHARE.on=wasOn; game.photo=wasPhoto; forgetSharedLooks(); }
+});
+
+/* Leafy ground (0.9.198): a perennial standing in the garden's ground lays its own
+   leaves over its tile. Which leaf is read from the plant; where and when is the
+   garden's to say. */
+function herbChoices(){
+  const out=[];
+  for (const key of PLANT_KEYS){
+    const B=PLANTS[key];
+    for (const v of [undefined].concat(Object.keys(B.cv||{}))){
+      const P=plantDef(key,v);
+      if (P.type==='grass'||P.type==='sedge'||P.type==='forb') out.push({key,v,P});
+    }
+  }
+  return out;
+}
+function latinPair(P){ const w=String(P.latin||'').replace(/^[×x]\s+/,'').split(/\s+/); return [w[0], w[0]+' '+(w[1]||'')]; }
+// every point a drawing of leafy ground reaches, curves sampled along their length; and how many times it filled and stroked
+function groundLeafTrace(P,season,growth,seed){
+  const pts=[], n={fill:0, stroke:0, styles:[]}; let cx=0, cy=0;
+  const ctx={fillStyle:'', strokeStyle:'', lineWidth:1, lineCap:'butt',
+    beginPath(){}, closePath(){},
+    moveTo(x,y){ cx=x; cy=y; pts.push([x,y]); },
+    lineTo(x,y){ cx=x; cy=y; pts.push([x,y]); },
+    quadraticCurveTo(qx,qy,x,y){
+      for (const t of [0.25,0.5,0.75,1]){ const u=1-t; pts.push([u*u*cx+2*u*t*qx+t*t*x, u*u*cy+2*u*t*qy+t*t*y]); }
+      cx=x; cy=y; },
+    fill(){ n.fill++; n.styles.push(this.fillStyle); }, stroke(){ n.stroke++; n.styles.push(this.strokeStyle); },
+  };
+  drawGroundLeaves(ctx,0,0,P,season,growth,seed);
+  return {pts,n};
+}
+
+test('every perennial names the leaf it lays on the ground', () => {
+  const usedG=new Set(), usedS=new Set(), fams=new Set(), missing=[], bad=[];
+  for (const {key,v,P} of herbChoices()){
+    const [g,sp]=latinPair(P);
+    usedG.add(g); usedS.add(sp);
+    if (GROUND_LEAF_GENUS[g]===undefined && GROUND_LEAF_SPECIES[sp]===undefined) missing.push(key+(v?':'+v:'')+' ('+P.latin+')');
+    const id=groundLeafId(P);
+    if (id && !GROUND_LEAVES[id]) bad.push(key+' -> '+id);
+    if (id) fams.add(id);
+    assertEqual(groundLeafOf(P), id ? GROUND_LEAVES[id] : null, key+': the family is the table\'s own row');
+  }
+  assertEqual(missing.slice(0,8).join(' | '), '', 'every herbaceous genus is in GROUND_LEAF_GENUS: a new plant has to say what its leaves are');
+  assertEqual(bad.join(' | '), '', 'and names a family that is drawn');
+  assertEqual(Object.keys(GROUND_LEAF_GENUS).filter(g=>!usedG.has(g)).join(','), '', 'no genus in the table that the catalog does not grow');
+  assertEqual(Object.keys(GROUND_LEAF_SPECIES).filter(s=>!usedS.has(s)).join(','), '', 'and no species');
+  for (const t of [GROUND_LEAF_GENUS, GROUND_LEAF_SPECIES]) for (const k in t) assert(t[k]==='' || !!GROUND_LEAVES[t[k]], k+' names a family: '+t[k]);
+  assertEqual(Object.keys(GROUND_LEAVES).filter(f=>!fams.has(f)).join(','), '', 'every family is some plant\'s');
+  for (const f in GROUND_LEAVES) assert(typeof GL_PAINT[GROUND_LEAVES[f].draw]==='function', f+' has a painter');
+  // the plants a gardener would check first
+  const want={echinacea:'lance', hosta:'broad', dropseed:'thread', bluestem:'blade', hakone:'ribbon', siberianiris:'strap', sanguineumgeranium:'cut',
+    heuchera:'lobed', yarrow:'fine', ostrichfern:'fern', baptisia:'trefoil', greatburnet:'pinnate', lavender:'needle', sedum:'fleshy', catmint:'small',
+    knautia:'lyrate', wildlupine:'fingers', astilbe:'ternate', betony:'oval', liatrisspicata:'narrow'};
+  for (const k in want) assertEqual(groundLeafId(plantDef(k)), want[k], k);
+  // what lays none: bulbs, water plants, woody plants, climbers, and the rosettes of spines
+  for (const key of PLANT_KEYS){
+    const P=plantDef(key);
+    if (P.type==='bulb'||P.type==='water'||P.type==='shrub'||P.type==='tree'||P.type==='vine') assertEqual(groundLeafId(P), '', key+' ('+P.type+') lays no leaves');
+    if (P.form==='agave'||P.form==='sotol'||P.form==='ocotillo') assertEqual(groundLeafId(P), '', key+' stands in gravel');
+  }
+  // a species ahead of its genus, a sedge by its own blade, a record ahead of both
+  assertEqual(groundLeafId({type:'forb',form:'cone',latin:'Coreopsis verticillata'}), 'narrow', 'threadleaf coreopsis, where the genus is lance');
+  assertEqual(groundLeafId({type:'forb',form:'cone',latin:'Coreopsis lanceolata'}), 'lance');
+  assertEqual(groundLeafId({type:'sedge',form:'bunchgrass',latin:'Carex x',look:{leafW:0.8}}), 'thread', 'a fine sedge');
+  assertEqual(groundLeafId({type:'sedge',form:'bunchgrass',latin:'Carex x',look:{leafW:2.6}}), 'ribbon', 'a broad one');
+  assertEqual(groundLeafId({type:'sedge',form:'bunchgrass',latin:'Carex x',look:{leafW:1.4}}), 'blade');
+  assertEqual(groundLeafId({type:'forb',form:'cone',latin:'Echinacea x',look:{groundLeaf:'oval'}}), 'oval', 'a record may say');
+  assertEqual(groundLeafId({type:'forb',form:'cone',latin:'Echinacea x',look:{groundLeaf:false}}), '', 'and may say none');
+  assertEqual(groundLeafId({type:'forb',form:'cone',latin:'Nosuchgenus x'}), 'lance', 'an unlisted forb falls back to a lance leaf');
+  assertEqual(groundLeafId({type:'grass',form:'bunchgrass',latin:'Nosuchgenus x'}), 'blade', 'and a grass to a blade');
+  assertEqual(groundLeafId({type:'forb',form:'rosette',latin:'Nosuchgenus x',look:{leafShape:'sword'}}), '', 'a rosette of spines lays none, whatever its genus');
+  assertEqual(groundLeafId({type:'forb',form:'rosette',latin:'Nosuchgenus x',look:{}}), 'lance', 'a soft rosette does');
+  assertEqual(groundLeafId({type:'forb',form:'agave',latin:'Nosuchgenus x'}), '');
+});
+
+test('leafy ground is drawn only for a tile in the ground, under the plant and its shadow', () => {
+  for (const key of ['echinacea','hosta','dropseed','heuchera','yarrow','ostrichfern','lavender']){
+    const plain=plantCallsAt(0,0,key,undefined,'Summer',4242,undefined), on=plantCallsAt(0,0,key,undefined,'Summer',4242,{clumps:1});
+    assert(on.length>plain.length, key+': a ground tile draws more than the plant');
+    const head=plain.split('\n').slice(0,2).join('\n')+'\n', tail=plain.slice(head.length);
+    assertEqual(head, 'save()\ntranslate(0,0)\n', 'the plant begins by moving to its foot');
+    assert(on.startsWith(head) && on.endsWith(tail), key+': and what it adds comes first, before the shadow: the rest is the plant call for call');
+    // a count of 0, a detail with no count, and no detail at all are the plant's own picture (the catalog, a pot)
+    assertEqual(plantCallsAt(0,0,key,undefined,'Summer',4242,{clumps:0}), plain, key+': a count of 0 is the plant alone');
+    assertEqual(plantCallsAt(0,0,key,undefined,'Summer',4242,{}), plain, key+': and so is a detail with no count');
+    // winter: snow lies on the ground
+    assertEqual(plantCallsAt(0,0,key,undefined,'Winter',4242,{clumps:1}), plantCallsAt(0,0,key,undefined,'Winter',4242,undefined), key+': nothing under snow');
+  }
+  // what lays none draws as it did
+  for (const key of ['crocus','whiteoak','waterlily','yucca']){
+    if (!PLANTS[key]) continue;
+    const season=PLANTS[key].type==='bulb'?'Spring':'Summer';
+    assertEqual(plantCallsAt(0,0,key,undefined,season,7,{clumps:1}), plantCallsAt(0,0,key,undefined,season,7,undefined), key+' is untouched');
+  }
+  // a tile of several clumps lays it once, before the first sprig
+  const calls=[]; const was=drawGroundLeaves;
+  drawGroundLeaves=function(c,x,y){ calls.push([x,y]); };
+  try{
+    const ctx=document.createElement('canvas').getContext('2d');
+    drawPlant(ctx,10,20,'echinacea',1,'Summer',5,0,undefined,1,{clumps:3});
+    assertEqual(JSON.stringify(calls), '[[10,20]]', 'once for the tile, at the tile\'s middle, not once a sprig');
+    calls.length=0;
+    drawPlant(ctx,10,20,'echinacea',1,'Summer',5,0,undefined,1,{clumps:1});
+    assertEqual(JSON.stringify(calls), '[[0,0]]', 'and for one plant, at its foot (inside its own translate)');
+    calls.length=0;
+    drawPlant(ctx,10,20,'echinacea',1,'Summer',5,0,undefined,1,undefined);
+    assertEqual(calls.length, 0, 'never for a picture that is not a tile');
+  } finally { drawGroundLeaves=was; }
+  for (const f of ['js/library.js','js/tray.js','js/screens.js','js/io.js','js/collections.js','js/photos.js','js/guide.js'])
+    assert(!/drawGroundLeaves\(|plantTileGnd\(/.test(readRepoFile(f)), f+' draws a plant as its own picture');
+});
+
+test('leafy ground grows in with the plant, follows the season, and is thatch where only seedheads stand', () => {
+  const P=plantDef('echinacea');
+  const at=g=>groundLeafTrace(P,'Summer',g,99);
+  assertEqual(at(0.12).pts.length, 0, 'nothing at the spring crown');
+  assertEqual(at(GROUND_LEAF.FROM).pts.length, 0, 'nor until the plant is a fifth grown');
+  const half=at(0.45), full=at(1), over=at(GROUND_LEAF.FULL+0.05);
+  assert(half.pts.length>0 && half.pts.length<full.pts.length, 'part grown: fewer leaves ('+half.pts.length+' < '+full.pts.length+')');
+  assertEqual(over.pts.length, full.pts.length, 'all of it by two thirds grown');
+  const reach=t=>Math.max(...t.pts.map(p=>Math.abs(p[0])));
+  assert(reach(half)<=reach(full)+0.01, 'and no further out');
+  assertEqual(groundLeafTrace(P,'Winter',1,99).pts.length, 0, 'none under snow');
+  assert(AMBIENCE.Winter.snow, '(winter is the season with snow)');
+  // the season's own leaf colour
+  const sum=full.n.styles.join(' '), fall=groundLeafTrace(P,'Fall',1,99).n.styles.join(' ');
+  assert(P.sea.Fall.fol && P.sea.Fall.fol!==P.sea.Summer.fol && sum!==fall, 'fall colour reaches the ground');
+  // seedheads and no leaves: thatch, thinner and in a dead-leaf colour; nothing at all: nothing
+  const dry={type:'forb',form:'cone',latin:'Echinacea x',h:30,sea:{Fall:{seed:'#3a2a1c'},Summer:{fol:'#5f8a55'},Spring:{}}};
+  const th=groundLeafTrace(dry,'Fall',1,99), gr=groundLeafTrace(dry,'Summer',1,99);
+  assert(th.pts.length>0 && th.pts.length<gr.pts.length, 'thatch is thinner than foliage');
+  assert(th.n.styles.every(s=>s!==gr.n.styles[0]), 'and not the leaf colour');
+  // its lightest leaves: the seed colour halfway to straw, at the dry tone; a living plant's are its leaf colour at the lit tone
+  const cl=v=>Math.max(0,Math.min(255,Math.round(v))), ink=(c,m)=>'rgb('+cl(c[0]*m)+','+cl(c[1]*m)+','+cl(c[2]*m)+')';
+  assert(th.n.styles.includes(ink([(0x3a+154)/2,(0x2a+138)/2,(0x1c+102)/2],GL_TONES_DRY[2])), 'thatch is drawn in the dry tones: '+th.n.styles.join(' '));
+  assert(gr.n.styles.includes(ink([0x5f,0x8a,0x55],GL_TONES[2])) && GL_TONES[2]!==GL_TONES_DRY[2], 'and foliage in the living ones');
+  assertEqual(groundLeafTrace(dry,'Spring',1,99).pts.length, 0, 'a season with neither leaf nor seedhead lays nothing');
+  // off altogether (?leafy=0)
+  const wasOn=GROUND_LEAF.on;
+  try{ GROUND_LEAF.on=false; assertEqual(at(1).pts.length, 0, 'the flag turns it off'); assert(!tileCovers(P,1), 'and the key and box know'); }
+  finally { GROUND_LEAF.on=wasOn; }
+});
+
+test('leafy ground stays inside the box its plant\'s sprite is baked into, and close to its tile', () => {
+  const bad=[]; let checked=0, widest=0, lowest=0;
+  const RX=TILE_W/2, RY=TILE_H/2;
+  for (const {key,v,P} of herbChoices()){
+    if (!groundLeafOf(P)) continue;
+    const box=plantTileBox(P,key,1,1);
+    assert(box.halfW>=GROUND_LEAF.HALF && box.bot>=GROUND_LEAF.BOT, key+': the box of a tile holds the patch');
+    for (const seed of [3,771,90210]){
+      const season=SEASONS.find(sn=>!AMBIENCE[sn].snow && P.sea[sn] && (P.sea[sn].fol||P.sea[sn].seed)); if (!season) continue;
+      const t=groundLeafTrace(P,season,1,seed); checked++;
+      for (const p of t.pts){
+        widest=Math.max(widest,Math.abs(p[0])); lowest=Math.max(lowest,p[1]);
+        if (Math.abs(p[0])>box.halfW-1 || p[1]>box.bot-1 || -p[1]>box.top-1){ bad.push(key+(v?':'+v:'')+' '+p.map(q=>q.toFixed(1))); break; }
+      }
+      assert(t.n.fill+t.n.stroke<=8, key+': at most four fills of wash and four of leaves and ribs ('+(t.n.fill+t.n.stroke)+')');
+    }
+  }
+  assert(checked>2000, 'the check drew something: '+checked);
+  assertEqual(bad.slice(0,6).join(' | '), '', 'every leaf is inside the sprite');
+  assert(widest<=RX*1.02 && lowest<=RY*1.06, 'and no leaf lies past its tile\'s own corners ('+widest.toFixed(1)+' of '+RX+', '+lowest.toFixed(1)+' of '+RY+')');
+  // toward the middle of an edge it is the tile's shape, not the ellipse through its corners: a path beside it keeps its edge
+  // (leaves that lie flat: a grass blade arches up and a needle stands, and up the screen is height, not ground)
+  for (const {key,P} of ['echinacea','hosta','heuchera','catmint','baptisia','ostrichfern'].map(k=>({key:k,P:plantDef(k)}))){
+    let far=0;
+    for (const seed of [1,2,3,4,5,6]) for (const p of groundLeafTrace(P,'Summer',1,seed).pts){
+      const u=p[0]/RX, w=p[1]/RY; far=Math.max(far,(Math.abs(u)+Math.abs(w)));   // 1 on the tile's edge
+    }
+    assert(far<1.32, key+': leaves lean over the tile\'s edge by under a third of its half-width ('+far.toFixed(2)+')');
+  }
+  assert(Math.abs(glReach(1,0)-1)<1e-9 && Math.abs(glReach(Math.SQRT1_2,Math.SQRT1_2)-(1-GL_DIAG/4))<1e-9, 'the reach is whole toward a corner and drawn in toward an edge');
+  // a plant taller than the patch keeps the box it had; a low one is widened and no more
+  const tall=plantDef('bluestem'), b0=plantDrawBox(tall,'bluestem',1);
+  if (b0.halfW>=GROUND_LEAF.HALF && b0.bot>=GROUND_LEAF.BOT) assertEqual(JSON.stringify(plantTileBox(tall,'bluestem',1,1)), JSON.stringify(b0), 'a box already big enough is left alone');
+  const low=herbChoices().find(c=>groundLeafOf(c.P) && plantDrawBox(c.P,c.key,1).halfW<GROUND_LEAF.HALF);
+  assert(!!low, 'some plant is narrower than its tile');
+  const lb=plantTileBox(low.P,low.key,1,1), l0=plantDrawBox(low.P,low.key,1);
+  assertEqual(lb.halfW, GROUND_LEAF.HALF, low.key+': widened to the patch'); assertEqual(lb.top, l0.top, 'and no taller');
+  assertEqual(JSON.stringify(plantTileBox(low.P,low.key,1,0)), JSON.stringify(l0), 'in a pot it is the plain box');
+});
+
+test('the same tile lays the same leaves every time, and every tone reads the same random stream', () => {
+  const wasM=mulberry; const counts=[];
+  try{
+    for (const fam of Object.keys(GROUND_LEAVES)){
+      const P={type:'forb',form:'cone',latin:'Nosuch x',h:28,heightIn:28,look:{groundLeaf:fam},sea:{Summer:{fol:'#5f8a55'}}};
+      counts.length=0;
+      mulberry=function(seed){ const r=wasM(seed), c={n:0}; counts.push(c); return ()=>{ c.n++; return r(); }; };
+      const a=groundLeafTrace(P,'Summer',1,1234);
+      const used=counts.map(c=>c.n);
+      mulberry=wasM;
+      assert(used.length>=3 && used.length<=4, fam+': a pass a tone, and one more for ribs ('+used.length+')');
+      assert(used.every(n=>n===used[0]) && used[0]>0, fam+': every pass draws the same numbers ('+used.join(',')+')');
+      const b=groundLeafTrace(P,'Summer',1,1234), c2=groundLeafTrace(P,'Summer',1,1235);
+      assertEqual(JSON.stringify(a.pts), JSON.stringify(b.pts), fam+': the same seed, the same leaves');
+      assert(JSON.stringify(a.pts)!==JSON.stringify(c2.pts), fam+': another tile, other leaves');
+      assert(a.pts.length>40, fam+': and it draws leaves ('+a.pts.length+' points)');
+    }
+  } finally { mulberry=wasM; }
+  // leaves follow the size of the plant
+  assert(groundLeafScale({heightIn:6})<groundLeafScale({heightIn:24}) && groundLeafScale({heightIn:24})<groundLeafScale({heightIn:60}), 'a small plant lays small leaves');
+  assert(groundLeafScale({heightIn:1})>=0.78 && groundLeafScale({heightIn:400})<=1.3, 'within bounds');
+});
+
+test('a perennial\'s scene record says whether its tile is ground, and its sprite is kept apart from a potted one\'s', () => {
+  setup(21,21);
+  forgetSharedLooks();
+  setTile('terrain','5,5',{k:'bed',c:'soil',t:1}); setTile('plants','5,5',{s:'echinacea',d:-400,t:1});
+  setTile('plants','7,5',{s:'echinacea',d:-400,t:1});                                   // in lawn
+  setTile('pots','12,10',{style:'terracotta',size:'p18',t:1}); setTile('plants','12,10',{s:'echinacea',d:-400,t:1});
+  setTile('terrain','9,9',{k:'water',c:'pond',t:1}); setTile('plants','9,9',{s:'tussocksedge',d:-400,t:1});
+  setTile('terrain','3,9',{k:'bed',c:'soil',t:1}); setTile('plants','3,9',{s:'tussocksedge',d:-400,t:1});
+  setTile('plants','15,15',{s:'whiteoak',d:-4000,t:1});
+  setTile('bulbs','5,5',{s:'crocus',d:-400,t:1});
+  buildScene(800,600);
+  const at=(x,y,k)=>scene.ents.find(e=>e.kind===(k||SCENE_K.PLANT) && e.x===x && e.y===y);
+  assertEqual(at(5,5).gnd, 1, 'a coneflower in a bed stands in the ground');
+  assertEqual(at(7,5).gnd, 1, 'and so does one in lawn');
+  assertEqual(at(12,10).gnd, 0, 'one in a pot is its own picture');
+  assert(plantDef('tussocksedge').wades, '(tussock sedge may stand in water)');
+  assertEqual(at(9,9).gnd, 0, 'a sedge standing in water lays nothing on it');
+  assertEqual(at(3,9).gnd, 1, 'the same sedge on wet ground does');
+  assertEqual(at(15,15).gnd, 0, 'a tree is not a tile of ground');
+  assertEqual(at(5,5,SCENE_K.BULB).gnd, 7, 'and the crocus under the coneflower keeps its clumps');
+  assertEqual(plantTileGnd(5,5,game.plants['5,5']), 1, 'a selection\'s ghost asks the same question of the same tile');
+  assertEqual(plantTileGnd(12,10,game.plants['12,10']), 0);
+  // the key: one slot for the clump, two pictures
+  const g=at(5,5), pot=at(12,10);
+  assert(/~$/.test(g.kTail) && !/~/.test(pot.kTail), 'leafy ground closes the key of the plant that has it');
+  assert(!/~/.test(at(15,15).kTail) && !/~/.test(at(5,5,SCENE_K.BULB).kTail), 'and no other');
+  const k1=plantKeyNow(g,'echinacea',undefined,'Summer',1);
+  const twin={gnd:0}; bakePlantKeyParts(twin,'echinacea',undefined,'Summer',g.seed,undefined);
+  assertEqual(g.kSlot.split('|').slice(0,3).join('|'), twin.kSlot.split('|').slice(0,3).join('|'), 'the same clump is the same slot, in the ground or in a pot');
+  assert(k1!==plantKeyNow(twin,'echinacea',undefined,'Summer',1), 'but another key, so a potted plant is never handed the picture with leaves under it');
+  // what drawPlant is handed
+  assertEqual(JSON.stringify(clumpDetail(undefined,1)), '{"clumps":1}', 'one plant in the ground');
+  assertEqual(clumpDetail(undefined,1), clumpDetail(undefined,1), 'one object, not one a draw');
+  assertEqual(clumpDetail(undefined,0), undefined, 'and nothing for a pot');
+  // far out, small plants share a look: one with leafy ground, another without
+  const wasOn=SHARE.on, wasPhoto=game.photo;
+  try{
+    SHARE.on=true; game.photo=false;
+    const mk=(seed,gnd)=>{ const r={gnd}; bakePlantKeyParts(r,'echinacea',undefined,'Summer',seed,undefined); return r; };
+    const a=mk(11,1), b=mk(15,1), p=mk(19,0);
+    setShareScale(SHARE.PX/(a.big+1));
+    const la=sharedPlantRec(a,1,undefined,11), lb=sharedPlantRec(b,1,undefined,15), lp=sharedPlantRec(p,1,undefined,19);
+    assert(la.shared && la===lb, 'two ground tiles of one look share it');
+    assert(lp.shared && lp!==la && lp.kSlot!==la.kSlot, 'a potted plant of that look has a slot of its own');
+    assertEqual(la.gnd, 1); assertEqual(lp.gnd, 0);
+    assert(/~$/.test(la.kTail) && lp.kTail==='|', 'and the look\'s key says which');
+  } finally { SHARE.on=wasOn; game.photo=wasPhoto; forgetSharedLooks(); }
+  // the bake and the ghost
+  assert(/if \(clumps>=1\) spriteDetail\.clumps=clumps;/.test(String(makePlantSprite)), 'a sprite bake hands drawPlant the tile');
+  assert(/drawGroundLeaves\(c2,0,0,P,season,growth,seed>>>0\)/.test(String(stampBulbTile)), 'and a tile baked from one sprig lays its ground first');
+  assert(/\{gnd:gd\?0:plantTileGnd\(c\.x,c\.y,c\.plant\)\}/.test(readRepoFile('js/renderer.js')), 'a selection\'s ghost asks for the SOURCE tile\'s ground, like its seed');
+});
+
+test('water put under a perennial, or taken away, is a change to its scene record', () => {
+  setup(15,15);
+  setTile('terrain','4,4',{k:'bed',c:'soil',t:1}); setTile('plants','4,4',{s:'tussocksedge',d:-400,t:1});
+  setTile('terrain','8,8',{k:'bed',c:'soil',t:1});
+  buildScene(800,600);
+  const rec=()=>scene.ents.find(e=>e.kind===SCENE_K.PLANT && e.x===4 && e.y===4);
+  assertEqual(rec().gnd, 1);
+  let r0=game.sceneRev;
+  setTile('terrain','4,4',{k:'bed',c:'mulch',t:2});
+  assertEqual(game.sceneRev, r0, 'another bed material under a plant is not the scene\'s business');
+  setTile('terrain','8,8',{k:'water',c:'pond',t:2});
+  assertEqual(game.sceneRev, r0, 'nor is water where nothing is planted');
+  setTile('terrain','4,4',{k:'water',c:'pond',t:3});
+  assert(game.sceneRev>r0, 'water under the sedge is');
+  buildScene(800,600);
+  assertEqual(rec().gnd, 0, 'and its record says so');
+  r0=game.sceneRev;
+  clearTile('terrain','4,4');
+  assert(game.sceneRev>r0, 'and so is taking the water away');
+  buildScene(800,600);
+  assertEqual(rec().gnd, 1);
+  assert(terrainRecWater({k:'water'}) && !terrainRecWater({k:'water',removed:true}) && !terrainRecWater(undefined) && !terrainRecWater({k:'bed'}));
+  // and an undo that restores it
+  assert(/terrainRecWater\(before\.terrain\[k\]\)!==terrainRecWater\(game\.terrain\[k\]\)/.test(String(applySnapshot)), 'an undo asks the same of the tiles it moved');
 });
 
 test('a bulb tile baked small is one sprig set down at every spot', () => {

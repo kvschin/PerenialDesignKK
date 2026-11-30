@@ -786,8 +786,18 @@ function noteSceneEdit(layer,key,fresh){
 function resetSceneEdits(){ SCENE_EDITS.list.length=0; SCENE_EDITS.base=game.sceneRev; SCENE_EDITS.n=0; }
 // is this plant record a live tree or shrub: the only kinds the tree and shrub indexes hold
 function plantRecWoody(p){ return !!p && !p.removed && isWoodyDef(plantDef(p.s,p.v)); }
+// is this terrain record water (a tombstone or nothing is not)
+function terrainRecWater(t){ return !!t && !t.removed && t.k==='water'; }
 function markLayerCacheChanged(layer,key,was){
   LAYER_REV[layer]=(LAYER_REV[layer]||0)+1;
+  /* Terrain is not the scene's business, with one exception. A perennial's
+     record says whether its tile is ground (plantTileGnd, renderer.js: that is
+     what lays leafy ground under it), and water is not ground. So water put
+     under a plant that stands in it, or taken from under one, moves the scene;
+     every other terrain edit, lawn laid over a planting included, leaves it be. */
+  if (layer==='terrain' && was && key!==undefined && terrainRecWater(was.old)!==terrainRecWater(game.terrain[key])){
+    const p=game.plants[key]; if (p && !p.removed) game.sceneRev++;
+  }
   const c=LAYER_CACHES[layer] || {scene:1, plants:1, trace:1, pots:1, pergolas:1, shade:1};   // unknown layer: assume the worst
   if (c.scene){
     if (was && (layer==='plants' || layer==='bulbs')) noteSceneEdit(layer,key,was.fresh);

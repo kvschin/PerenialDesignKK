@@ -9890,6 +9890,348 @@ function drawPalmSedge(ctx,P,L,S,H,sway,rnd,stemFor,a2,head,drawSeed,snow){
    of its drawn height: plantDrawBox keeps a climber's sprite wide and deep
    enough for exactly this, so a wide frame can never clip the plant on it. */
 const CLIMB_REACH = 0.72;
+/* ---------- leafy ground (0.9.198) ----------
+   A perennial in the ground is drawn standing on its own low foliage: leaves
+   lying out over its tile, in the plant's own leaf, in the season's own colour.
+
+   Why: ground is drawn at about 3 px an inch and a plant's height at 1.75
+   (HERB_SCALE), and a clump's width follows its height, so a clump covers a
+   little over half the width it really has. Planted a tile apart, which is how
+   close the plants really stand, a border showed bare soil between every plant
+   where the real one shows none. This is the missing part of each plant, laid
+   flat where it would be.
+
+   WHICH leaf is a fact about the plant, and it is read, not drawn per plant:
+   `look.groundLeaf` on a record (a family below, or false for none), else the
+   species in GROUND_LEAF_SPECIES, else a sedge's own blade width, else its
+   genus in GROUND_LEAF_GENUS (plants.js). A grass lays blades, a hosta broad
+   ribbed leaves, a geranium cut ones, a yarrow feathers, a fern fronds. Bulbs,
+   water plants, woody plants, climbers and the desert rosettes lay none.
+
+   WHEN: only for a tile the garden says is in the ground (a scene record's
+   `gnd`, renderer.js; drawPlant sees it as detail.clumps of 1 or more). A
+   plant in a pot, on water, in the catalog, the Library, a chip or the menu is
+   its own picture and nothing else. It grows in with the plant: nothing at the
+   spring crown, all of it by two thirds grown. A season with seedheads and no
+   leaves leaves a thinner thatch in a dead-leaf colour. Under snow, nothing:
+   the snow is what lies on the ground.
+
+   WHERE: the tile, with its corners rounded and a little past the middle of
+   its edges (glReach), so two neighbours close over the soil between them and
+   a plant beside a path leans an inch or two over it and no more. It is drawn before the
+   plant's ground shadow, which then falls on it.
+
+   Cost: three wash ellipses, then three fills (a dark, a middle and a light
+   tone, the light ones last and so on top) and at most one stroke for ribs.
+   Each tone's pass re-runs the same random stream and keeps its own third of
+   the leaves, so nothing is stored. It is drawn inside the plant's own picture,
+   so everything that already knows when a plant's picture changes (the sprite
+   key, the stand-ins, the look-ahead, the shared looks, the far picture, the
+   portrait) knows about this too, and nothing new is invalidated. */
+// ?leafy=0 (GROUND_LEAF.on=false) draws no leafy ground, for an A/B: it must be set before a garden is opened,
+// since a scene record's sprite key says whether its tile carries any (tileCovers)
+const GROUND_LEAF={on: typeof location==='undefined' || !/[?&]leafy=0(&|$)/.test(location.search), FROM:0.2, FULL:0.7, THATCH:0.55, HALF:40, BOT:23, seed:0x7ea5c0de};
+/* The families. `draw` names the painter; lengths and widths are draw units for
+   a plant about two feet tall (groundLeafScale sizes them to the plant); `n` is
+   how many leaves a full tile carries; `wash` how much of the soil the foliage
+   under the leaves hides. */
+const GROUND_LEAVES={
+  // grasses and the grass-like: blades arching up and over
+  blade:  {draw:'blade', len:18, w:1.25, n:34, arch:0.34, wash:0.9},
+  thread: {draw:'blade', len:16.5, w:0.6, n:56, arch:0.46, stroke:true, wash:0.86},
+  ribbon: {draw:'blade', len:18, w:2.0, n:24, arch:0.3, wash:0.92},
+  strap:  {draw:'blade', len:19.5, w:2.3, n:17, arch:0.14, wash:0.9},
+  // simple leaves; `at` is where along the leaf it is widest. Small ones come in opposite pairs
+  lance:  {draw:'leaf', len:13, hw:2.4, at:0.36, n:26, rib:true, wash:0.92},
+  narrow: {draw:'leaf', len:12, hw:1.2, at:0.5, n:36, wash:0.88},
+  oval:   {draw:'leaf', len:10.6, hw:3.5, at:0.44, n:22, rib:true, wash:0.94},
+  broad:  {draw:'leaf', len:15, hw:6.0, at:0.34, n:13, rib:true, wash:0.97},
+  small:  {draw:'pairs', len:3.4, hw:1.5, at:0.5, n:30, wash:0.94},
+  // a lance leaf cut into lobes down each side (thistle, poppy, scabious), and a fern's frond
+  lyrate: {draw:'frond', len:14.5, hw:4.0, pairs:4, notch:0.52, n:15, rib:true, wash:0.92},
+  fern:   {draw:'frond', len:18, hw:3.7, pairs:8, notch:0.44, n:14, rib:true, wash:0.92},
+  // round leaves seen from above: scalloped, cut to the middle, cut into fingers, and small ones in threes
+  lobed:  {draw:'lobed', r:6.3, lobes:7, depth:0.2, n:14, sinus:true, veins:true, wash:0.96},
+  cut:    {draw:'lobed', r:7.0, lobes:5, depth:0.64, n:14, veins:true, wash:0.92},
+  fingers:{draw:'lobed', r:7.6, lobes:8, depth:0.8, n:12, wash:0.9},
+  ternate:{draw:'lobed', r:3.5, lobes:3, depth:0.36, n:34, wash:0.92},
+  fleshy: {draw:'lobed', r:3.9, lobes:6, depth:0.5, n:18, wash:0.94},
+  // finely cut leaves, drawn as lines: a midrib and its side cuts
+  fine:   {draw:'fine', len:13, pairs:6, n:20, wash:0.88},
+  // leaves of leaflets: three from a point, or pairs along a stalk
+  trefoil:{draw:'trefoil', len:6.2, hw:2.4, at:0.5, n:15, wash:0.92},
+  pinnate:{draw:'pinnate', len:14, hw:1.5, at:0.5, pairs:4, n:12, rib:true, wash:0.9},
+  // needle leaves in a cushion
+  needle: {draw:'needle', len:5.2, n:78, tufts:13, wash:0.94},
+};
+// the family a plant's ground leaves come from, by name ('' for none)
+function groundLeafId(P){
+  if (!P) return '';
+  const L=P.look||{};
+  if (L.groundLeaf!==undefined) return L.groundLeaf||'';
+  const t=P.type, f=P.form;
+  if (t!=='grass' && t!=='sedge' && t!=='forb') return '';        // bulbs, water plants, woody plants, climbers
+  // a rosette of spines stands in gravel, and that is the picture
+  if (f==='agave'||f==='sotol'||f==='ocotillo'||f==='cycad'||f==='fanpalm'||(f==='rosette'&&L.leafShape)) return '';
+  const w=String(P.latin||'').replace(/^[×x]\s+/,'').split(/\s+/);
+  const sp=GROUND_LEAF_SPECIES[w[0]+' '+(w[1]||'')];
+  if (sp!==undefined) return sp;
+  if (t==='sedge' && L.leafW>0) return L.leafW<=0.95 ? 'thread' : L.leafW>=2 ? 'ribbon' : 'blade';
+  const g=GROUND_LEAF_GENUS[w[0]];
+  if (g!==undefined) return g;
+  return t==='forb' ? 'lance' : 'blade';
+}
+const _glFam=new WeakMap();
+function groundLeafOf(P){
+  if (!P) return null;
+  let f=_glFam.get(P);
+  if (f===undefined){ f=GROUND_LEAVES[groundLeafId(P)]||null; _glFam.set(P,f); }
+  return f;
+}
+// whether a tile drawn as `gnd` clumps of this plant carries leafy ground (the sprite key and box ask too)
+function tileCovers(P,gnd){ return gnd>=1 && GROUND_LEAF.on && !!groundLeafOf(P); }
+// leaves follow the size of the plant: a miniature hosta's are small, a giant's large
+function groundLeafScale(P){
+  const k=0.72+(P.heightIn||P.h||24)/90;
+  return k<0.78?0.78:k>1.3?1.3:k;
+}
+const _glR=new Float64Array(4);
+/* One leaf of a plant whose leaves spring from the crown and lie outward, as a
+   basal rosette or a grass clump does seen from above: the i-th by the golden
+   angle, so any count spreads evenly round the foot. Two in three reach the
+   edge of the patch, and their tips are its outline; the third stops halfway
+   and fills between. Leaves at the foot itself would be under the plant. Sets
+   _glR to the leaf's angle, how far out its tip is (in the tile's unit disc,
+   before glFoot draws it in toward the tile's edges), its length and its tone. Always four random numbers, so every pass of a
+   painter reads the same stream whatever it keeps. */
+/* The patch is the tile's own shape with its corners rounded, not an ellipse:
+   1 toward the tile's four corners, less toward the middle of its edges (0.85
+   there, where the ellipse through the corners would stand 0.29 of the tile
+   past the edge). So two neighbours meet along their shared edge, four close
+   the corner between them, and a plant beside a path leans over it by an inch
+   or two. ca, sa: the direction's cosine and sine. */
+const GL_DIAG=0.62;
+function glReach(ca,sa){ return 1-GL_DIAG*ca*ca*sa*sa; }
+// how far out a leaf's FOOT is, for a tip at tipR and a leaf L long
+function glFoot(tipR,L,RX,ca,sa){ const d=tipR*glReach(ca,sa)-L/RX; return d<0.03?0.03:d; }
+// one ring of the wash: the same rounded diamond, as four curves
+function glPad(ctx,x,y,rx,ry){
+  const cx=rx*0.74, cy=ry*0.74;
+  ctx.moveTo(x+rx,y); ctx.quadraticCurveTo(x+cx,y+cy,x,y+ry); ctx.quadraticCurveTo(x-cx,y+cy,x-rx,y);
+  ctx.quadraticCurveTo(x-cx,y-cy,x,y-ry); ctx.quadraticCurveTo(x+cx,y-cy,x+rx,y);
+}
+function glRay(rnd,i,len,RX){
+  const th=i*2.39996+(rnd()-0.5)*0.7, tipR=i%3===2 ? 0.48+rnd()*0.18 : 0.8+rnd()*0.17, L=len*(0.78+rnd()*0.44);
+  _glR[0]=th; _glR[1]=tipR; _glR[2]=L; _glR[3]=(rnd()*3)|0;
+}
+// one leaf as two curves: from its foot to its tip and back, widest `at` of the way along
+function glLens(ctx,bx,by,tx,ty,w,at){
+  const dx=tx-bx, dy=ty-by, sl=Math.sqrt(dx*dx+dy*dy)||1, nx=-dy/sl*w*2, ny=dx/sl*w*2;
+  const mx=bx+dx*at, my=by+dy*at;
+  ctx.moveTo(bx,by); ctx.quadraticCurveTo(mx+nx,my+ny,tx,ty); ctx.quadraticCurveTo(mx-nx,my-ny,bx,by);
+}
+/* The painters. Each is called once a tone (0, 1, 2) and adds that tone's leaves
+   to the open path, and once more with tone -1 where the family has ribs. `c` is
+   how far the foliage has grown in (0..1), `k` the plant's leaf scale. Every
+   pass draws the same random numbers in the same order, whatever it keeps.
+   blade, leaf, frond, fine and pinnate lay leaves out from the crown (glRay);
+   lobed, trefoil, pairs and needle scatter theirs over the patch, as leaves on
+   stalks and stems are. */
+const GL_PAINT={
+  blade(ctx,x,y,F,k,c,rnd,tone){
+    const RX=TILE_W/2, RY=TILE_H/2;
+    const n=Math.max(6,Math.round(F.n*(0.4+0.6*c)/k)), len=F.len*k*(0.6+0.4*c), w=F.w*k, a0=rnd()*6.283;
+    for (let i=0;i<n;i++){
+      glRay(rnd,i,len,RX);
+      const L=_glR[2], lift=L*F.arch*(0.55+rnd()*0.9);
+      if (_glR[3]!==tone) continue;
+      const th=a0+_glR[0], ca=Math.cos(th), sa=Math.sin(th), d=glFoot(_glR[1],L,RX,ca,sa);
+      const bx=x+ca*d*RX, by=y+sa*d*RY, dx=ca*L, dy=sa*L*0.5, tx=bx+dx, ty=by+dy, qx=bx+dx*0.45, qy=by+dy*0.45-lift;
+      if (F.stroke){ ctx.moveTo(bx,by); ctx.quadraticCurveTo(qx,qy,tx,ty); continue; }
+      const sl=Math.sqrt(dx*dx+dy*dy)||1, nx=-dy/sl*w, ny=dx/sl*w;
+      ctx.moveTo(bx-nx,by-ny); ctx.quadraticCurveTo(qx-nx*0.8,qy-ny*0.8,tx,ty);
+      ctx.quadraticCurveTo(qx+nx*0.8,qy+ny*0.8,bx+nx,by+ny); ctx.closePath();
+    }
+  },
+  leaf(ctx,x,y,F,k,c,rnd,tone){
+    const RX=TILE_W/2, RY=TILE_H/2;
+    const n=Math.max(5,Math.round(F.n*(0.4+0.6*c)/(k*k))), len=F.len*k*(0.62+0.38*c), hw=F.hw*k*(0.7+0.3*c), a0=rnd()*6.283;
+    for (let i=0;i<n;i++){
+      glRay(rnd,i,len,RX);
+      const bw=rnd();
+      if (tone>=0 && _glR[3]!==tone) continue;
+      const th=a0+_glR[0], ca=Math.cos(th), sa=Math.sin(th), L=_glR[2], d=glFoot(_glR[1],L,RX,ca,sa);
+      const bx=x+ca*d*RX, by=y+sa*d*RY, tx=bx+ca*L, ty=by+sa*L*0.5;
+      if (tone<0){ ctx.moveTo(bx,by); ctx.lineTo(bx+(tx-bx)*0.86,by+(ty-by)*0.86); continue; }
+      glLens(ctx,bx,by,tx,ty,hw*(0.62+0.38*Math.abs(sa))*(0.85+bw*0.3),F.at);
+    }
+  },
+  frond(ctx,x,y,F,k,c,rnd,tone){
+    const RX=TILE_W/2, RY=TILE_H/2, P=F.pairs;
+    const n=Math.max(4,Math.round(F.n*(0.4+0.6*c)/(k*k))), len=F.len*k*(0.62+0.38*c), hw=F.hw*k*(0.7+0.3*c), a0=rnd()*6.283;
+    for (let i=0;i<n;i++){
+      glRay(rnd,i,len,RX);
+      if (tone>=0 && _glR[3]!==tone) continue;
+      const th=a0+_glR[0], ca=Math.cos(th), sa=Math.sin(th), L=_glR[2], d=glFoot(_glR[1],L,RX,ca,sa);
+      const cx=x+ca*d*RX, cy=y+sa*d*RY, dx=ca*L, dy=sa*L*0.5, sl=Math.sqrt(dx*dx+dy*dy)||1;
+      const w=hw*(0.62+0.38*Math.abs(sa)), nx=-dy/sl*w, ny=dx/sl*w;
+      if (tone<0){ ctx.moveTo(cx,cy); ctx.lineTo(cx+dx*0.92,cy+dy*0.92); continue; }
+      // up one side, a tooth and a notch a pair, over the tip and back down the other
+      ctx.moveTo(cx,cy);
+      for (let p=0;p<P;p++){
+        const t1=(p+0.6)/(P+0.5), t2=(p+1)/(P+0.5), w1=glFrondW(t1), w2=glFrondW(t2)*(1-F.notch);
+        ctx.lineTo(cx+dx*t1+nx*w1,cy+dy*t1+ny*w1); ctx.lineTo(cx+dx*t2+nx*w2,cy+dy*t2+ny*w2);
+      }
+      ctx.lineTo(cx+dx,cy+dy);
+      for (let p=P-1;p>=0;p--){
+        const t1=(p+0.6)/(P+0.5), t2=(p+1)/(P+0.5), w1=glFrondW(t1), w2=glFrondW(t2)*(1-F.notch);
+        ctx.lineTo(cx+dx*t2-nx*w2,cy+dy*t2-ny*w2); ctx.lineTo(cx+dx*t1-nx*w1,cy+dy*t1-ny*w1);
+      }
+      ctx.closePath();
+    }
+  },
+  fine(ctx,x,y,F,k,c,rnd,tone){
+    const RX=TILE_W/2, RY=TILE_H/2, P=F.pairs;
+    const n=Math.max(5,Math.round(F.n*(0.4+0.6*c)/(k*k))), len=F.len*k*(0.62+0.38*c), a0=rnd()*6.283;
+    for (let i=0;i<n;i++){
+      glRay(rnd,i,len,RX);
+      if (_glR[3]!==tone) continue;
+      const th=a0+_glR[0], ca=Math.cos(th), sa=Math.sin(th), L=_glR[2], d=glFoot(_glR[1],L,RX,ca,sa);
+      const cx=x+ca*d*RX, cy=y+sa*d*RY, dx=ca*L, dy=sa*L*0.5, sl=Math.sqrt(dx*dx+dy*dy)||1;
+      const ux=dx/sl, uy=dy/sl, f=0.62+0.38*Math.abs(sa);
+      ctx.moveTo(cx,cy); ctx.lineTo(cx+dx,cy+dy);
+      for (let p=1;p<=P;p++){
+        const t=p/(P+1), qx=cx+dx*t, qy=cy+dy*t, sLen=L*0.27*(1-0.55*t)*f;
+        ctx.moveTo(qx,qy); ctx.lineTo(qx-uy*sLen+ux*sLen*0.55,qy+ux*sLen+uy*sLen*0.55);
+        ctx.moveTo(qx,qy); ctx.lineTo(qx+uy*sLen+ux*sLen*0.55,qy-ux*sLen+uy*sLen*0.55);
+      }
+    }
+  },
+  pinnate(ctx,x,y,F,k,c,rnd,tone){
+    const RX=TILE_W/2, RY=TILE_H/2, P=F.pairs;
+    const n=Math.max(4,Math.round(F.n*(0.4+0.6*c)/(k*k))), len=F.len*k*(0.62+0.38*c), hw=F.hw*k*(0.7+0.3*c), a0=rnd()*6.283;
+    for (let i=0;i<n;i++){
+      glRay(rnd,i,len,RX);
+      if (tone>=0 && _glR[3]!==tone) continue;
+      const th=a0+_glR[0], ca=Math.cos(th), sa=Math.sin(th), L=_glR[2], d=glFoot(_glR[1],L,RX,ca,sa);
+      const cx=x+ca*d*RX, cy=y+sa*d*RY, dx=ca*L, dy=sa*L*0.5, sl=Math.sqrt(dx*dx+dy*dy)||1;
+      if (tone<0){ ctx.moveTo(cx,cy); ctx.lineTo(cx+dx*0.9,cy+dy*0.9); continue; }
+      const ux=dx/sl, uy=dy/sl, f=0.62+0.38*Math.abs(sa), ll=L*0.3*f, w=hw*f;
+      for (let p=1;p<=P;p++){
+        const t=(p+0.3)/(P+1.2), qx=cx+dx*t, qy=cy+dy*t;
+        glLens(ctx,qx,qy,qx-uy*ll+ux*ll*0.5,qy+ux*ll+uy*ll*0.5,w,F.at);
+        glLens(ctx,qx,qy,qx+uy*ll+ux*ll*0.5,qy-ux*ll+uy*ll*0.5,w,F.at);
+      }
+      glLens(ctx,cx+dx*0.84,cy+dy*0.84,cx+dx*1.08,cy+dy*1.08,w,F.at);   // the leaflet at the end
+    }
+  },
+  lobed(ctx,x,y,F,k,c,rnd,tone){
+    const RX=TILE_W/2, RY=TILE_H/2, Lb=F.lobes, st=6.283/Lb, q=0.6;
+    const n=Math.max(3,Math.round(F.n*(0.4+0.6*c)/(k*k))), r0=F.r*k*(0.7+0.3*c), rin=1-F.depth, bulge=1.22+F.depth*0.5;
+    const dmax=Math.max(0.2,0.95-r0/RX), a0=rnd()*6.283;
+    for (let i=0;i<n;i++){
+      // a sunflower's spiral, pushed outward: most leaves stand round the plant, not under it
+      const a=a0+i*2.39996, d=dmax*Math.pow((i+0.6)/n,0.42)*(0.9+rnd()*0.2), r=r0*(0.78+rnd()*0.4), rot=rnd()*6.283, tn=(rnd()*3)|0;
+      if (tone>=0 && tn!==tone) continue;
+      const ca=Math.cos(a), sa=Math.sin(a), dd=d*glReach(ca,sa), px=x+ca*dd*RX, py=y+sa*dd*RY;
+      if (tone<0){
+        for (let l=0;l<Lb;l++){ const t=rot+l*st; ctx.moveTo(px,py); ctx.lineTo(px+Math.cos(t)*r*0.82,py+Math.sin(t)*r*0.82*q); }
+        continue;
+      }
+      // from the sinus behind the first lobe, a curve out round each lobe to the next sinus
+      const s0=rot-st/2, r1=r*rin*(F.sinus?0.25:1);
+      ctx.moveTo(px+Math.cos(s0)*r1,py+Math.sin(s0)*r1*q);
+      for (let l=0;l<Lb;l++){
+        const t=rot+l*st, s1=t+st/2, rs=(l===Lb-1) ? r1 : r*rin;
+        ctx.quadraticCurveTo(px+Math.cos(t)*r*bulge,py+Math.sin(t)*r*bulge*q, px+Math.cos(s1)*rs,py+Math.sin(s1)*rs*q);
+      }
+      ctx.closePath();
+    }
+  },
+  trefoil(ctx,x,y,F,k,c,rnd,tone){
+    const RX=TILE_W/2, RY=TILE_H/2;
+    const n=Math.max(3,Math.round(F.n*(0.4+0.6*c)/(k*k))), len=F.len*k*(0.65+0.35*c), hw=F.hw*k*(0.7+0.3*c);
+    const dmax=Math.max(0.2,0.95-len/RX), a0=rnd()*6.283;
+    for (let i=0;i<n;i++){
+      const a=a0+i*2.39996, d=dmax*Math.pow((i+0.6)/n,0.42)*(0.9+rnd()*0.2), rot=rnd()*6.283, L=len*(0.8+rnd()*0.4), tn=(rnd()*3)|0;
+      if (tn!==tone) continue;
+      const ca=Math.cos(a), sa=Math.sin(a), dd=d*glReach(ca,sa), px=x+ca*dd*RX, py=y+sa*dd*RY;
+      for (let l=-1;l<=1;l++){
+        const t=rot+l*1.05, sa=Math.sin(t);
+        glLens(ctx,px,py,px+Math.cos(t)*L,py+sa*L*0.5,hw*(0.62+0.38*Math.abs(sa)),F.at);
+      }
+    }
+  },
+  // small leaves in opposite pairs, as on a stem seen from above
+  pairs(ctx,x,y,F,k,c,rnd,tone){
+    const RX=TILE_W/2, RY=TILE_H/2;
+    const n=Math.max(4,Math.round(F.n*(0.4+0.6*c)/(k*k))), len=F.len*k*(0.65+0.35*c), hw=F.hw*k*(0.7+0.3*c);
+    const dmax=Math.max(0.2,0.95-len/RX), a0=rnd()*6.283;
+    for (let i=0;i<n;i++){
+      const a=a0+i*2.39996, d=dmax*Math.pow((i+0.6)/n,0.42)*(0.9+rnd()*0.2), rot=rnd()*6.283, L=len*(0.8+rnd()*0.4), tn=(rnd()*3)|0;
+      if (tn!==tone) continue;
+      const ka=Math.cos(a), sn=Math.sin(a), dd=d*glReach(ka,sn), px=x+ka*dd*RX, py=y+sn*dd*RY;
+      const ca=Math.cos(rot), sa=Math.sin(rot), w=hw*(0.62+0.38*Math.abs(sa));
+      glLens(ctx,px,py,px+ca*L,py+sa*L*0.5,w,F.at);
+      glLens(ctx,px,py,px-ca*L,py-sa*L*0.5,w,F.at);
+    }
+  },
+  needle(ctx,x,y,F,k,c,rnd,tone){
+    const RX=TILE_W/2, RY=TILE_H/2, T=F.tufts;
+    const per=Math.max(3,Math.round(F.n*(0.4+0.6*c)/k/T)), len=F.len*k*(0.65+0.35*c), a0=rnd()*6.283;
+    for (let i=0;i<T;i++){
+      const a=a0+i*2.39996, ca=Math.cos(a), sa=Math.sin(a), d=0.9*Math.pow((i+0.5)/T,0.45)*(0.9+rnd()*0.2)*glReach(ca,sa);
+      const px=x+ca*d*RX, py=y+sa*d*RY;
+      for (let j=0;j<per;j++){
+        const bb=(rnd()-0.5)*2.5, L=len*(0.7+rnd()*0.6);
+        if ((i+j)%3!==tone) continue;
+        const ox=(j-(per-1)/2)*0.7;
+        ctx.moveTo(px+ox,py); ctx.lineTo(px+ox+Math.sin(bb)*L,py-Math.cos(bb)*L*0.62);
+      }
+    }
+  },
+};
+// a frond's half-width along its length: quickly out to its widest, a long taper to the tip
+function glFrondW(t){ return t<0.3 ? 0.5+0.5*(t/0.3) : 1-0.9*(t-0.3)/0.7; }
+const GL_STROKED={fine:0.75, needle:0.7};
+function drawGroundLeaves(ctx,x,y,P,season,growth,seed){
+  if (!GROUND_LEAF.on) return;
+  const F=groundLeafOf(P); if (!F) return;
+  const amb=AMBIENCE[season]; if (amb && amb.snow) return;        // snow lies on the ground in winter
+  const S=(P.sea&&P.sea[season])||{};
+  let col=S.fol, live=true;
+  if (!col){ if (!S.seed) return; col=S.seed; live=false; }       // seedheads and no leaves: what is left is thatch
+  let c=(growth-GROUND_LEAF.FROM)/(GROUND_LEAF.FULL-GROUND_LEAF.FROM);
+  c=c<0?0:c>1?1:c; c=c*c*(3-2*c); if (!live) c*=GROUND_LEAF.THATCH;
+  if (c<=0.04) return;
+  const cp=colorParts(col); let r=cp[0], g=cp[1], b=cp[2];
+  if (!live){ r=(r+154)/2; g=(g+138)/2; b=(b+102)/2; }            // dead leaves: toward straw
+  const cl=v=>v<0?0:v>255?255:Math.round(v);
+  const ink=(m,a)=>a>=1 ? `rgb(${cl(r*m)},${cl(g*m)},${cl(b*m)})` : `rgba(${cl(r*m)},${cl(g*m)},${cl(b*m)},${a.toFixed(3)})`;
+  const RX=TILE_W/2, RY=TILE_H/2, A=F.wash*c;
+  // the foliage under the leaves: darker than the plant, thinning to nothing short of the tile's corners
+  // (four rings: nearly solid to four fifths of the way out, gone by the tile's corners). Under a pale
+  // plant it is held to the depth of shade under a green one: at its own silver it glowed on the soil.
+  const lum=0.3*r+0.59*g+0.11*b, wm=lum>GL_WASH_LUM ? GL_WASH_LUM/lum : 1;
+  for (let i=0;i<4;i++){
+    ctx.fillStyle=ink(GL_WASH_TONE[i]*wm,A*GL_WASH_A[i]); ctx.beginPath(); glPad(ctx,x,y,RX*GL_WASH_R[i],RY*GL_WASH_R[i]); ctx.fill();
+  }
+  const k=groundLeafScale(P), paint=GL_PAINT[F.draw], sd=((seed>>>0)^GROUND_LEAF.seed)>>>0;
+  const lw=F.stroke ? F.w*2*k : GL_STROKED[F.draw] ? GL_STROKED[F.draw]*k : 0;
+  const tones=live ? GL_TONES : GL_TONES_DRY;
+  if (lw){ ctx.lineWidth=lw; ctx.lineCap='round'; }
+  for (let t=0;t<3;t++){
+    ctx.beginPath(); paint(ctx,x,y,F,k,c,mulberry(sd),t);
+    if (lw){ ctx.strokeStyle=ink(tones[t],1); ctx.stroke(); } else { ctx.fillStyle=ink(tones[t],1); ctx.fill(); }
+  }
+  if (lw) ctx.lineCap='butt';
+  if (F.rib || F.veins){
+    ctx.beginPath(); paint(ctx,x,y,F,k,c,mulberry(sd),-1);
+    ctx.strokeStyle=ink(0.56,0.55); ctx.lineWidth=0.5*k; ctx.stroke();
+  }
+}
+const GL_TONES=[0.8,0.94,1.08], GL_TONES_DRY=[0.84,0.94,1.03];
+const GL_WASH_R=[0.95,0.88,0.79,0.6], GL_WASH_A=[0.22,0.4,0.56,0.6], GL_WASH_TONE=[0.72,0.73,0.74,0.76], GL_WASH_LUM=126;
 /* Where the clumps of a bulb tile stand (BULB_CLUMP, core.js): n offsets from
    the middle of the tile in draw units, x then y, the far ones first so a near
    clump is painted over a far one. Seeded by the tile, so a tile keeps its
@@ -9930,6 +10272,8 @@ function bulbClumpSpots(n,seed){
    while another's batches are open. */
 function drawBulbTile(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl, detail, leafStage){
   const n=Math.min(BULB_CLUMP.MAX, detail.clumps|0), one=Object.assign({},detail,{clumps:0});
+  // the tile's leafy ground, once, under every sprig (a bulb lays none: drawGroundLeaves)
+  drawGroundLeaves(ctx,x,y,plantDef(key,variant),season,growth,seed>>>0);
   const at=bulbClumpSpots(n,seed>>>0);
   // the spots are read out first: the array is the shared one
   const sx=[], sy=[];
@@ -9986,6 +10330,8 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
   const H = plantVisualH(P) * (gFloor + (1-gFloor)*growth);   // H1: herbaceous scaled up too
   const mature = growth > 0.55;
   ctx.save(); ctx.translate(x, y);
+  // a plant standing in the garden's own ground: its leafy ground first, and its shadow on that (drawGroundLeaves)
+  if (detail && detail.clumps===1) drawGroundLeaves(ctx,0,0,P,season,growth,seed>>>0);
   // soft ground shadow (canopy-wide for woody plants); a coppiced shrub's is as
   // wide as the shoots the season has brought up
   const shR = plantShadowR(P, growth)*(P.look&&P.look.coppice ? 0.35+0.65*coppiceShoot(season,leafStage) : 1);
