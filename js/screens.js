@@ -3645,6 +3645,25 @@ $('btnPlanPng').onclick=downloadPlan;
 $('btnPlanSheetPlanting').onclick=()=>setPlanSheet('planting');
 $('btnPlanSheetBulbs').onclick=()=>setPlanSheet('bulbs');
 $('btnPlanSheetSchedule').onclick=()=>setPlanSheet('schedule');
+/* Bed sheets (io.js, "bed sheets"): a garden too big for one page is an
+   overview and a page for each bed. Step through them, pick one from the list,
+   or press a bed on the overview. */
+if ($('btnPlanBedPrev')){
+  $('btnPlanBedPrev').appendChild(uiIcon('chevron-right'));
+  $('btnPlanBedNext').appendChild(uiIcon('chevron-right'));
+  $('btnPlanBedPrev').onclick=()=>setPlanBed(activePlanBed()-1);
+  $('btnPlanBedNext').onclick=()=>setPlanBed(activePlanBed()+1);
+  $('planBedPick').onchange=e=>setPlanBed(+e.target.value);
+  $('planCanvas').onclick=planCanvasPress;
+  $('planBulbCanvas').onclick=planCanvasPress;
+}
+/* Print. A bed set is prepared first (printPlan); a print that did not come
+   through the button (Ctrl+P) prepares it on the spot, and either way the
+   prepared sheets are let go once the print is done. Only while the plan is up:
+   the planting list prints through the same events. */
+if ($('btnPlanPrint')) $('btnPlanPrint').onclick=printPlan;
+window.addEventListener('beforeprint',()=>{ const s=$('planScreen'); if (s && !s.classList.contains('hidden')) preparePlanPrintNow(); });
+window.addEventListener('afterprint',()=>clearPlanPrint());
 $('btnPlanList').onclick=()=>{ closeOverlay('planScreen'); openExport(); };
 $('btnBloom').onclick=()=>{ closeOverlay('gardenMenu'); openBloomCalendar(); };
 $('btnBloomClose').onclick=()=>closeOverlay('bloomScreen');

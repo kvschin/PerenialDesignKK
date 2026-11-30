@@ -837,9 +837,19 @@ if ('serviceWorker' in navigator)
       <button class="seg-opt" id="btnPlanSheetBulbs" role="tab" aria-selected="false" hidden>Bulb plan</button>
       <button class="seg-opt" id="btnPlanSheetSchedule" role="tab" aria-selected="false" hidden>Plant schedule</button>
     </div>
-    <div class="plan-wrap"><canvas id="planCanvas"></canvas><canvas id="planBulbCanvas" hidden></canvas><canvas id="planSchedCanvas" hidden></canvas></div>
+    <!-- Bed sheets. A garden too big for one page is an overview and then a page
+         for each bed; this steps through them. Hidden for every garden that
+         fits a page, which has no such sheets. -->
+    <div class="plan-beds" id="planBedNav" hidden>
+      <button class="btn plan-bed-step prev" id="btnPlanBedPrev" aria-label="Previous sheet"></button>
+      <select id="planBedPick" aria-label="Sheet"></select>
+      <button class="btn plan-bed-step" id="btnPlanBedNext" aria-label="Next sheet"></button>
+      <span class="plan-bed-say" id="planBedSay" aria-live="polite"></span>
+    </div>
+    <div class="plan-wrap"><canvas id="planCanvas"></canvas><canvas id="planBulbCanvas" hidden></canvas><canvas id="planSchedCanvas" hidden></canvas><div class="plan-print-set" id="planPrintSet"></div></div>
     <div class="row" style="margin-top:14px">
       <button class="btn primary" id="btnPlanPng">Download PNG</button>
+      <button class="btn" id="btnPlanPrint">Print</button>
       <button class="btn" id="btnPlanList">Planting list</button>
     </div>
     <button class="back-link" id="btnPlanClose">Back to the garden</button>

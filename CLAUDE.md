@@ -7153,6 +7153,96 @@ Rough order of the logic, top to bottom (the numbering predates the split):
     are dropped, `x`/`×`/`subsp.`/`var.` are not words, accents fold to their
     letter, and a nothogenus (× Heucherella) is tagged by its name. A test tags
     every plant in the catalog at once: letters then at most a number, each once.
+    **A garden too big for one page is a SET with a sheet a bed** (0.9.209;
+    `planBedSet`, `planBedAreas`, `planBedOrder`, `planBedMerge`, `planBedFit`,
+    `planBedParts`, `planBedQty`, `planPieceResolve`, `planPieceGeometry`,
+    `planKeyNeed`, `planBedKeyBox`, `planSchedulePages`, `planSheetModel`,
+    `drawPlanBedMarks`, `drawPlanBedFrame`, `drawPlanKeyMap`, `drawPlanBedKey`,
+    `setPlanBed`, `preparePlanPrint`, io.js; `#planBedNav`, `#planPrintSet`,
+    `#btnPlanPrint`). The scale is always true and the paper grows, so a
+    16,000-plant garden drew on ONE sheet of 22 by 27 in at 1:192, its labels
+    crowded and a hundred-row schedule under it (the Detroit audit's finding
+    13). Where the DRAWING alone is over the page (`planDrawingOverPage`) and
+    the garden has beds, `shared.beds` is a bed set and the plan is an
+    OVERVIEW (the whole plot as before, each bed sheet's ground boxed and
+    numbered, no drift named, no table under it), a sheet a BED on page-sized
+    paper at one finer scale, for the planting and again for the bulbs, and the
+    SCHEDULE on pages of its own. A garden that fits a page has `beds` null and
+    is unchanged (a test).
+    *What a bed is.* A connected run of bed ground, with planting outside any
+    bed gathered with what is within two tiles of it. An area gets a sheet only
+    if it holds PAINTED planting (a drift, a bulb scatter: `bed`); trees and
+    shrubs on their own are labelled one by one and stay on the overview, which
+    names whatever is on no bed sheet (`mine` in `drawPlanSheet`). Areas within
+    `PLAN_BED_JOIN` (6) tiles that fit one page together share a sheet, which
+    is also how a tree beside a bed lands on the bed's sheet. Numbered in
+    reading order by their TOPS (`planBedOrder`): by middles, a short bed at
+    the head of a row of long ones was numbered before the bed to its left.
+    *One scale for the set*, so every sheet measures alike: the standard scale
+    finer than the overview's that takes the FEWEST sheets, and of those within
+    a sheet or `PLAN_BED_SHEETS_SLACK` (15%) of that, the finest. "The finest at
+    which half the beds go on whole" was the first rule, and on a garden with
+    one great bed among small ones it cut the great one into 24 sheets.
+    *A bed too long for a page is cut* into the fewest parts that fit, lettered
+    (6a, 6b), with a MATCH LINE on each cut side naming the sheet the bed
+    carries on to. A cut side has no margin; the others show one to three tiles
+    of the ground round the bed.
+    *The fit is measured, never estimated.* A part fits when its ground AND its
+    key do, and its key is asked of the plants that stand in that part
+    (`planBedParts` over `planBedTileIds`), through `planKeyNeed`, a bound the
+    layout `planBedKeyBox` never exceeds (a test). So `planPieceResolve` always
+    finds the room `planBedFit` promised it; `piece.over` marks the guard that
+    it did not. Two cuts of this were wrong first: a height guessed from the
+    row count overflowed where names wrapped, and the bed's WHOLE key as the
+    bound gave the estate test garden's one great bed (150 species) no page at
+    any cut.
+    *The key* stands beside a narrow bed, taking the page's remaining width, or
+    under a wide one in three columns: swatch, tag, name WITH its cultivar
+    (`planKeyName`: the key has no botanical column, and 'Fatal Attraction'
+    and 'Virgin' are both Purple Coneflower), wrapped to two lines sooner than
+    cut, and the count for THAT sheet. A bed's two sheets are placed for the
+    taller of their keys, so the bulbs lay over the planting.
+    *Counts* (`planBedQty`): a stand is counted, and labelled, on the sheet
+    whose ground its label tile is on, a tree or shrub where it stands; the
+    keys and what is on no bed sheet add up to the schedule plant for plant (a
+    test, and true of all 118 kinds in that garden).
+    *The schedule* is a sheet of the set whatever `planScheduleSplits` said, so
+    **`shared.sheets`, not `planSheets()`, is the authority once a plan is
+    built** (`planBuiltNow`; `activePlanSheet` and `syncPlanSheets` read it).
+    `planSchedulePages` sets the table once at the page's width and cuts it
+    between rows: one long sheet on screen, a page each in print. The overview's
+    geometry is `planGeometry` of its site key alone. Sheets are numbered
+    through: `Planting plan · Bed 4 of 15 · Sheet 5 of 41`.
+    *Drawing.* A bed sheet is the same painters through a WINDOW:
+    `planPieceGeometry` hands them a page-sized `g` whose `X`/`Y` put the
+    window's corner at the origin, `drawPlanSheet` clips to it and walks only
+    what can reach it. `planSheetModel` works the drifts, stands, shrubs and
+    trees out ONCE a plan, where each sheet worked its own out.
+    *On screen* only the sheet in view is drawn (`ensurePlanDrawn`; a set is
+    forty sheets of ten megabytes each): a row under the tabs steps the beds
+    or picks one, a press on a bed on the overview opens it
+    (`planCanvasPress`), the tabs keep the bed, Download saves the sheet in
+    view. `game.planBed` is 0 for the overview.
+    *Print* cannot use the canvases, which hold one sheet, so it takes a
+    PREPARED set (`#planPrintSet`, `.plan-wrap.print-set`): the Print button
+    draws a sheet a frame through one scratch canvas into PNG images and then
+    calls `window.print()`; a print that did not come through the button builds
+    the same list as canvases inside `beforeprint`, at whatever backing keeps
+    the lot under `PLAN_PRINT_BYTES`; `afterprint` hands it back. Each sheet
+    prints at `planPrintInches`: its true width, except the overview, reduced
+    to the page and saying so under its title.
+    Measured on that garden in headless Chrome: 15 beds on 18 sheets at
+    3/32 in = 1 ft (1:128) under an overview at 1:192, 41 sheets in all (19
+    planting, 19 bulbs, 3 of schedule); the plan opens in about 0.4 s where it
+    took 0.6; a bed sheet draws in 3-9 ms; the Print button prepares the set in
+    2.9 s; and it prints to a PDF of 41 pages by either route. The estate test
+    garden is 7 beds on 20 sheets at 1/8 in = 1 ft; the woodland, arboretum,
+    shrub border and demo gardens fit a page and are unchanged. Eleven tests,
+    27 deliberate breaks caught. **Not checked**: Firefox, WebKit, a real
+    printer, or a phone beyond one screenshot; the PDFs were counted, not
+    looked at page by page (the print layout was photographed instead). A
+    garden that would need more than `PLAN_BED_SHEETS_MAX` (60) bed sheets at
+    every scale gets none and keeps its one sheet.
 14c. **Bloom calendar + live phenology** - `bloomRows()` reads planted plants +
     bulbs, groups them by species/cultivar, and maps `bloomMonths` to
     real-world Jan-Dec columns; missing month data falls back to conservative

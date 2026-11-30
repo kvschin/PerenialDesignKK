@@ -2743,7 +2743,7 @@ function planSheets(){
 const PLAN_SHEET_CANVAS={planting:'planCanvas', bulbs:'planBulbCanvas', schedule:'planSchedCanvas'};
 function planSheetCanvasId(id){ return PLAN_SHEET_CANVAS[id]||'planCanvas'; }
 function activePlanSheet(){
-  const sheets=planSheets();
+  const built=planBuiltNow(), sheets=built?built.shared.sheets:planSheets();   // the open plan's own, not worked out again
   return sheets.find(s=>s.id===game.planSheet) || sheets[0];
 }
 function layerRefIds(layer){
@@ -2757,6 +2757,7 @@ function setPlanSheet(id){
   if (game.planSheet===id) return;
   const was=$(planSheetCanvasId(activePlanSheet().id));
   game.planSheet=id;
+  ensurePlanDrawn(activePlanSheet().id);   // a bed set draws a sheet when it is first turned to
   syncPlanSheets();
   planSheetCrossfade(was,$(planSheetCanvasId(activePlanSheet().id)));
 }
@@ -2779,7 +2780,7 @@ function planSheetCrossfade(from,to){
   from._sheetStop=afterMotion(from,VIEW_SLIDE_MS+120,()=>{ from._sheetStop=null; from.classList.remove('sheet-leaving'); });
 }
 function syncPlanSheets(){
-  const sheets=planSheets(), active=activePlanSheet(), many=sheets.length>1;
+  const built=planBuiltNow(), sheets=built?built.shared.sheets:planSheets(), active=activePlanSheet(), many=sheets.length>1;
   const tog=$('planSheetToggle'); if (tog) tog.hidden=!many;
   const byCanvas={}; sheets.forEach(s=>{ byCanvas[planSheetCanvasId(s.id)]=s.id; });
   Object.keys(PLAN_SHEET_CANVAS).map(k=>PLAN_SHEET_CANVAS[k]).forEach(cid=>{ const c=$(cid); if (!c) return;
@@ -2798,6 +2799,34 @@ function syncPlanSheets(){
     b.classList.toggle('on',on);
     b.setAttribute('aria-selected',on?'true':'false');
   });
+  syncPlanBedNav(active);
+}
+/* The bed set's own navigation, under the tabs: previous, a list of every
+   sheet, next. Hidden where a garden has no bed sheets, and on the schedule,
+   which is one page whatever bed was in view. */
+function syncPlanBedNav(active){
+  const nav=$('planBedNav'); if (!nav) return;
+  const built=planBuiltNow(), beds=built && built.shared.beds, show=!!beds && active.layer!=='all';
+  nav.hidden=!show;
+  const wrap=document.querySelector('.plan-wrap');
+  if (wrap && wrap.classList) wrap.classList.toggle('has-beds', show && !activePlanBed());
+  if (!show) return;
+  const pick=$('planBedPick'), n=activePlanBed(), P=beds.pieces;
+  if (pick){
+    const sig=P.map(p=>p.label).join(',');
+    if (pick._sig!==sig){
+      pick._sig=sig;
+      const opt=(v,t)=>{ const o=document.createElement('option'); o.value=String(v); o.textContent=t; return o; };
+      pick.replaceChildren(opt(0,'Overview'), ...P.map((p,i)=>opt(i+1,p.name)));
+    }
+    pick.value=String(n);
+  }
+  const prev=$('btnPlanBedPrev'), next=$('btnPlanBedNext');
+  if (prev) prev.disabled=n<=0;
+  if (next) next.disabled=n>=P.length;
+  const say=$('planBedSay');
+  if (say) say.textContent=n ? `${P[n-1].name} of ${beds.areas.length} · ${planScaleText(beds.scale)}`
+    : `${beds.areas.length} beds on ${P.length} sheets. Press a bed to open it.`;
 }
 /* Everything the SET shares, resolved once: what is planted, the codes, the
    tints, the quantities, the site, and the one geometry every sheet is drawn
@@ -2824,18 +2853,98 @@ function planSharedState(sheets,measureCtx){
      It needs a context up front because the schedule's height depends on where
      its names wrap, and the scale depends on that height. */
   shared.g=planSetGeometry(measureCtx,shared);
+  /* And, for a garden too big for a page, its bed sheets (planBedSet): null
+     for every garden that fits one, which then draws as it always did. */
+  shared.beds=planBedSet(shared);
+  if (shared.beds){
+    /* A bed set is printed a page a sheet. So its SCHEDULE has pages of its own
+       (planSchedulePages), whatever planScheduleSplits said of a set without
+       beds, and its OVERVIEW gives the table up and keeps only the drawing: it
+       is the key to the set, and a hundred-row table under it made a sheet
+       nobody could print. The scale cannot move with the table gone (the
+       drawing alone is over the page at the coarsest legible scale, which is
+       what made this a bed set), and where it somehow would, the paper stays. */
+    if (!shared.split){ shared.sheets=sheets.concat([{id:'schedule', layer:'all', name:'Plant schedule'}]); shared.split=true; }
+    const over=planGeometry(planSiteRows(shared.site)*PLAN_ROW_H);
+    if (over.scale.denom===shared.g.scale.denom) shared.g=over;
+  }
   return shared;
 }
+/* The plan that is open: its shared state, and which bed each drawing canvas
+   last drew. A garden cannot change while the plan is up (the dialog is modal),
+   so this stands until the next buildPlanMap. */
+let planBuilt=null;
+/* The built plan, while it still describes this garden. It is checked rather
+   than trusted: the layer maps are swapped whole on a load, a new garden or a
+   scheme switch, `game.rev` moves on any edit, and the units decide the scale. */
+function planBuiltNow(){
+  const b=planBuilt;
+  return b && b.rev===game.rev && b.plants===game.plants && b.bulbs===game.bulbs && b.metric===metricUnits() ? b : null;
+}
+// which sheet of a bed set is in view: 0 is the overview, n is the nth bed sheet
+function planBedCount(){ const b=planBuiltNow(); return b && b.shared.beds ? b.shared.beds.pieces.length : 0; }
+function activePlanBed(){
+  const b=game.planBed|0;
+  return b>=1 && b<=planBedCount() ? b : 0;
+}
+/* Draw a kind's canvas for the bed in view, if it is not already that. With a
+   bed set only the sheet in view is drawn (a set can be forty sheets, each ten
+   megabytes of canvas); the others are drawn as they are turned to. */
+function ensurePlanDrawn(sheetId){
+  const built=planBuiltNow(); if (!built) return;
+  const shared=built.shared, i=shared.sheets.findIndex(s=>s.id===sheetId), sheet=shared.sheets[i];
+  if (!sheet || sheet.layer==='all' || !shared.beds) return;
+  const cid=planSheetCanvasId(sheet.id), pc=$(cid), want=activePlanBed();
+  if (!pc || built.drawn[cid]===want) return;
+  drawPlanSheet(pc,sheet,i,shared,want?shared.beds.pieces[want-1]:null);
+  built.drawn[cid]=want;
+}
 function buildPlanMap(){
-  const sheets=planSheets();
+  const listed=planSheets();
+  const measure=listed.map(s=>$(planSheetCanvasId(s.id))).find(Boolean);
+  const shared=planSharedState(listed, measure?measure.getContext('2d'):planMeasurer());
+  const sheets=shared.sheets;                         // a bed set adds the schedule's own sheet
   if (!sheets.some(s=>s.id===game.planSheet)) game.planSheet=sheets[0].id;
   const canvases=sheets.map(s=>$(planSheetCanvasId(s.id)));
-  const measure=canvases.find(Boolean);
-  const shared=planSharedState(sheets, measure?measure.getContext('2d'):planMeasurer());
-  sheets.forEach((s,i)=>{ const pc=canvases[i]; if (!pc) return;
-    if (s.layer==='all') drawPlanScheduleSheet(pc,s,i,shared);
-    else drawPlanSheet(pc,s,i,shared); });
+  planBuilt={shared, drawn:{}, rev:game.rev, plants:game.plants, bulbs:game.bulbs, metric:metricUnits()};
+  clearPlanPrint();
+  if (!shared.beds){
+    game.planBed=0;
+    sheets.forEach((s,i)=>{ const pc=canvases[i]; if (!pc) return;
+      if (s.layer==='all') drawPlanScheduleSheet(pc,s,i,shared);
+      else drawPlanSheet(pc,s,i,shared); });
+  } else {
+    game.planBed=activePlanBed();                    // a bed left over from another garden falls back to the overview
+    sheets.forEach((s,i)=>{ const pc=canvases[i]; if (pc && s.layer==='all') drawPlanScheduleSheet(pc,s,i,shared); });
+    ensurePlanDrawn(activePlanSheet().id);
+  }
   syncPlanSheets();
+}
+/* Turn to a sheet of the bed set: 0 the overview, n the nth bed. Both of a
+   bed's sheets share a window, so the tabs still lay the bulbs over the
+   planting bed by bed. */
+function setPlanBed(n){
+  const max=planBedCount();
+  n=Math.max(0,Math.min(max,n|0));
+  if (!max || n===activePlanBed()) return;
+  game.planBed=n;
+  ensurePlanDrawn(activePlanSheet().id);
+  syncPlanSheets();
+  const wrap=document.querySelector('.plan-wrap');
+  if (wrap && 'scrollTop' in wrap){ wrap.scrollTop=0; wrap.scrollLeft=0; }
+}
+// a press on the overview opens the bed under it
+function planCanvasPress(ev){
+  const built=planBuiltNow();
+  if (!built || !built.shared.beds || activePlanBed()) return;
+  const sheet=activePlanSheet(); if (sheet.layer==='all') return;
+  const pc=$(planSheetCanvasId(sheet.id)); if (!pc || !pc.getBoundingClientRect) return;
+  const r=pc.getBoundingClientRect(), g=built.shared.g;
+  if (!(r.width>0)) return;
+  const px=(ev.clientX-r.left)/r.width*g.W2, py=(ev.clientY-r.top)/r.width*g.W2;
+  const x=(px-g.X(0))/g.cell, y=(py-g.Y(0))/g.cell, P=built.shared.beds.pieces;
+  const hit=P.findIndex(p=>x>=p.core.x0 && x<p.core.x1 && y>=p.core.y0 && y<p.core.y1);
+  if (hit>=0) setPlanBed(hit+1);
 }
 /* The smoothed blob every drift, ghost and bulb zone is drawn as: a quadratic
    midpoint spline through the traced lattice loop, wobbled by planJitter so
@@ -3232,6 +3341,522 @@ function planSetGeometry(ctx,shared){
   }
   return g;
 }
+
+/* ---------- bed sheets ----------
+   A garden too big for one page was one sheet all the same, at the coarsest
+   scale a label can be read at: a 344 ft garden came out 22 by 27 in at
+   1 in = 16 ft, printable whole only on a plotter, with its labels on top of
+   one another (2,262 of them, 1,108 on leaders).
+
+   Such a garden is now issued as a SET. The overview is the sheet it always
+   had, with each bed numbered and the plant labels left off: it is the key to
+   the sheets that follow. Then every bed has a page of its own, at ONE finer
+   scale, with a key map showing where it sits and a key of the plants in it
+   with that bed's own quantities, since a bed is what a crew sets out at a
+   time. The bulb plan gets the same sheets, the same windows at the same
+   scale, so a bed's bulbs still lay over its planting.
+
+   A garden whose drawing fits a page has no bed sheets and draws exactly as
+   it did (planDrawingOverPage). Everything here is worked out when the plan is
+   opened, never in a frame. */
+const PLAN_BED_PAGE_W=Math.round(PLAN_PAGE_W_IN*PLAN_DPI), PLAN_BED_PAGE_H=Math.round(PLAN_PAGE_H_IN*PLAN_DPI);
+const PLAN_BED_MARGIN=1;           // tiles of ground a bed sheet shows round its bed, at least
+const PLAN_BED_MARGIN_MAX=3;       // and at most, where the page has the room
+const PLAN_BED_KEY_W=178;          // the key's column, beside a bed that is taller than wide
+const PLAN_BED_KEY_GAP=14;
+const PLAN_BED_KEY_COLS=3;         // or its columns, under a bed that is wider
+const PLAN_BED_BAR=26;             // the scale bar's band under the drawing
+const PLAN_BED_JOIN=6;             // beds this near that fit one page together share it
+const PLAN_BED_SHEETS_MAX=60;      // bed sheets in one plan; past it the scale steps coarser
+const PLAN_BED_SHEETS_SLACK=1.15;  // a finer scale may cost this much more paper than the fewest sheets
+/* Does the DRAWING alone overflow the page, at the scale the set settled on?
+   Not planOverPage: that is also true when only a long schedule ran past the
+   foot, which a page of its own already answers. */
+function planDrawingOverPage(g){
+  return planSheetWidth(GW*g.cell)/PLAN_DPI>PLAN_PAGE_W_IN+0.05
+      || (PLAN_PAD_T+GH*g.cell+PLAN_SCHEDULE_GAP+PLAN_FOOT)/PLAN_DPI>PLAN_PAGE_H_IN+0.05;
+}
+/* The planted AREAS of a garden. A bed is a connected run of bed ground;
+   planting outside any bed (a meadow in the lawn, a tree) is gathered with
+   whatever is within two tiles of it, the gap a stand is gathered at. An area
+   nothing is planted in is dropped here. `bed` says it holds PAINTED planting
+   (a drift, a bulb scatter): trees and shrubs on their own are labelled one by
+   one and have room on the overview, so they get no sheet (planBedMerge). In
+   reading order on the sheet, which is drawn in the plot's own coordinates. */
+function planBedAreas(){
+  const N=GW*GH, flag=new Uint8Array(N);             // 1 bed ground, 2 planted, 4 painted planting
+  const at=k=>{ const c=k.indexOf(','), x=+k.slice(0,c), y=+k.slice(c+1);
+    return (Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<GW&&y<GH) ? y*GW+x : -1; };
+  for (const k in game.terrain){ const t=game.terrain[k];
+    if (t && !t.removed && t.k==='bed'){ const i=at(k); if (i>=0) flag[i]|=1; } }
+  [game.plants,game.bulbs].forEach((layer,li)=>{ for (const k in layer||{}){ const p=layer[k];
+    if (p && !p.removed && p.s && !p.ex){ const i=at(k); if (i>=0) flag[i]|=(li || isPlanStandDef(plantDef(p.s,p.v))) ? 6 : 2; } } });
+  const par=new Int32Array(N); for (let i=0;i<N;i++) par[i]=i;
+  const find=i=>{ while (par[i]!==i){ par[i]=par[par[i]]; i=par[i]; } return i; };
+  const join=(a,b)=>{ a=find(a); b=find(b); if (a!==b) par[b]=a; };
+  for (let y=0;y<GH;y++) for (let x=0;x<GW;x++){
+    const i=y*GW+x; if (!flag[i]) continue;
+    if (x+1<GW && flag[i+1]) join(i,i+1);
+    if (y+1<GH && flag[i+GW]) join(i,i+GW);
+    if (!(flag[i]&1))                                // planted outside a bed
+      for (let dy=-2;dy<=2;dy++) for (let dx=-2;dx<=2;dx++){
+        const xx=x+dx, yy=y+dy;
+        if ((dx||dy) && xx>=0 && yy>=0 && xx<GW && yy<GH && flag[yy*GW+xx]) join(i,yy*GW+xx);
+      }
+  }
+  const by=new Map();
+  for (let i=0;i<N;i++){
+    if (!flag[i]) continue;
+    const r=find(i); let a=by.get(r);
+    if (!a){ a={tiles:[],planted:[],x0:GW,y0:GH,x1:-1,y1:-1,rows:0,bed:false}; by.set(r,a); }
+    const x=i%GW, y=(i-x)/GW;
+    a.tiles.push(i); if (flag[i]&2) a.planted.push(i); if (flag[i]&4) a.bed=true;
+    if (x<a.x0) a.x0=x; if (x>a.x1) a.x1=x; if (y<a.y0) a.y0=y; if (y>a.y1) a.y1=y;
+  }
+  return planBedOrder([...by.values()].filter(a=>a.planted.length));
+}
+/* Reading order: rows of beds top to bottom, each left to right. A row is led
+   by the bed that starts highest, and a bed is in it when it starts above that
+   bed's middle. By their TOPS, not their middles: beds of one row are seldom
+   one length, and by middles a short bed at the head of a row of long ones
+   was a row of its own and was numbered before the bed to its left. */
+function planBedOrder(areas){
+  const cx=a=>(a.x0+a.x1)/2, cy=a=>(a.y0+a.y1)/2;
+  const rest=areas.slice().sort((a,b)=>a.y0-b.y0||a.x0-b.x0), out=[];
+  while (rest.length){
+    const first=rest[0], band=rest.filter(a=>a.y0<=cy(first));
+    band.sort((a,b)=>cx(a)-cx(b)||cy(a)-cy(b));
+    band.forEach(a=>{ out.push(a); rest.splice(rest.indexOf(a),1); });
+  }
+  return out;
+}
+/* Which area each tile belongs to, and the plants each area holds: its planting
+   and its bulbs apart (`ids`), since each is a sheet with a key of its own. */
+function planBedRows(areas){
+  const of=new Int32Array(GW*GH).fill(-1);
+  areas.forEach((a,i)=>a.tiles.forEach(t=>{ of[t]=i; }));
+  const sets=areas.map(()=>[new Set(),new Set()]);
+  [game.plants,game.bulbs].forEach((layer,li)=>{ for (const k in layer||{}){ const p=layer[k];
+    if (!p || p.removed || !p.s || p.ex) continue;
+    const c=k.indexOf(','), x=+k.slice(0,c), y=+k.slice(c+1);
+    if (!(Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<GW&&y<GH)) continue;
+    const a=of[y*GW+x]; if (a>=0) sets[a][li].add(p.s+'|'+(p.v||''));
+  } });
+  areas.forEach((a,i)=>{ a.ids=[[...sets[i][0]],[...sets[i][1]]]; a.rows=Math.max(sets[i][0].size,sets[i][1].size); });
+  return of;
+}
+// the page a bed sheet is drawn on, inside its margins and under its title
+function planBedBox(){
+  return {x0:PLAN_PAD_L, x1:PLAN_BED_PAGE_W-PLAN_PAD_L, y0:PLAN_PAD_T, y1:PLAN_BED_PAGE_H-PLAN_FOOT};
+}
+/* Where a window of nx by ny tiles goes on that page at this cell, with a key
+   that needs `key.side` px of height in a column beside the drawing or
+   `key.below` px under it; null where neither fits. The key goes BESIDE the
+   drawing when it can: a bed is usually taller than it is wide, and a key
+   under it takes the height the bed needs. Beside, the drawing stands at the
+   left and the key takes whatever width is left. */
+function planBedLayout(nx,ny,key,cell){
+  const B=planBedBox(), w=nx*cell, h=ny*cell, boxW=B.x1-B.x0, boxH=B.y1-B.y0;
+  if (w<=boxW-PLAN_BED_KEY_W-PLAN_BED_KEY_GAP && h<=boxH-PLAN_BED_BAR && key.side<=boxH){
+    const keyX=B.x0+Math.ceil(w)+PLAN_BED_KEY_GAP;
+    return {mode:'side', ox:B.x0, oy:B.y0, keyX, keyY:B.y0+PLAN_ROW_H, keyW:B.x1-keyX, cols:1};
+  }
+  if (w<=boxW && h<=boxH-PLAN_SCHEDULE_GAP-key.below)
+    return {mode:'below', ox:B.x0+Math.round((boxW-w)/2), oy:B.y0, keyX:B.x0,
+      keyY:B.y0+h+PLAN_SCHEDULE_GAP, keyW:boxW, cols:PLAN_BED_KEY_COLS};
+  return null;
+}
+/* The name a bed's key gives a plant: WITH its cultivar. The key has no
+   botanical column to carry it, and two selections of one plant are often in
+   one bed ('Fatal Attraction' and 'Virgin' are both Purple Coneflower). */
+function planKeyName(s,v){ const P=plantDef(s,v||null); return (P&&P.name)||planCommonName(s,v); }
+/* How wide a plant's tag and its name are in the key's two faces, measured
+   once a plan: every question about a key's height is asked of these. */
+function planKeyWidths(shared){
+  if (shared.keyW) return shared.keyW;
+  const ctx=planMeasurer(), code={}, name={};
+  const ask=(map,id,font,text)=>{
+    if (map[id]!=null) return map[id];
+    if (!ctx) return map[id]=0;
+    ctx.font=font; return map[id]=ctx.measureText(text(id)).width;
+  };
+  return shared.keyW={
+    code:id=>ask(code,id,'600 10px IBM Plex Sans',i=>shared.codes[i]||''),
+    name:id=>ask(name,id,'10px IBM Plex Sans',i=>planKeyName(i.split('|')[0],i.split('|')[1]||null))};
+}
+// where a key's names start in a column, and how wide they may run, given its widest tag
+function planKeyCols(codeW,colW){
+  const nameX=13+Math.ceil(codeW||30)+7;
+  return {nameX, nameW:Math.max(36,colW-nameX-30)};
+}
+/* The most height a key of these plants takes in `cols` columns `colW` wide: a
+   name wider than its column takes a second line. A BOUND, not the layout
+   (planBedKeyBox is that): a bed's sheets each list some of its plants, in
+   columns at least this wide, so no sheet's key is taller than its bed's. That
+   is what lets a bed be fitted to its page before it is cut into sheets. */
+function planKeyNeed(shared,ids,cols,colW){
+  if (!ids.length) return 0;
+  const W=planKeyWidths(shared); let codeW=0, total=0;
+  ids.forEach(id=>{ codeW=Math.max(codeW,W.code(id)); });
+  const nameW=planKeyCols(codeW,colW).nameW;
+  ids.forEach(id=>{ total+=PLAN_ROW_H+(W.name(id)>nameW?PLAN_ROW_LINE:0); });
+  // a heading, the rows (the tallest of several columns is under its share and a row), two lines of note
+  return PLAN_ROW_H+(cols>1?total/cols+PLAN_ROW_H+PLAN_ROW_LINE:total)+PLAN_ROW_H+PLAN_ROW_LINE;
+}
+// a bed's two sheets (planting, bulbs) take one layout, so it is placed for the taller key
+function planBedNeed(shared,a,cols,colW){
+  return Math.max(planKeyNeed(shared,a.ids[0],cols,colW), planKeyNeed(shared,a.ids[1],cols,colW));
+}
+// the key's column beside a drawing nx tiles wide: whatever the page has left, never under PLAN_BED_KEY_W
+function planBedSideW(nx,cell){
+  const B=planBedBox();
+  return Math.max(PLAN_BED_KEY_W, B.x1-B.x0-Math.ceil(nx*cell)-PLAN_BED_KEY_GAP);
+}
+// and each of its columns under one
+function planBedBelowW(){
+  const B=planBedBox();
+  return (B.x1-B.x0-PLAN_BED_KEY_GAP*(PLAN_BED_KEY_COLS-1))/PLAN_BED_KEY_COLS;
+}
+// the ground a sheet shows: its part of the bed and a margin on every side that is not a cut
+function planBedWindow(core,cut,m){
+  return {x0:Math.max(0,core.x0-(cut.l?0:m)), y0:Math.max(0,core.y0-(cut.t?0:m)),
+          x1:Math.min(GW,core.x1+(cut.r?0:m)), y1:Math.min(GH,core.y1+(cut.b?0:m))};
+}
+/* Which plant and which bulb stand on each tile, as indexes into `names`: what
+   a part of a bed is asked for its own plants by. Built once a plan. */
+function planBedTileIds(shared){
+  if (shared.bedTiles) return shared.bedTiles;
+  const names=[], seen=new Map(), idx=[new Int32Array(GW*GH).fill(-1), new Int32Array(GW*GH).fill(-1)];
+  [game.plants,game.bulbs].forEach((layer,li)=>{ for (const k in layer||{}){ const p=layer[k];
+    if (!p || p.removed || !p.s || p.ex) continue;
+    const c=k.indexOf(','), x=+k.slice(0,c), y=+k.slice(c+1);
+    if (!(Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<GW&&y<GH)) continue;
+    const id=p.s+'|'+(p.v||''); let n=seen.get(id);
+    if (n==null){ n=names.length; names.push(id); seen.set(id,n); }
+    idx[li][y*GW+x]=n;
+  } });
+  return shared.bedTiles={idx,names};
+}
+/* A bed cut kx by ky: its PLANTED parts, each its own ground (`core`, ends
+   exclusive), the sides it was cut on, and with `tile` the plants and bulbs
+   standing in it. An L-shaped bed leaves a corner of its box empty, and a part
+   nothing is planted in is no sheet. */
+function planBedParts(a,kx,ky,tile){
+  const w=a.x1-a.x0+1, h=a.y1-a.y0+1, xs=[], ys=[];
+  for (let i=0;i<=kx;i++) xs.push(a.x0+Math.round(i*w/kx));
+  for (let i=0;i<=ky;i++) ys.push(a.y0+Math.round(i*h/ky));
+  const got=new Array(kx*ky).fill(null);
+  a.planted.forEach(t=>{
+    const x=t%GW, y=(t-x)/GW; let ix=0, iy=0;
+    while (ix<kx-1 && x>=xs[ix+1]) ix++;
+    while (iy<ky-1 && y>=ys[iy+1]) iy++;
+    const g=got[iy*kx+ix]||(got[iy*kx+ix]=[new Set(),new Set()]);
+    if (tile){ const p=tile.idx[0][t], b=tile.idx[1][t]; if (p>=0) g[0].add(p); if (b>=0) g[1].add(b); }
+  });
+  const parts=[];
+  for (let iy=0;iy<ky;iy++) for (let ix=0;ix<kx;ix++){
+    const g=got[iy*kx+ix]; if (!g) continue;
+    parts.push({core:{x0:xs[ix], y0:ys[iy], x1:xs[ix+1], y1:ys[iy+1]}, cut:{l:ix>0, r:ix<kx-1, t:iy>0, b:iy<ky-1},
+      ids:tile ? g.map(set=>[...set].map(n=>tile.names[n])) : null});
+  }
+  return parts;
+}
+/* How a bed goes onto pages at this cell: whole, or cut into kx by ky parts
+   with a match line between them (the fewest that work, cut across its length
+   first). Null where it cannot be done in PLAN_BED_SHEETS_MAX parts. A part
+   fits when its ground AND its key do, and its key is asked of the plants that
+   stand in it: a sheet keys a stand where the stand's label sits and a tree
+   where it stands, so it never lists a plant its ground does not hold, and
+   planPieceResolve always finds the room it was promised here. `wholeOnly`
+   asks just whether it goes on one page (planBedMerge). */
+function planBedFit(a,cell,shared,wholeOnly){
+  const w=a.x1-a.x0+1, h=a.y1-a.y0+1, m=PLAN_BED_MARGIN;
+  const B=planBedBox(), boxW=B.x1-B.x0, boxH=B.y1-B.y0, belowW=planBedBelowW();
+  const fits=(core,cutSides,ids)=>{
+    const win=planBedWindow(core,cutSides,m), nx=win.x1-win.x0;
+    const need=(cols,colW)=>Math.max(planKeyNeed(shared,ids[0],cols,colW), planKeyNeed(shared,ids[1],cols,colW));
+    return !!planBedLayout(nx,win.y1-win.y0,{side:need(1,planBedSideW(nx,cell)), below:need(PLAN_BED_KEY_COLS,belowW)},cell);
+  };
+  if (fits({x0:a.x0,y0:a.y0,x1:a.x1+1,y1:a.y1+1},{},a.ids)) return {kx:1,ky:1,n:1};
+  if (wholeOnly) return null;
+  // no part is wider than the page or taller than it less the scale bar; a part carries a margin only on its outer sides
+  const cw=Math.floor(boxW/cell), ch=Math.floor((boxH-PLAN_BED_BAR)/cell);
+  if (cw<m*2+2 || ch<m*2+2) return null;
+  let kx0=Math.max(1,Math.ceil((w+m*2)/cw)), ky0=Math.max(1,Math.ceil((h+m*2)/ch));
+  while (Math.ceil(w/kx0)+m>cw) kx0++;
+  while (Math.ceil(h/ky0)+m>ch) ky0++;
+  const tile=planBedTileIds(shared);
+  for (let n=kx0*ky0;n<=PLAN_BED_SHEETS_MAX;n++)
+    for (let kx=kx0;kx<=n && kx<=w;kx++){
+      if (n%kx) continue;
+      const ky=n/kx; if (ky<ky0 || ky>h) continue;
+      const parts=planBedParts(a,kx,ky,tile);
+      if (parts.every(p=>fits(p.core,p.cut,p.ids))) return {kx,ky,n:parts.length};
+    }
+  return null;
+}
+/* Beds near each other that fit one page together share it, and a tree or a
+   group of shrubs beside a bed joins the bed's sheet. What is left with no
+   painted planting in it is not a bed and gets no sheet: the overview labels
+   it. Merged areas are new objects (the same beds are tried at several
+   scales), back in reading order, with their plants counted again. */
+function planBedMerge(base,cell,shared){
+  let groups=base.map(a=>Object.assign({},a));
+  if (groups.length<=400){
+    let again=true;
+    while (again){
+      again=false;
+      scan: for (let i=0;i<groups.length;i++) for (let j=i+1;j<groups.length;j++){
+        const A=groups[i], B2=groups[j];
+        const gap=Math.max(B2.x0-A.x1-1, A.x0-B2.x1-1, B2.y0-A.y1-1, A.y0-B2.y1-1, 0);
+        if (gap>PLAN_BED_JOIN) continue;
+        const U={tiles:A.tiles.concat(B2.tiles), planted:A.planted.concat(B2.planted),
+          x0:Math.min(A.x0,B2.x0), y0:Math.min(A.y0,B2.y0), x1:Math.max(A.x1,B2.x1), y1:Math.max(A.y1,B2.y1),
+          ids:[0,1].map(i=>[...new Set(A.ids[i].concat(B2.ids[i]))]), rows:A.rows+B2.rows, bed:A.bed||B2.bed};
+        if (!planBedFit(U,cell,shared,true)) continue;
+        groups[i]=U; groups.splice(j,1); again=true; break scan;
+      }
+    }
+  }
+  groups=planBedOrder(groups.filter(a=>a.bed));
+  planBedRows(groups);
+  return groups;
+}
+/* The bed sheets of this garden, or null where it has none: one scale, the
+   areas, and the pieces (a whole bed, or a part of one too long for a page).
+   THE SCALE is one for the whole set, so every sheet measures alike, and it
+   is the standard scale finer than the overview's that takes the FEWEST
+   sheets; of the scales within a sheet (or PLAN_BED_SHEETS_SLACK) of that
+   fewest, the finest. Every rung finer than the overview is legible, so a page
+   more is worth a larger drawing and five more are not. "The finest at which
+   half the beds go on whole" was the first rule and read well on a garden of
+   equal beds; on one with a single great bed among small ones it drew the
+   small ones large and cut the great one into 24 sheets. */
+function planBedSet(shared){
+  const g=shared.g;
+  if (!planDrawingOverPage(g)) return null;
+  const list=metricUnits()?PLAN_SCALES_METRIC:PLAN_SCALES_IMPERIAL;
+  const finer=list.filter(s=>s.denom<g.scale.denom);
+  if (!finer.length) return null;
+  const base=planBedAreas();
+  if (!base.length) return null;
+  planBedRows(base);
+  const tries=[];
+  finer.forEach(s=>{
+    const cell=planScaleCell(s), areas=planBedMerge(base,cell,shared), fits=areas.map(a=>planBedFit(a,cell,shared));
+    if (!areas.length || fits.some(f=>!f)) return;
+    tries.push({scale:s, cell, areas, fits, n:fits.reduce((t,f)=>t+f.n,0)});
+  });
+  const ok=tries.filter(t=>t.n<=PLAN_BED_SHEETS_MAX);
+  if (!ok.length) return null;
+  const least=Math.min(...ok.map(t=>t.n));
+  const pick=ok.find(t=>t.n<=Math.max(least+1,Math.floor(least*PLAN_BED_SHEETS_SLACK)));   // `finer` runs finest first
+  const areas=pick.areas, of=planBedRows(areas), pieces=[], byArea=[];
+  areas.forEach((a,ai)=>{
+    const parts=planBedParts(a,pick.fits[ai].kx,pick.fits[ai].ky,null).map(p=>({area:ai, core:p.core, cut:p.cut}));
+    byArea.push(parts.map((p,pi)=>{
+      p.part=pi; p.parts=parts.length;
+      p.label=String(ai+1)+(parts.length<2 ? '' : parts.length<=26 ? String.fromCharCode(97+pi) : '-'+(pi+1));
+      p.name='Bed '+p.label;
+      return pieces.push(p)-1;
+    }));
+  });
+  if (!pieces.length || pieces.length>PLAN_BED_SHEETS_MAX) return null;
+  const pieceAt=(x,y)=>{
+    x=Math.floor(x); y=Math.floor(y);
+    if (!(x>=0 && y>=0 && x<GW && y<GH)) return -1;
+    const a=of[y*GW+x]; if (a<0) return -1;
+    const mine=byArea[a]; if (!mine.length) return -1;
+    for (const pi of mine){ const c=pieces[pi].core; if (x>=c.x0 && x<c.x1 && y>=c.y0 && y<c.y1) return pi; }
+    return mine[0];
+  };
+  return {scale:pick.scale, cell:pick.cell, areas, pieces, byArea, of, pieceAt, qty:null};
+}
+/* What each bed sheet's key says: the plants on it and how many, per layer.
+   A stand is counted on the sheet that carries its LABEL (the tile the label
+   sits on), and a tree or shrub on the sheet it stands on, so every plant is
+   on exactly one sheet and the keys add up to the schedule, plant for plant,
+   by the same rule plantingQuantities uses. */
+function planBedQty(shared){
+  const B=shared.beds; if (!B) return [];
+  if (B.qty) return B.qty;
+  const q=B.pieces.map(()=>({plants:{},bulbs:{}}));
+  const bump=(pi,layer,s,v,n)=>{ if (pi<0) return; const id=s+'|'+(v||''); q[pi][layer][id]=(q[pi][layer][id]||0)+n; };
+  for (const k in game.plants){ const p=game.plants[k];
+    if (!p || p.removed || !p.s || p.ex || isPlanStandDef(plantDef(p.s,p.v))) continue;
+    const c=k.indexOf(',');
+    bump(B.pieceAt(+k.slice(0,c),+k.slice(c+1)),'plants',p.s,p.v,1);
+  }
+  ['plants','bulbs'].forEach(layer=>planSheetModel(shared,layer).stands.forEach(st=>
+    bump(B.pieceAt(st.at[0],st.at[1]),layer,st.s,st.v,plantsForStand(plantDef(st.s,st.v),st.n))));
+  return B.qty=q;
+}
+// the plants a bed sheet keys, in the set's own order (most planted first)
+function planPieceIds(shared,piece,layer){
+  const q=planBedQty(shared)[shared.beds.pieces.indexOf(piece)][layer==='bulbs'?'bulbs':'plants'];
+  return shared.ids.filter(id=>q[id]);
+}
+/* The key of one layer of a bed sheet, laid out in columns `colW` wide: each
+   plant's tag, its name on up to two lines (a cultivar is what tells two
+   selections of one plant apart, so the name wraps rather than being cut),
+   and its count. ONE description, measured to place the sheet and then drawn
+   from, like the schedule's. */
+function planBedKeyBox(ctx,shared,piece,layer,cols,colW){
+  const ids=planPieceIds(shared,piece,layer);
+  let codeW=0;
+  const W=planKeyWidths(shared); ids.forEach(id=>{ codeW=Math.max(codeW,W.code(id)); });
+  const {nameX,nameW}=planKeyCols(codeW,colW);
+  if (ctx) ctx.font='10px IBM Plex Sans';
+  const rows=ids.map(id=>{
+    const s=id.split('|')[0], v=id.split('|')[1]||null, name=planKeyName(s,v);
+    const lines=ctx?planWrapText(ctx,name,nameW,2):[name];
+    return {id, lines, h:PLAN_ROW_H+(lines.length-1)*PLAN_ROW_LINE};
+  });
+  // filled a column at a time, each to about its share of the height
+  const total=rows.reduce((t,r)=>t+r.h,0), out=[]; let c=0, run=0, tall=0, col=[];
+  rows.forEach(r=>{
+    if (c<cols-1 && col.length && run+r.h/2>total*(c+1)/cols){ out.push(col); col=[]; c++; }
+    col.push(r); run+=r.h;
+  });
+  if (col.length) out.push(col);
+  out.forEach(k=>{ tall=Math.max(tall,k.reduce((t,r)=>t+r.h,0)); });
+  // the heading, the rows, and the two lines under them
+  return {columns:out, nameX, nameW, colW, rows:rows.length, h:rows.length?PLAN_ROW_H+tall+PLAN_ROW_H+PLAN_ROW_LINE:0};
+}
+/* A bed sheet's window and where it sits on the page, settled once: as much
+   surrounding ground as the page has room for, never less than a tile. Both of
+   a bed's sheets (planting and bulbs) are placed for the taller of their two
+   keys, so they share one window and one position and lay over each other. */
+function planPieceResolve(shared,piece){
+  if (piece.lay) return piece;
+  const cell=shared.beds.cell, ctx=planMeasurer(), B=planBedBox(), boxW=B.x1-B.x0, belowW=planBedBelowW();
+  const tall=(cols,colW)=>Math.max(planBedKeyBox(ctx,shared,piece,'plants',cols,colW).h, planBedKeyBox(ctx,shared,piece,'bulbs',cols,colW).h);
+  for (let m=PLAN_BED_MARGIN_MAX;m>=0;m--){
+    const win=planBedWindow(piece.core,piece.cut,m), nx=win.x1-win.x0, ny=win.y1-win.y0;
+    const lay=planBedLayout(nx,ny,{side:tall(1,planBedSideW(nx,cell)), below:tall(PLAN_BED_KEY_COLS,belowW)},cell);
+    if (lay){ piece.win=win; piece.lay=lay; return piece; }
+  }
+  // planBedFit sized it to fit at a tile of margin, so this is a guard and not a path: under its title, the key running on
+  const win=planBedWindow(piece.core,piece.cut,0);
+  piece.win=win; piece.over=true;
+  piece.lay={mode:'below', ox:B.x0, oy:B.y0, keyX:B.x0, keyY:B.y0+(win.y1-win.y0)*cell+PLAN_SCHEDULE_GAP, keyW:boxW, cols:PLAN_BED_KEY_COLS};
+  return piece;
+}
+/* The geometry a bed sheet is drawn to: the page, the bed set's one scale, and
+   projectors that put the window's corner at the drawing's origin. The base
+   painters take it as they take the overview's; what they draw outside the
+   window is clipped away by drawPlanSheet. */
+function planPieceGeometry(shared,piece){
+  planPieceResolve(shared,piece);
+  const B=shared.beds, cell=B.cell, win=piece.win, lay=piece.lay;
+  const nx=win.x1-win.x0, ny=win.y1-win.y0, ft=TILE_IN/12;
+  return {cell, padL:PLAN_PAD_L, padT:PLAN_PAD_T, W2:PLAN_BED_PAGE_W, H2:PLAN_BED_PAGE_H, scale:B.scale, body:0,
+    drawW:nx*cell, originX:lay.ox, win, lay,
+    drawBottom:lay.oy+ny*cell, barRight:lay.ox+nx*cell,
+    note:`${piece.name}: ${fmtFeet(nx*ft)} × ${fmtFeet(ny*ft)} of ground · scale ${planScaleText(B.scale)} at full size`,
+    X:x=>lay.ox+(x-win.x0)*cell, Y:y=>lay.oy+(y-win.y0)*cell};
+}
+/* On the overview, each bed sheet's ground is boxed and numbered: the overview
+   is the key to the set. The box is the sheet's own part of the bed, not its
+   window, so two boxes never overlap. */
+function drawPlanBedMarks(ctx,g,beds){
+  const {cell,X,Y}=g;
+  ctx.save();
+  beds.pieces.forEach(p=>{
+    const c=p.core, x=X(c.x0), y=Y(c.y0), w=(c.x1-c.x0)*cell, h=(c.y1-c.y0)*cell;
+    ctx.strokeStyle='rgba(44,36,28,0.78)'; ctx.lineWidth=1.1; ctx.setLineDash([]);
+    ctx.strokeRect(x,y,w,h);
+  });
+  ctx.textAlign='center';
+  const big=Math.sqrt(Math.max(1,g.W2/PLAN_BED_PAGE_W));
+  beds.pieces.forEach(p=>{
+    // sized to its bed, and larger on a big sheet: the overview is seen (and printed) reduced to a page
+    const c=p.core, fs=Math.max(13,Math.min(30*big,Math.min((c.x1-c.x0),(c.y1-c.y0))*cell*0.34));
+    drawPlanCode(ctx,p.label,X((c.x0+c.x1)/2),Y((c.y0+c.y1)/2)+fs*0.35,fs,'#2c241c');
+  });
+  ctx.restore();
+}
+/* The key map on a bed sheet: the whole plot, every bed's ground, and this
+   sheet's window in red. Small enough to sit beside the north arrow. */
+const PLAN_KEYMAP_W=118, PLAN_KEYMAP_H=62;
+function drawPlanKeyMap(ctx,g,beds,piece){
+  const k=Math.min(PLAN_KEYMAP_W/GW, PLAN_KEYMAP_H/GH), w=GW*k, h=GH*k;
+  const x0=g.W2-78-w, y0=24+(PLAN_KEYMAP_H-h)/2;
+  ctx.save();
+  ctx.fillStyle='#fbf8ef'; ctx.fillRect(x0,y0,w,h);
+  ctx.fillStyle='rgba(120,108,86,0.42)';
+  beds.pieces.forEach(p=>{ const c=p.core; ctx.fillRect(x0+c.x0*k,y0+c.y0*k,Math.max(1,(c.x1-c.x0)*k),Math.max(1,(c.y1-c.y0)*k)); });
+  ctx.strokeStyle='#b8ad95'; ctx.lineWidth=0.8; ctx.strokeRect(x0,y0,w,h);
+  const wn=piece.win;
+  ctx.strokeStyle='#c0392b'; ctx.lineWidth=1.6;
+  ctx.strokeRect(x0+wn.x0*k,y0+wn.y0*k,Math.max(2,(wn.x1-wn.x0)*k),Math.max(2,(wn.y1-wn.y0)*k));
+  ctx.restore();
+}
+/* A bed sheet's frame, and a MATCH LINE on every side where the bed carries on
+   onto another sheet, naming that sheet. */
+function drawPlanBedFrame(ctx,g,beds,piece){
+  const {cell,X,Y,win}=g, x=X(win.x0), y=Y(win.y0), w=(win.x1-win.x0)*cell, h=(win.y1-win.y0)*cell;
+  ctx.save();
+  ctx.strokeStyle='#b8ad95'; ctx.lineWidth=1; ctx.strokeRect(x,y,w,h);
+  const mates=beds.byArea[piece.area].map(i=>beds.pieces[i]);
+  const next=(dx,dy)=>{ const c=piece.core, mx=(c.x0+c.x1)/2+dx*(c.x1-c.x0), my=(c.y0+c.y1)/2+dy*(c.y1-c.y0);
+    const o=mates.find(q=>q!==piece && mx>=q.core.x0 && mx<q.core.x1 && my>=q.core.y0 && my<q.core.y1);
+    return o ? o.name : 'the next sheet'; };
+  ctx.strokeStyle='#2c241c'; ctx.lineWidth=1.3; ctx.setLineDash([9,3,2,3]);
+  ctx.font='600 8px IBM Plex Sans'; ctx.fillStyle='#2c241c';
+  const line=(x1,y1,x2,y2,text,vertical)=>{
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.save(); ctx.setLineDash([]);
+    if (vertical){ ctx.translate(x1,(y1+y2)/2); ctx.rotate(-Math.PI/2); } else ctx.translate((x1+x2)/2,y1);
+    ctx.textAlign='center';
+    const tw=ctx.measureText(text).width+8;
+    ctx.fillStyle='#f7f3e8'; ctx.fillRect(-tw/2,-5,tw,10);
+    ctx.fillStyle='#2c241c'; ctx.fillText(text,0,3);
+    ctx.restore();
+  };
+  if (piece.cut.t) line(x,y,x+w,y,`MATCH LINE · ${next(0,-1)}`,false);
+  if (piece.cut.b) line(x,y+h,x+w,y+h,`MATCH LINE · ${next(0,1)}`,false);
+  if (piece.cut.l) line(x,y,x,y+h,`MATCH LINE · ${next(-1,0)}`,true);
+  if (piece.cut.r) line(x+w,y,x+w,y+h,`MATCH LINE · ${next(1,0)}`,true);
+  ctx.restore();
+}
+/* The key on a bed sheet: swatch, tag, common name, and how many of it THIS
+   bed takes. Botanical names and spacing stay in the schedule; this is the
+   list somebody sets a bed out from. Drawn from planBedKeyBox, the description
+   the sheet was placed by. */
+function drawPlanBedKey(ctx,g,shared,piece,layer){
+  const lay=g.lay, gap=PLAN_BED_KEY_GAP, colW=(lay.keyW-gap*(lay.cols-1))/lay.cols;
+  const box=planBedKeyBox(ctx,shared,piece,layer,lay.cols,colW);
+  if (!box.rows) return;
+  const q=planBedQty(shared)[shared.beds.pieces.indexOf(piece)][layer==='bulbs'?'bulbs':'plants'];
+  ctx.save();
+  ctx.textAlign='left'; ctx.font='600 10px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+  ctx.fillText(`${layer==='bulbs'?'BULBS':'PLANTS'} IN ${piece.name.toUpperCase()}`, lay.keyX, lay.keyY-8);
+  ctx.strokeStyle='rgba(120,108,86,0.45)'; ctx.lineWidth=0.8;
+  ctx.beginPath(); ctx.moveTo(lay.keyX,lay.keyY-3); ctx.lineTo(lay.keyX+lay.keyW,lay.keyY-3); ctx.stroke();
+  let foot=lay.keyY;
+  box.columns.forEach((col,ci)=>{
+    const x=lay.keyX+ci*(colW+gap); let y=lay.keyY-3;
+    col.forEach(row=>{
+      y+=PLAN_ROW_H;
+      const id=row.id, s=id.split('|')[0], v=id.split('|')[1]||null;
+      const swatch=planTintOf(shared.tints,s,v,shared.bulbIds.has(id)?'zone':null);
+      ctx.fillStyle=swatch.fill; ctx.fillRect(x,y-7,9,9);
+      ctx.strokeStyle=swatch.edge; ctx.lineWidth=1; ctx.strokeRect(x,y-7,9,9);
+      ctx.fillStyle='#2c241c'; ctx.font='600 10px IBM Plex Sans'; ctx.textAlign='left';
+      ctx.fillText(shared.codes[id],x+13,y);
+      ctx.textAlign='right'; ctx.fillText(String(q[id]),x+colW,y);
+      ctx.textAlign='left'; ctx.font='10px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+      row.lines.forEach((ln,j)=>ctx.fillText(ln,x+box.nameX,y+j*PLAN_ROW_LINE));
+      y+=row.h-PLAN_ROW_H;
+    });
+    if (y>foot) foot=y;
+  });
+  ctx.font='9px IBM Plex Sans'; ctx.fillStyle='#6e5f48'; ctx.textAlign='left';
+  planWrapText(ctx,'Counts are for this sheet. Botanical names and spacing are in the plant schedule.',lay.keyW,2)
+    .forEach((ln,j)=>{ const y=foot+PLAN_ROW_H+j*PLAN_ROW_LINE; if (y<g.H2-6) ctx.fillText(ln,lay.keyX,y); });
+  ctx.restore();
+}
 // paper, border, title block and the true-north arrow
 function drawPlanPaper(ctx,g,sheetName){
   const {padL,W2,H2}=g;
@@ -3241,16 +3866,21 @@ function drawPlanPaper(ctx,g,sheetName){
   ctx.strokeRect(8,8,W2-16,H2-16);
   // title block
   ctx.fillStyle='#2c241c'; ctx.textAlign='left';
+  /* `titleW` is the room the title block has where something sits beside it (a
+     bed sheet's key map); `note` replaces the plot line where the sheet shows
+     part of the plot. Both are the geometry's to state, so this stays a painter
+     of whatever sheet it is handed. */
+  const fit=t=>g.titleW ? planFitText(ctx,t,g.titleW) : t;
   ctx.font='600 22px Fraunces, serif';
-  ctx.fillText(game.worldName||'Design plan', padL, 38);
+  ctx.fillText(fit(game.worldName||'Design plan'), padL, 38);
   ctx.font='11px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
-  ctx.fillText(`${sheetName} · SeedHead Garden Design · ${new Date().toLocaleDateString()}`, padL, 56);
+  ctx.fillText(fit(`${sheetName} · SeedHead Garden Design · ${new Date().toLocaleDateString()}`), padL, 56);
   const ftPerTile=TILE_IN/12;
   /* "at full size" is not hedging: a browser's fit-to-page rescales the sheet
      and no stated ratio survives that, so the sheet says when its ratio holds
      and leaves the graphic bar as the thing that is true either way. */
-  ctx.fillText(`1 tile = ${tileSizeText()} · plot ${fmtFeet(GW*ftPerTile)} × ${fmtFeet(GH*ftPerTile)}`
-    + ` · scale ${planScaleText(g.scale)} at full size`, padL, 70);
+  ctx.fillText(fit(g.note || `1 tile = ${tileSizeText()} · plot ${fmtFeet(GW*ftPerTile)} × ${fmtFeet(GH*ftPerTile)}`
+    + ` · scale ${planScaleText(g.scale)} at full size`), padL, 70);
   /* Only when it genuinely does not fit — a big plot with a long schedule
      cannot be drawn on one portrait page at any legible scale, and a reader
      who prints it needs to know that BEFORE the bottom goes missing rather
@@ -3258,7 +3888,7 @@ function drawPlanPaper(ctx,g,sheetName){
   if (planOverPage(g)){
     ctx.font='9px IBM Plex Sans'; ctx.fillStyle='#a2581f';
     ctx.fillText(`Larger than one portrait page (${(g.W2/PLAN_DPI).toFixed(1)}″ × ${(g.H2/PLAN_DPI).toFixed(1)}″)`
-      + ' — print to a bigger sheet, or scale to fit and read the bar', padL, PLAN_WARN_Y);
+      + (g.overNote || ' — print to a bigger sheet, or scale to fit and read the bar'), padL, PLAN_WARN_Y);
     ctx.font='11px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
   }
 }
@@ -3716,8 +4346,10 @@ function drawPlanScaleBar(ctx,g){
      pixels-per-foot came from a hardcoded 1.5 (feet per tile); it reads TILE_IN
      now, so the bar cannot drift from the drawing it measures. */
   const barFt=metricUnits()?3/M_PER_FT:10;
-  const ftPx=cell/(TILE_IN/12), barPx=ftPx*barFt, bx2=W2-padL-barPx;
-  const by2=padT+GH*cell+PLAN_SCALEBAR_GAP;   // with its drawing, not at the foot
+  /* A sheet showing part of the plot says where its drawing ends (drawBottom,
+     barRight); the whole plot's ends where the plot does. */
+  const ftPx=cell/(TILE_IN/12), barPx=ftPx*barFt, bx2=(g.barRight!=null?Math.max(padL+barPx,g.barRight):W2-padL)-barPx;
+  const by2=(g.drawBottom!=null?g.drawBottom:padT+GH*cell)+PLAN_SCALEBAR_GAP;   // with its drawing, not at the foot
   ctx.strokeStyle='#2c241c'; ctx.lineWidth=1.4;
   ctx.beginPath(); ctx.moveTo(bx2,by2); ctx.lineTo(bx2+barPx,by2); ctx.stroke();
   for (const f of [0,0.5,1]){ ctx.beginPath();
@@ -3803,9 +4435,57 @@ function drawPlanKeyBand(ctx,g,y0,band,shared){
 }
 /* A one-sheet garden still says "Design plan" - it is not a set, and naming it
    "Sheet 1 of 1" would be drawing-office cosplay. */
-function planSheetTitle(shared,sheet,sheetIndex){
+function planSheetTitle(shared,sheet,sheetIndex,piece,page){
+  const beds=shared.beds;
+  if (beds){
+    /* A set with bed sheets is numbered through: each drawn kind is its
+       overview and then its beds, and the schedule's pages close the set. */
+    const P=beds.pieces.length, drawn=shared.sheets.filter(s=>s.layer!=='all').length;
+    const N=planSchedulePages(shared).pages.length, first=drawn*(P+1)+1, total=drawn*(P+1)+N;
+    if (sheet.layer==='all') return page!=null ? `${sheet.name} · Page ${page+1} of ${N} · Sheet ${first+page} of ${total}`
+      : N>1 ? `${sheet.name} · Sheets ${first} to ${total} of ${total}` : `${sheet.name} · Sheet ${total} of ${total}`;
+    const n=sheetIndex*(P+1)+(piece?beds.pieces.indexOf(piece)+1:0)+1;
+    const what=piece ? `${piece.name} of ${beds.areas.length}` : 'Overview';
+    return `${sheet.name} · ${what} · Sheet ${n} of ${total}`;
+  }
   const setSize=shared.sheets.length;
   return setSize>1?`${sheet.name} · Sheet ${sheetIndex+1} of ${setSize}`:'Design plan';
+}
+/* What the sheets draw, worked out ONCE for the set: the drifts, the stands
+   they gather into, the shrubs and the trees. Each sheet used to work its own
+   out, which a set of two could afford (about 0.2 s on a 16,000-plant garden)
+   and a set of forty cannot. A drift keeps its traced outline and its box, so
+   a bed sheet walks only what can reach its window. */
+function planSheetModel(shared,layer){
+  const M=shared.model||(shared.model={});
+  if (!M.base){
+    const shrubComps=shrubPlanComponents().sort((a,b2)=>b2.tiles.length-a.tiles.length);
+    const plantComps=planComponents(game.plants).filter(c=>!isShrubPlanDef(plantDef(c.s,c.v)));
+    const plantHerb=plantComps.filter(c=>isPlanStandDef(plantDef(c.s,c.v)));
+    M.base={shrubComps, plantHerb, treeComps:plantComps.filter(c=>isTreeDef(plantDef(c.s,c.v)))};
+  }
+  const key=layer==='bulbs'?'bulbs':'plants';
+  if (!M[key]){
+    const bulbs=key==='bulbs', subject=bulbs?planComponents(game.bulbs):M.base.plantHerb;
+    M[key]={subject, ghost:bulbs?M.base.plantHerb:[], trees:bulbs?[]:M.base.treeComps,
+      stands:planStands(subject, bulbs?BULB_STAND_GAP:PLAN_STAND_GAP),
+      // matrix under drift under structure, big under small: the order the subject is painted in
+      painted:bulbs?[]:subject.slice().sort((a,b2)=>{
+        const la=PLAN_LAYER_STYLE[planLayerOf(a.s)].order, lb=PLAN_LAYER_STYLE[planLayerOf(b2.s)].order;
+        return la!==lb ? la-lb : b2.tiles.length-a.tiles.length; })};
+  }
+  return Object.assign({shrubComps:M.base.shrubComps}, M[key]);
+}
+function planCompLoops(c){ return c.loops||(c.loops=traceOutlines(new Set(c.tiles))); }
+// [x0,y0,x1,y1] of a drift's or a stand's tiles, inclusive
+function planTilesBox(o){
+  if (o.box) return o.box;
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for (const t of o.tiles){
+    let x,y; if (typeof t==='string'){ const c=t.indexOf(','); x=+t.slice(0,c); y=+t.slice(c+1); } else { x=t[0]; y=t[1]; }
+    if (x<x0) x0=x; if (x>x1) x1=x; if (y<y0) y0=y; if (y>y1) y1=y;
+  }
+  return o.box=[x0,y0,x1,y1];
 }
 function planSizeCanvas(pc,g){
   pc.width=g.W2*2; pc.height=g.H2*2; pc.style.aspectRatio=`${g.W2}/${g.H2}`;
@@ -3819,43 +4499,80 @@ function planSizeCanvas(pc,g){
   ctx.setTransform(2,0,0,2,0,0);
   return ctx;
 }
+/* A bed set's schedule, on the bed sheets' own page: the table set once at the
+   page's width and cut into PAGES between rows, never through one. On screen
+   it is one long sheet to scroll (and to download); printed, a page each. */
+function planSchedulePages(shared){
+  if (shared.schedPages) return shared.schedPages;
+  const g={padL:PLAN_PAD_L, W2:PLAN_BED_PAGE_W};
+  const sched=planScheduleLayout(planMeasurer(),g,shared.ids);
+  const room=PLAN_BED_PAGE_H-PLAN_FOOT-6-PLAN_SCHED_TOP, pages=[]; let cur=[], h=0;
+  sched.rows.forEach(r=>{
+    if (cur.length && h+r.h>room){ pages.push(cur); cur=[]; h=0; }
+    cur.push(r); h+=r.h;
+  });
+  if (cur.length || !pages.length) pages.push(cur);
+  return shared.schedPages={col:sched.col, rows:sched.rows, pages};
+}
+// `page` is one of its pages (print), or nothing for the whole table on one long sheet (the screen)
+function drawPlanSchedulePages(pc,sheet,sheetIndex,shared,page){
+  const S=planSchedulePages(shared), one=page!=null, rows=one?S.pages[page]:S.rows;
+  const h=PLAN_ROW_H+rows.reduce((t,r)=>t+r.h,0), n=S.pages.length;
+  const g={cell:shared.g.cell, scale:shared.g.scale, padL:PLAN_PAD_L, padT:PLAN_PAD_T, W2:PLAN_BED_PAGE_W, body:0,
+    H2:(one||n<2)?PLAN_BED_PAGE_H:PLAN_SCHED_TOP+h+PLAN_FOOT+6,
+    note:`${shared.ids.length} plants and bulbs · quantities for the whole garden; each bed sheet counts its own`,
+    overNote:`: it prints as ${n} pages`};
+  const ctx=planSizeCanvas(pc,g);
+  drawPlanPaper(ctx,g,planSheetTitle(shared,sheet,sheetIndex,null,page));
+  drawPlanSchedule(ctx,g,PLAN_SCHED_TOP,{col:S.col,rows,h},shared);
+}
 /* The schedule on its own page: the same paper as the rest of the set, because
    a set is one size, and no north arrow, because a table has no orientation.
    This is what gives the drawing its page back - see PLAN_SCHEDULE_MAX_ROWS. */
-function drawPlanScheduleSheet(pc,sheet,sheetIndex,shared){
+function drawPlanScheduleSheet(pc,sheet,sheetIndex,shared,page){
+  if (shared.beds) return drawPlanSchedulePages(pc,sheet,sheetIndex,shared,page);
   const g=shared.g, ctx=planSizeCanvas(pc,g);
   drawPlanPaper(ctx,g,planSheetTitle(shared,sheet,sheetIndex));
   const sched=planScheduleLayout(ctx,g,planSheetIds(shared,sheet));
   drawPlanSchedule(ctx,g,PLAN_SCHED_TOP,sched,shared);
   drawPlanKeyRows(ctx,g,PLAN_SCHED_TOP+sched.h,shared.site);
 }
-function drawPlanSheet(pc,sheet,sheetIndex,shared){
+/* `piece` is a bed sheet's part of the plot (planBedSet), or nothing for the
+   sheet that shows the whole of it. A bed sheet is the same drawing through a
+   WINDOW: the page-sized geometry of planPieceGeometry, everything outside the
+   window clipped away, and only what can reach the window walked. */
+function drawPlanSheet(pc,sheet,sheetIndex,shared,piece){
   const onBulbSheet=sheet.layer==='bulbs';
-  const shrubComps=shrubPlanComponents().sort((a,b2)=>b2.tiles.length-a.tiles.length);
-  // the perennial planting: the SUBJECT of the planting sheet, the GHOST of
-  // the bulb sheet — you have to see where the bulbs sit relative to it
-  const plantComps=planComponents(game.plants).filter(c=>!isShrubPlanDef(plantDef(c.s,c.v)));
-  const plantHerb=plantComps.filter(c=>isPlanStandDef(plantDef(c.s,c.v)));
-  const subjectComps=onBulbSheet?planComponents(game.bulbs):plantHerb;
-  const ghostComps=onBulbSheet?plantHerb:[];
-  /* Trees are excluded from stand merging and keep a label per component over
+  const beds=shared.beds||null, pieceIndex=piece?beds.pieces.indexOf(piece):-1;
+  /* The perennial planting is the SUBJECT of the planting sheet and the GHOST
+     of the bulb sheet — you have to see where the bulbs sit relative to it.
+     Trees are excluded from stand merging and keep a label per component over
      the trunk: a tree is a specimen placed individually, not a population.
      On the bulb sheet they still DRAW — you plant bulbs around a tree — but
      unlabelled, like every other piece of context there. */
-  const treeComps=onBulbSheet?[]:plantComps.filter(c=>isTreeDef(plantDef(c.s,c.v)));
-  const stands=planStands(subjectComps, onBulbSheet?BULB_STAND_GAP:PLAN_STAND_GAP);
+  const M=planSheetModel(shared,sheet.layer);
+  const shrubComps=M.shrubComps, ghostComps=M.ghost, treeComps=M.trees, stands=M.stands;
   const site=shared.site, codes=shared.codes, tints=shared.tints;
-  const {lightsLive,bouldersLive,treesLive}=site;
+  const {treesLive}=site;
   // each sheet schedules the planting it draws, in the set's shared code order
   const ids=planSheetIds(shared,sheet);
-  const g=shared.g;                 // the SET's geometry: see planSetGeometry
+  // the SET's geometry (see planSetGeometry), or the bed's page
+  const g=piece ? planPieceGeometry(shared,piece)
+    : beds ? Object.assign({},shared.g,{overNote:`, so it prints reduced to fit: read the bar. The beds follow, a page each at ${planScaleText(beds.scale)}`})
+    : shared.g;
+  const win=piece?g.win:null;
+  if (piece) g.titleW=g.W2-78-PLAN_KEYMAP_W-12-g.padL;      // the key map sits beside the title
   const {cell,padL,padT,W2,H2,X,Y}=g;
   const ctx=planSizeCanvas(pc,g);   // resizing resets the context, so size first
   /* Under the drawing goes either the whole schedule or, when it has moved to
-     its own page, the compact key that stands in for it (planScheduleSplits). */
-  const below=shared.split?planKeyBandLayout(g,ids):planScheduleLayout(ctx,g,ids);
-  drawPlanPaper(ctx,g,planSheetTitle(shared,sheet,sheetIndex));
+     its own page, the compact key that stands in for it (planScheduleSplits).
+     A bed sheet carries its own key instead (drawPlanBedKey). */
+  const below=(piece||beds)?null:(shared.split?planKeyBandLayout(g,ids):planScheduleLayout(ctx,g,ids));
+  drawPlanPaper(ctx,g,planSheetTitle(shared,sheet,sheetIndex,piece));
   drawPlanNorth(ctx,g);
+  // can something with this box (tiles, inclusive) show in the window at all?
+  const reach=(b,pad)=>!win || (b[0]<win.x1+pad && b[2]>=win.x0-pad && b[1]<win.y1+pad && b[3]>=win.y0-pad);
+  if (win){ ctx.save(); ctx.beginPath(); ctx.rect(X(win.x0),Y(win.y0),(win.x1-win.x0)*cell,(win.y1-win.y0)*cell); ctx.clip(); }
   drawPlanGround(ctx,g,site);
   // drifts as smoothed blobs (largest first so small ones read on top)
   const smoothLoop=(loop)=>planBlobPath(ctx,loop,X,Y);
@@ -3863,8 +4580,9 @@ function drawPlanSheet(pc,sheet,sheetIndex,shared){
      WHERE its bulbs sit without asking anyone to read a second planting.
      Fill only — no stroke, no label, no layer weight. */
   ghostComps.forEach(c=>{
+    if (!reach(planTilesBox(c),1)) return;
     const gt=planTintOf(tints,c.s,c.v);
-    traceOutlines(new Set(c.tiles)).forEach(loop=>{
+    planCompLoops(c).forEach(loop=>{
       smoothLoop(loop);
       ctx.fillStyle=planGhostFill(gt); ctx.fill();
     });
@@ -3872,29 +4590,39 @@ function drawPlanSheet(pc,sheet,sheetIndex,shared){
   /* The subject. On the planting sheet that is drifts under the layer
      weights; on the bulb sheet it is zones, because a bulb sheet states a
      density over an area rather than a plant on a tile (see drawBulbZones). */
-  if (onBulbSheet) drawBulbZones(ctx,g,stands,tints);
-  else subjectComps.slice().sort((a,b2)=>{
-    const la=PLAN_LAYER_STYLE[planLayerOf(a.s)].order;
-    const lb=PLAN_LAYER_STYLE[planLayerOf(b2.s)].order;
-    return la!==lb ? la-lb : b2.tiles.length-a.tiles.length;
-  }).forEach(c=>{
+  if (onBulbSheet) drawBulbZones(ctx,g,win?stands.filter(st=>reach(planTilesBox(st),BULB_ZONE_GROW+1)):stands,tints);
+  else M.painted.forEach(c=>{
+    if (!reach(planTilesBox(c),1)) return;
     const st=PLAN_LAYER_STYLE[planLayerOf(c.s)], t=planTintOf(tints,c.s,c.v);
-    const loops=traceOutlines(new Set(c.tiles));
-    loops.forEach(loop=>{
+    planCompLoops(c).forEach(loop=>{
       smoothLoop(loop);
       ctx.fillStyle=t.fill; ctx.fill();
       if (st.lw){ ctx.strokeStyle=t.edge; ctx.lineWidth=st.lw; ctx.stroke(); }
     });
   });
+  /* What a sheet LABELS. The overview of a bed set labels nothing that is on a
+     bed sheet: it is the key to the sheets that do, and at its scale those
+     labels were the problem. It does label what is on none (a tree in the
+     lawn, a group of shrubs), which has the room. A bed sheet labels what is
+     its own (planBedQty's rule: a stand where its label sits, a tree or shrub
+     where it stands), so nothing in the margin it shares with the next bed is
+     named twice. */
+  const mine=(x,y)=>!beds ? true : piece ? beds.pieceAt(x,y)===pieceIndex : beds.pieceAt(x,y)<0;
   const shrubLabelBoxes=[];
-  shrubComps.forEach(c=>drawShrubPlan(ctx,c,codes,cell,X,Y,!onBulbSheet,shrubLabelBoxes,tints));
+  shrubComps.forEach(c=>{
+    if (!reach(planTilesBox(c),1)) return;
+    const label=!onBulbSheet && mine(c.x,c.y);
+    drawShrubPlan(ctx,c,codes,cell,X,Y,label,shrubLabelBoxes,tints);
+  });
   // trees: effective canopy circles, clipped to the plot, plus trunk dot
   treesLive.forEach(k=>{ const p=game.plants[k];
     const [x,y]=k.split(',').map(Number);
+    if (win && !reach([x,y,x,y],Math.ceil(canopyRadius(p))+2)) return;
     drawTreePlan(ctx,p,x,y,cell,X,Y,tints);
   });
   drawPlanStructures(ctx,g);
   drawPlanExisting(ctx,g);            // over every piece it marks, as a survey hatch is
+  if (win) ctx.restore();             // the labels go on unclipped: they are placed inside the window
   /* One label per STAND, white halo for legibility.  The size range is wider
      than the old per-component 8-13px — which was five pixels across a whole
      sheet, a uniform texture rather than a hierarchy — and it is affordable
@@ -3906,9 +4634,12 @@ function drawPlanSheet(pc,sheet,sheetIndex,shared){
      size order, so the biggest planting keeps the spot it wants and the small
      ones do the moving. */
   const place=planLabelPlacer(shrubLabelBoxes);
-  const bounds={x0:X(0)-cell, x1:X(GW)+cell, y0:padT-18, y1:Y(GH)+cell*0.6};
+  const bounds=win ? {x0:X(win.x0)+1, x1:X(win.x1)-1, y0:Y(win.y0)+1, y1:Y(win.y1)-1}
+    : {x0:X(0)-cell, x1:X(GW)+cell, y0:padT-18, y1:Y(GH)+cell*0.6};
+  const inWin=(x,y)=>!win || (x>=win.x0 && x<win.x1 && y>=win.y0 && y<win.y1);
   const queued=[];
   stands.forEach(st=>{
+    if (!mine(st.at[0],st.at[1])) return;
     const def=plantDef(st.s,st.v), id=st.s+'|'+(st.v||'');
     const lx=X(st.at[0]+0.5), ly=Y(st.at[1]+0.5)+3;
     const fs=Math.max(9,Math.min(15,6+Math.sqrt(st.n)*1.6));
@@ -3919,6 +4650,7 @@ function drawPlanSheet(pc,sheet,sheetIndex,shared){
   });
   treeComps.forEach(c=>{
     const lt=c.tiles[0].split(',').map(Number);
+    if (!mine(lt[0],lt[1])) return;
     const lx=X(lt[0])+cell/2, ly=Y(lt[1])-cell*0.4;
     const fs=Math.max(9,Math.min(13,5+Math.sqrt(c.tiles.length)*2));
     const code=codes[c.s+'|'+(c.v||'')];
@@ -3928,13 +4660,14 @@ function drawPlanSheet(pc,sheet,sheetIndex,shared){
   /* A spot height per terrace or sunken patio, after the planting so a plant
      code keeps the place it wants and the height moves out of its way. */
   planTerraceSpots().forEach(sp=>{
+    if (!inWin(sp.at[0],sp.at[1])) return;
     const text=planTerraceSpotText(sp.h), fs=9;
     const at=place.place(X(sp.at[0]+0.5),Y(sp.at[1]+0.5)+3,planLabelBox(ctx,text,0,fs),bounds);
     queued.push({kind:'tree',code:text,qty:0,fs,ink:sp.h>0?'#7a5a2c':'#3f6478',at});
   });
   // one per berm or swale, at its crown
   softComponents().forEach(c=>{
-    const v=c.swale?c.down:c.up; if (!v) return;
+    const v=c.swale?c.down:c.up; if (!v || !inWin(c.crown[0],c.crown[1])) return;
     const text=planTerraceSpotText(v), fs=9;
     const at=place.place(X(c.crown[0]+0.5),Y(c.crown[1]+0.5)+3,planLabelBox(ctx,text,0,fs),bounds);
     queued.push({kind:'tree',code:text,qty:0,fs,ink:v>0?'#7a5a2c':'#3f6478',at});
@@ -3945,6 +4678,7 @@ function drawPlanSheet(pc,sheet,sheetIndex,shared){
     // on the ground at its foot, or on its bottom tread where the foot is the plot's edge
     let px=f.lo[0]+dx*0.85, py=f.lo[1]+dy*0.85;
     if (px<0.3 || py<0.3 || px>GW-0.3 || py>GH-0.3){ px=f.lo[0]; py=f.lo[1]; }
+    if (!inWin(px,py)) return;
     const at=place.place(X(px),Y(py)+3,planLabelBox(ctx,'UP',0,fs),bounds);
     queued.push({kind:'tree',code:'UP',qty:0,fs,ink:'#4a423a',at});
   });
@@ -3959,10 +4693,18 @@ function drawPlanSheet(pc,sheet,sheetIndex,shared){
      landscape-architecture traditions agree on (docs/plan-sheet.md); the old
      three-column legend gave a common name truncated at 26 chars — exactly
      where a cultivar epithet lives — and a count of game TILES. */
-  const ly2=padT+GH*cell+PLAN_SCHEDULE_GAP;
-  if (shared.split) drawPlanKeyBand(ctx,g,ly2,below,shared);
-  else drawPlanSchedule(ctx,g,ly2,below,shared);
-  drawPlanKeyRows(ctx,g,ly2+below.h,site);
+  if (!piece){
+    const ly2=padT+GH*cell+PLAN_SCHEDULE_GAP;
+    if (beds) drawPlanBedMarks(ctx,g,beds);   // the overview numbers the beds its sheets draw, and leaves the table to the schedule
+    else if (shared.split) drawPlanKeyBand(ctx,g,ly2,below,shared);
+    else drawPlanSchedule(ctx,g,ly2,below,shared);
+    drawPlanKeyRows(ctx,g,ly2+(below?below.h:0),site);
+  } else {
+    // a bed sheet: its frame and match lines, where it sits, and what is in it
+    drawPlanBedFrame(ctx,g,beds,piece);
+    drawPlanKeyMap(ctx,g,beds,piece);
+    drawPlanBedKey(ctx,g,shared,piece,sheet.layer);
+  }
   drawPlanScaleBar(ctx,g);
 }
 function openPlan(){ funnel(FUNNEL_EVENTS.planOpened); buildPlanMap(); openOverlay('planScreen','#btnPlanPng'); }
@@ -3981,7 +4723,133 @@ function downloadPlan(){
     a.href=URL.createObjectURL(b2);
     const stem=(game.worldName||'garden').replace(/\s+/g,'-').toLowerCase();
     const part={bulbs:'bulb-plan', schedule:'plant-schedule'}[sheet.id]||'plan';
-    a.download=`${stem}-${part}.png`;
+    // a bed sheet is named for its bed, so a set saved a sheet at a time sorts in order
+    const bed=sheet.layer!=='all' && activePlanBed();
+    const tail=bed ? '-bed-'+planBuiltNow().shared.beds.pieces[bed-1].label.padStart(2,'0') : '';
+    a.download=`${stem}-${part}${tail}.png`;
     a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1500);
   },'image/png');
+}
+/* ---------- printing a bed set ----------
+   A garden without bed sheets prints its canvases, as it always did. A bed set
+   cannot: only the sheet in view is drawn, and forty page-sized canvases at
+   print resolution would be 400 MB. So the set is drawn a sheet at a time into
+   ONE scratch canvas and kept as images, in the set's own order, and the print
+   rules print those in place of the canvases (.plan-wrap.print-set).
+   The Print button prepares them between frames and says how far it has got.
+   Ctrl+P cannot wait, so `beforeprint` prepares them on the spot, as canvases
+   at a resolution the count allows (an image is not decoded in time to print). */
+const PLAN_PRINT_BYTES=192*1024*1024;      // canvas memory the print-on-the-spot path may hold
+let planPrint={key:'', urls:[], busy:false};
+function clearPlanPrint(){
+  const box=$('planPrintSet'), wrap=document.querySelector('.plan-wrap');
+  if (box && box.replaceChildren) box.replaceChildren();
+  if (wrap && wrap.classList) wrap.classList.remove('print-set');
+  planPrint.urls.forEach(u=>{ try { URL.revokeObjectURL(u); } catch(e){} });
+  planPrint.key=''; planPrint.urls=[];
+}
+// every sheet of the set, in the order it is numbered: [sheet, sheetIndex, piece or null, schedule page]
+function planPrintList(shared){
+  const out=[];
+  shared.sheets.forEach((s,i)=>{
+    if (s.layer==='all'){ planSchedulePages(shared).pages.forEach((p,n)=>out.push([s,i,null,n])); return; }
+    out.push([s,i,null]);
+    shared.beds.pieces.forEach(p=>out.push([s,i,p]));
+  });
+  return out;
+}
+function planPrintKey(){ const b=planBuiltNow(); return b && b.shared.beds ? [game.rev,metricUnits()?'m':'i',b.shared.beds.pieces.length].join('|') : ''; }
+// one sheet drawn into a canvas; `backing` is its pixels per drawing unit
+function drawPlanPrintSheet(pc,item,shared){
+  const [sheet,i,piece,page]=item;
+  if (sheet.layer==='all') drawPlanScheduleSheet(pc,sheet,i,shared,page);
+  else drawPlanSheet(pc,sheet,i,shared,piece);
+}
+/* How wide a sheet of a bed set prints: its real width, or less where that is
+   more than the page takes. Only the OVERVIEW is ever reduced (it says so
+   under its title); the bed sheets and the schedule's pages are page-sized and
+   print true. `pc` is the sheet's canvas, two pixels to the drawing unit. */
+function planPrintInches(pc){
+  const w=pc.width/2/PLAN_DPI, h=pc.height/2/PLAN_DPI;
+  return Math.min(w, PLAN_PAGE_W_IN, h>0 ? PLAN_PAGE_H_IN*w/h : w).toFixed(3)+'in';
+}
+function planPrintReady(){ const k=planPrintKey(); return !!k && planPrint.key===k; }
+/* Prepare the whole set as images, a sheet a frame, then resolve. `say` is
+   told how far it has got. */
+async function preparePlanPrint(say){
+  const built=planBuiltNow();
+  if (!built || !built.shared.beds || planPrintReady() || planPrint.busy) return planPrintReady();
+  const shared=built.shared, list=planPrintList(shared), box=$('planPrintSet'), wrap=document.querySelector('.plan-wrap');
+  if (!box) return false;
+  planPrint.busy=true;
+  clearPlanPrint();
+  const key=planPrintKey(), scratch=document.createElement('canvas'), imgs=[];
+  try {
+    for (let n=0;n<list.length;n++){
+      if (say) say(n+1,list.length);
+      drawPlanPrintSheet(scratch,list[n],shared);
+      const blob=await new Promise(res=>scratch.toBlob(res,'image/png'));
+      if (!blob || !planBuiltNow() || planBuilt.shared!==shared) return false;      // the plan was rebuilt under it
+      const url=URL.createObjectURL(blob), img=document.createElement('img');
+      planPrint.urls.push(url);
+      img.className='plan-print-sheet'; img.alt='';
+      img.style.setProperty('--plan-in',planPrintInches(scratch));
+      img.src=url;
+      try { await img.decode(); } catch(e){}
+      imgs.push(img);
+      await new Promise(res=>requestAnimationFrame(()=>res()));
+    }
+    box.replaceChildren(...imgs);
+    if (wrap && wrap.classList) wrap.classList.add('print-set');
+    planPrint.key=key;
+    return true;
+  } finally {
+    scratch.width=scratch.height=0;
+    planPrint.busy=false;
+  }
+}
+/* The same set, at once, for a print that did not come through the button.
+   Canvases, because they are painted by the time the page is laid out, and at
+   whatever resolution keeps the lot inside PLAN_PRINT_BYTES (never under the
+   screen's own, never over the 2x a sheet is drawn at). */
+function preparePlanPrintNow(){
+  const built=planBuiltNow();
+  if (!built || !built.shared.beds || planPrintReady() || planPrint.busy) return;
+  const shared=built.shared, list=planPrintList(shared), box=$('planPrintSet'), wrap=document.querySelector('.plan-wrap');
+  if (!box) return;
+  clearPlanPrint();
+  const area=list.reduce((t,[s,i,p])=>t+((p||s.layer==='all')?PLAN_BED_PAGE_W*PLAN_BED_PAGE_H:shared.g.W2*shared.g.H2),0);
+  const backing=Math.max(1,Math.min(2,Math.sqrt(PLAN_PRINT_BYTES/(area*4))));
+  const out=list.map(item=>{
+    const pc=document.createElement('canvas');
+    drawPlanPrintSheet(pc,item,shared);
+    const inches=planPrintInches(pc);
+    if (backing<2){            // drawn at 2x like every sheet, then kept smaller
+      const small=document.createElement('canvas');
+      small.width=Math.round(pc.width*backing/2); small.height=Math.round(pc.height*backing/2);
+      small.getContext('2d').drawImage(pc,0,0,small.width,small.height);
+      small.style.setProperty('--plan-in',inches);
+      pc.width=pc.height=0;
+      small.className='plan-print-sheet';
+      return small;
+    }
+    pc.style.setProperty('--plan-in',inches);
+    pc.className='plan-print-sheet';
+    return pc;
+  });
+  box.replaceChildren(...out);
+  if (wrap && wrap.classList) wrap.classList.add('print-set');
+  planPrint.key=planPrintKey();
+}
+/* The Print button. A garden with no bed sheets prints at once; a bed set is
+   prepared first, the button saying how far along it is. */
+async function printPlan(){
+  const btn=$('btnPlanPrint'), label=btn?btn.textContent:'';
+  if (planBedCount() && !planPrintReady()){
+    if (planPrint.busy) return;
+    if (btn) btn.disabled=true;
+    try { await preparePlanPrint((n,of)=>{ if (btn) btn.textContent=`Preparing sheet ${n} of ${of}`; }); }
+    finally { if (btn){ btn.disabled=false; btn.textContent=label; } }
+  }
+  window.print();
 }

@@ -2418,6 +2418,22 @@ body.no-glass .tool-popover,body.no-glass #plantCard{background:var(--surface-di
    way the canvas rule above does — a bulb-less garden would keep the toggle. */
 .plan-sheets{margin-bottom:10px}
 .plan-sheets[hidden]{display:none}
+/* Bed sheets (io.js, "bed sheets"): a garden too big for one page is an
+   overview and a page for each bed, and this row steps through them. It is
+   `display:flex`, so it hides itself explicitly, the trap the tabs hit. */
+.plan-beds{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.plan-beds[hidden]{display:none}
+.plan-beds select{flex:0 1 190px;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--border-control);
+  border-radius:var(--radius-control);background:var(--surface-input);color:var(--text-primary);font:inherit;font-size:16px}
+.plan-bed-step{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;padding:8px 10px}
+.plan-bed-step.prev .ui-icon{transform:rotate(180deg)}
+.plan-bed-step:disabled{opacity:.38;pointer-events:none}
+.plan-bed-say{flex:1 1 170px;min-width:0;font-size:13px;color:var(--text-secondary)}
+/* the overview of a bed set: a press on a bed opens its sheet */
+.plan-wrap.has-beds canvas{cursor:pointer}
+/* the set as prepared for print (preparePlanPrint): never shown on screen */
+.plan-print-set{display:none}
+@media (pointer:coarse){ .plan-bed-step,.plan-beds select{min-width:44px;min-height:44px} }
 
 /* print: just the planting list, black on white */
 @media print{
@@ -2441,7 +2457,7 @@ body.no-glass .tool-popover,body.no-glass #plantCard{background:var(--surface-di
   #planScreen{position:static;padding:0;overflow:visible}
   #planScreen .panel{background:#fff;border:none;max-width:100%;backdrop-filter:none;padding:0;box-shadow:none}
   #planScreen .plan-wrap{max-height:none;overflow:visible;border:none;background:#fff}
-  #planScreen .row,#planScreen .back-link,#planSheetToggle{display:none!important}
+  #planScreen .row,#planScreen .back-link,#planSheetToggle,#planBedNav{display:none!important}
   /* the whole SET prints, one sheet per page — a set is what a bulb garden or
      a long plant palette has, and printing only the tab that happened to be
      open would drop most of it. */
@@ -2461,6 +2477,15 @@ body.no-glass .tool-popover,body.no-glass #plantCard{background:var(--surface-di
      its only sheet. The general sibling combinator asks the right question —
      is there a printed sheet before this one. */
   #planScreen .plan-wrap canvas.has-sheet ~ canvas.has-sheet{
+    break-before:page;page-break-before:always}
+  /* A BED SET prints its prepared sheets (io.js, "printing a bed set") in place
+     of the canvases, which hold only the sheet that was in view. Each at its
+     own real width, a page apiece, the same sibling rule deciding the breaks. */
+  #planScreen .plan-wrap.print-set canvas.has-sheet{display:none!important}
+  #planScreen .plan-wrap.print-set .plan-print-set{display:block!important}
+  #planScreen .plan-print-set .plan-print-sheet{display:block!important;
+    width:var(--plan-in,100%)!important;max-width:none!important;height:auto}
+  #planScreen .plan-print-set .plan-print-sheet ~ .plan-print-sheet{
     break-before:page;page-break-before:always}
 }
 

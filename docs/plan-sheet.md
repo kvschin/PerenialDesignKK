@@ -806,6 +806,78 @@ placed with the plant labels (on the bottom tread where the foot is the plot's
 edge). A step carries no spot height; the terrace it comes down from keeps its
 one. `planStepFlights` gives each flight's foot, top and direction.
 
+### A sheet a bed, for a garden too big for one page (0.9.209)
+
+The scale is always true and it is the paper that grows, which is right for a
+plot a little over the page and wrong for a large garden: a recreation of
+Oudolf Garden Detroit (229 x 123 tiles, 16,000 plants) drew on one sheet of 22
+by 27 in at 1:192, its drift labels crowded into each other and a hundred-row
+schedule under the drawing. Oudolf's own set for that garden is an overall plan
+and then the beds on sheets of their own at 1:100, with a key map. That is what
+the plan now does.
+
+Where the drawing alone is over the page and the garden has beds, the plan is:
+
+- an **overview**: the whole plot as before, each bed sheet's ground boxed and
+  numbered, no drift named and no table under it. It is the key to the set. It
+  still names what is on no bed sheet (a tree in the lawn), which has the room.
+- a **sheet a bed**, on page-sized paper, all at one scale finer than the
+  overview's: the bed with one to three tiles of the ground round it, a key map
+  showing where it is, a north arrow, a scale bar, and a key listing the plants
+  on that sheet with that sheet's counts. Planting and bulbs each get a sheet of
+  every bed, in the same window, so the bulbs still lay over the planting.
+- the **schedule** on pages of its own, with the totals for the whole garden.
+
+A garden that fits a page is unchanged.
+
+**What a bed is.** A connected run of bed ground; planting outside any bed is
+gathered with what is within two tiles of it. Only an area holding painted
+planting (a drift, a bulb scatter) gets a sheet. Beds near each other that fit
+one page together share it, which is also how a tree beside a bed lands on that
+bed's sheet. Beds are numbered in reading order, by their tops.
+
+**One scale.** Every bed sheet is at the same scale, so they measure alike and
+can be laid side by side. It is the standard scale that takes the fewest
+sheets, or a finer one if that costs no more than a sheet (or 15%) extra. The
+first rule tried, the finest scale at which half the beds fit whole, read well
+on a garden of equal beds and cut one great bed among small ones into 24.
+
+**A bed too long for a page** is cut into the fewest parts that fit, lettered
+(6a, 6b), with a match line on the cut naming the sheet it carries on to. A cut
+side has no margin, so the two sheets meet exactly.
+
+**The fit is measured.** A part fits when its ground and its key both do, and
+the key is asked of the plants standing in that part. Guessing the key's height
+from a row count overflowed the page where names wrapped; bounding it by the
+bed's whole key left a great bed of 150 species with no page it could be cut to.
+
+**The key names a plant with its cultivar.** The schedule's common-name column
+leaves the cultivar to the botanical column beside it. A bed's key has no such
+column, and two selections of one plant are often in one bed, so it says
+"Purple Coneflower 'Fatal Attraction'" and wraps the name to a second line
+sooner than cut it.
+
+**Counts.** A stand is counted, and labelled, on the sheet whose ground its
+label sits on; a tree or shrub where it stands. So every plant is on exactly
+one sheet, and the keys (with what is on no bed sheet) add up to the schedule.
+
+**On screen** a row under the tabs steps through the beds or picks one, and a
+press on a bed on the overview opens it. Only the sheet in view is drawn.
+Download saves that sheet.
+
+**Print** sends the whole set, a page a sheet. The canvases hold only the sheet
+in view, so the Print button first prepares every sheet as an image and says
+how far it has got; a print started any other way prepares them on the spot.
+Bed sheets and schedule pages print at true size. The overview prints reduced
+to the page and says so under its title, the scale bar staying true.
+
+Measured on the Detroit recreation in headless Chrome: 15 beds on 18 sheets at
+3/32 in = 1 ft (1:128), 41 sheets in the set (19 planting, 19 bulbs, 3 of
+schedule), the plan open in about 0.4 s, a bed sheet drawn in 3-9 ms, the set
+prepared for print in 2.9 s, and a PDF of 41 pages by either route.
+
+Not checked: Firefox, WebKit, a real printer, a phone beyond one screenshot.
+
 ## What is still open
 
 Ranked, most valuable first.

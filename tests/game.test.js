@@ -9505,8 +9505,12 @@ test('a bulb zone is an area, and it keeps off ground the design has spent', () 
      gap leaves the scatter as separate stands whose zones abut — which the
      function-level assertions above cannot see, because they call planStands
      themselves. */
-  assert(/planStands\([^)]*BULB_STAND_GAP/.test(drawPlanSheet.toString()),
+  /* The stands are gathered once for the set (planSheetModel, 0.9.209), and
+     every sheet draws from that. */
+  assert(/planStands\([^)]*BULB_STAND_GAP/.test(planSheetModel.toString()),
     'the bulb sheet groups its stands at the bulb gap, not the perennial one');
+  assert(/planSheetModel\(shared,sheet\.layer\)/.test(drawPlanSheet.toString()) && !/planStands\(/.test(drawPlanSheet.toString()),
+    'and the sheet draws the stands the set gathered, not a grouping of its own');
 });
 
 test('a bulb zone fills even-odd, strokes dashed, and leaves no dash behind', () => {
@@ -10000,7 +10004,7 @@ test('the site base is sheet-independent, and drawn in the order a sheet needs',
   }
   const ground = src.indexOf('drawPlanGround(ctx');
   const structures = src.indexOf('drawPlanStructures(ctx');
-  const planting = src.indexOf('subjectComps.slice()');
+  const planting = src.indexOf('M.painted.forEach');   // the drifts, in the order planSheetModel sorted them
   assert(ground < planting && planting < structures,
     'the planting is drawn between the two halves of the base — a drift over the terrain, a building over the drift');
   /* The whole point of the split: the base knows nothing about WHICH sheet it
@@ -34035,6 +34039,337 @@ test('the planting list totals its ground once where bulbs are planted under per
   assert(/plantedGround\(\)/.test(src) && /areaNumberText\(ground\.areaFt\)/.test(src), 'the total cell is the ground');
   assert(!/f:a\.f\+r\.areaFt/.test(src), 'and no longer the sum of the rows');
   assert(/counts that ground once/.test(src), 'with a line saying so where tiles are shared');
+});
+
+/* Bed sheets (0.9.209). A garden too big for one page is a SET: an overview
+   that numbers its beds, a sheet a bed at one finer scale (a bed too long for
+   a page cut at a match line), a key on each bed sheet counting that bed's
+   own plants, and the schedule on pages of its own. A garden that fits a page
+   is untouched. */
+// wider than a page: three beds of drifts, the third too long for one, bulbs under the first,
+// a tree beside the second bed and another alone in the lawn
+function bedSheetGarden(){
+  setup(120, 70);
+  const herbs=['bluestem','dropseed','echinacea','yarrow','sedum','phlox','allium','monarda','liatris','goldenrod','amsonia','baptisia'];
+  const bed=(x0,y0,x1,y1,shift)=>{ for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++){
+    setTile('terrain', x+','+y, {k:'bed',c:'soil',t:1});
+    game.plants[x+','+y]={s:herbs[(Math.floor(x/4)+Math.floor(y/5)+shift)%herbs.length], d:0, t:1}; } };
+  bed(5,5,24,44,0); bed(40,5,59,24,3); bed(70,3,109,66,6);
+  for (let y=8;y<=40;y+=2) for (let x=7;x<=22;x+=3) game.bulbs[x+','+y]={s:(x+y)%2?'crocus':'daffodil', d:0, t:1};
+  game.plants['62,10']={s:'redbud', d:-10000, t:1};
+  game.plants['32,60']={s:'whiteoak', d:-10000, t:1};
+  return planSharedState(planSheets(), makeCanvasCtx());
+}
+// one sheet of a set drawn onto a canvas that keeps the words written on it
+function drawBedSheetWords(shared,sheetId,piece,page){
+  const said=[], pc={width:0,height:0,style:{},getContext(){ return makeCanvasCtx({fillText(t){ said.push(String(t)); }}); }};
+  const i=shared.sheets.findIndex(s=>s.id===sheetId), sheet=shared.sheets[i];
+  if (sheet.layer==='all') drawPlanScheduleSheet(pc,sheet,i,shared,page); else drawPlanSheet(pc,sheet,i,shared,piece);
+  return said;
+}
+
+test('a garden that fits a page has no bed sheets, and neither has a big one with nothing but trees', () => {
+  setup(31, 31); plantPalette(31, 12);
+  let shared=planSharedState(planSheets(), makeCanvasCtx());
+  assertEqual(shared.beds, null, 'a plot that goes on a page is one sheet, as it was');
+  assertEqual(shared.sheets.map(s=>s.id).join(), planSheets().map(s=>s.id).join(), 'with the sheets planSheets lists');
+  renderPlanSheets();
+  assertEqual(planBedCount(), 0); assertEqual(activePlanBed(), 0);
+  setPlanBed(1); assertEqual(activePlanBed(), 0, 'and there is no bed to turn to');
+  // too big for a page, and nothing painted: a tree is labelled on its own and the overview has the room
+  setup(120, 70);
+  for (let i=0;i<12;i++) game.plants[(8+i*9)+','+(10+(i%3)*20)]={s:i%2?'whiteoak':'redbud', d:-10000, t:1};
+  shared=planSharedState(planSheets(), makeCanvasCtx());
+  assert(planDrawingOverPage(shared.g), 'the drawing alone is over the page');
+  assertEqual(shared.beds, null, 'but trees alone make no bed sheets');
+  assert(planBedAreas().every(a=>!a.bed), 'no area there holds painted planting');
+});
+
+test('a garden too big for a page gets a sheet a bed: reading order, one scale, every sheet on its page', () => {
+  const shared=bedSheetGarden(), B=shared.beds;
+  assert(B, 'it has a bed set');
+  assert(planDrawingOverPage(shared.g), 'because its drawing is over the page');
+  assert(B.scale.denom<shared.g.scale.denom, 'the beds are drawn finer than the overview: '+B.scale.denom);
+  assertEqual(B.areas.length, 3, 'three beds');
+  assert(B.areas[0].x0<B.areas[1].x0 && B.areas[1].x0<B.areas[2].x0, 'numbered left to right along their row');
+  const labels=B.pieces.map(p=>p.label);
+  assertEqual(labels.slice(0,2).join(), '1,2', 'the two that fit a page are whole');
+  assert(labels.length>3 && labels.slice(2).every((l,i)=>l==='3'+String.fromCharCode(97+i)), 'the long one is cut and lettered: '+labels);
+  assertEqual(B.pieces[2].name, 'Bed 3a');
+  // the tree beside the second bed is on that bed's sheet; the one in the lawn is on none
+  assertEqual(B.pieceAt(62,10), 1); assertEqual(B.pieceAt(32,60), -1); assertEqual(B.pieceAt(-1,3), -1);
+  // every sheet fits its page, key and all, at the margin it was fitted for or more
+  const box=planBedBox(), ctx=planMeasurer();
+  B.pieces.forEach(p=>{
+    planPieceResolve(shared,p);
+    assert(!p.over, p.name+' found the room it was fitted for');
+    const lay=p.lay, nx=p.win.x1-p.win.x0, ny=p.win.y1-p.win.y0, colW=(lay.keyW-PLAN_BED_KEY_GAP*(lay.cols-1))/lay.cols;
+    const kh=Math.max(planBedKeyBox(ctx,shared,p,'plants',lay.cols,colW).h, planBedKeyBox(ctx,shared,p,'bulbs',lay.cols,colW).h);
+    assert(lay.ox>=box.x0 && lay.ox+nx*B.cell<=box.x1+0.01, p.name+' is inside the page across');
+    const bottom=lay.mode==='side' ? Math.max(lay.oy+ny*B.cell+PLAN_BED_BAR, box.y0+kh) : lay.keyY-PLAN_ROW_H+kh;
+    assert(bottom<=box.y1+0.01, p.name+' is inside the page down: '+bottom);
+    const c=p.core, w=p.win;
+    assert(w.x0<=c.x0 && w.x1>=c.x1 && w.y0<=c.y0 && w.y1>=c.y1, 'its window holds its own ground');
+    const margin=Math.max(c.x0-w.x0, w.x1-c.x1, c.y0-w.y0, w.y1-c.y1);
+    assert(margin>=PLAN_BED_MARGIN && margin<=PLAN_BED_MARGIN_MAX, 'with a margin of ground round it: '+margin);
+    // a cut side carries none: the match line is the bed's own edge there
+    if (p.cut.l) assertEqual(w.x0, c.x0); if (p.cut.r) assertEqual(w.x1, c.x1);
+    if (p.cut.t) assertEqual(w.y0, c.y0); if (p.cut.b) assertEqual(w.y1, c.y1);
+    const g=planPieceGeometry(shared,p);
+    assertEqual(g.W2, PLAN_BED_PAGE_W); assertEqual(g.H2, PLAN_BED_PAGE_H);
+    assert(!planOverPage(g), 'and the sheet is a page');
+    assertEqual(g.X(w.x0), lay.ox); assertEqual(g.Y(w.y0), lay.oy);
+  });
+  // the long bed's parts tile it: every planted tile of it is on exactly one part's ground
+  const parts=B.byArea[2].map(i=>B.pieces[i]);
+  B.areas[2].planted.forEach(t=>{ const x=t%GW, y=(t-x)/GW;
+    assertEqual(parts.filter(p=>x>=p.core.x0&&x<p.core.x1&&y>=p.core.y0&&y<p.core.y1).length, 1, 'tile '+x+','+y); });
+  assert(parts.some(p=>p.cut.t||p.cut.l) && parts.some(p=>p.cut.b||p.cut.r), 'with a match line between them');
+  // both of a bed's sheets are drawn through one window, so the bulbs lay over the planting
+  const ground=words=>words.find(t=>/^Bed 1: /.test(t));
+  const onPlanting=ground(drawBedSheetWords(shared,'planting',B.pieces[0]));
+  assert(onPlanting && onPlanting===ground(drawBedSheetWords(shared,'bulbs',B.pieces[0])), 'the same ground on both: '+onPlanting);
+});
+
+test('a bed cut into parts drops a corner nothing is planted in', () => {
+  setup(60, 60);
+  const a={x0:0,y0:0,x1:39,y1:39,planted:[]};
+  for (let y=0;y<40;y++) for (let x=0;x<40;x++) if (y<20 || x<20) a.planted.push(y*GW+x);     // an L
+  const parts=planBedParts(a,2,2,null);
+  assertEqual(parts.length, 3, 'three of the four quarters are planted');
+  assert(!parts.some(p=>p.core.x0===20 && p.core.y0===20), 'the empty one is no sheet');
+  assertEqual(JSON.stringify(parts[0].core), JSON.stringify({x0:0,y0:0,x1:20,y1:20}));
+  assertEqual(JSON.stringify(parts[0].cut), JSON.stringify({l:false,r:true,t:false,b:true}));
+  assertEqual(JSON.stringify(parts[2].cut), JSON.stringify({l:false,r:true,t:true,b:false}));
+  assertEqual(planBedParts(a,1,1,null).length, 1);
+  // and with the tiles' plants handed in, each part knows its own
+  game.plants['3,3']={s:'bluestem',d:0,t:1}; game.plants['30,3']={s:'echinacea',d:0,t:1}; game.bulbs['3,30']={s:'crocus',d:0,t:1};
+  const shared={}, tile=planBedTileIds(shared), mine=planBedParts(a,2,2,tile);
+  assertEqual(mine[0].ids[0].join(), 'bluestem|'); assertEqual(mine[1].ids[0].join(), 'echinacea|');
+  assertEqual(mine[2].ids[1].join(), 'crocus|'); assertEqual(mine[2].ids[0].length, 0);
+  assert(planBedTileIds(shared)===tile, 'worked out once a plan');
+});
+
+test('the keys of a bed set add up to the schedule, and what is on no bed sheet is left to the overview', () => {
+  const shared=bedSheetGarden(), B=shared.beds, q=planBedQty(shared), sum={};
+  q.forEach(o=>['plants','bulbs'].forEach(L=>{ for (const id in o[L]) sum[id]=(sum[id]||0)+o[L][id]; }));
+  assertEqual(sum['redbud|'], 1, 'the tree beside a bed is counted on that bed');
+  assert(q[1].plants['redbud|']===1, 'the second one');
+  assert(!sum['whiteoak|'], 'the tree in the lawn is on no bed sheet');
+  sum['whiteoak|']=1;
+  assert(shared.ids.length>=14, 'twelve perennials, two bulbs, two trees: '+shared.ids.length);
+  shared.ids.forEach(id=>assertEqual(sum[id]||0, shared.qty[id]||0, id+' adds up to the schedule'));
+  // a stand is counted, and labelled, on the one sheet whose ground its label is on
+  ['plants','bulbs'].forEach(L=>planSheetModel(shared,L).stands.forEach(st=>{
+    const at=B.pieceAt(st.at[0],st.at[1]);
+    assert(at>=0, 'a stand is always on a bed sheet');
+    const c=B.pieces[at].core;
+    assert(st.at[0]>=c.x0&&st.at[0]<c.x1&&st.at[1]>=c.y0&&st.at[1]<c.y1, 'the sheet its label stands on');
+    assert(q[at][L][st.s+'|'+(st.v||'')]>=plantsForStand(plantDef(st.s,st.v),st.n), 'which counts it');
+  }));
+  // and a sheet's key lists nothing that does not stand on its own ground: what planBedFit fitted it by
+  const tile=planBedTileIds(shared);
+  B.pieces.forEach((p,i)=>['plants','bulbs'].forEach((L,li)=>planPieceIds(shared,p,L).forEach(id=>{
+    let found=false; const c=p.core;
+    for (let y=c.y0;y<c.y1&&!found;y++) for (let x=c.x0;x<c.x1;x++){ const n=tile.idx[li][y*GW+x]; if (n>=0 && tile.names[n]===id){ found=true; break; } }
+    assert(found, p.name+' keys '+id+' and holds it');
+  })));
+  assert(planBedQty(shared)===q, 'counted once a plan');
+});
+
+test('the overview of a bed set numbers its beds and names no drift; a bed sheet names and keys its own', () => {
+  const shared=bedSheetGarden(), B=shared.beds, codes=shared.codes;
+  const over=drawBedSheetWords(shared,'planting',null);
+  B.pieces.forEach(p=>assert(over.includes(p.label), 'bed '+p.label+' is numbered on the overview'));
+  assert(!over.includes(codes['bluestem|']) && !over.includes(codes['echinacea|']), 'no drift is named there');
+  assert(over.includes(codes['whiteoak|']), 'the tree in the lawn is, having no bed sheet');
+  assert(!over.includes(codes['redbud|']), 'the tree beside a bed is named on that bed\'s sheet');
+  assert(!over.includes('PLANT SCHEDULE') && !over.some(t=>/^PLANTS IN/.test(t)), 'and the overview carries no table');
+  assert(over.some(t=>/prints reduced to fit/.test(t) && t.includes(planScaleText(B.scale))), 'it says it prints reduced, and what scale the beds are at');
+  assert(over.some(t=>/Overview · Sheet 1 of /.test(t)));
+  // a bed sheet
+  const two=drawBedSheetWords(shared,'planting',B.pieces[1]);
+  assert(two.includes('PLANTS IN BED 2'), 'its key is headed with its name');
+  assert(two.includes(codes['redbud|']) && !two.includes(codes['whiteoak|']), 'it names the tree that is its own');
+  planPieceIds(shared,B.pieces[1],'plants').forEach(id=>{
+    assert(two.includes(codes[id]), 'its key tags '+id);
+    assert(two.includes(String(planBedQty(shared)[1].plants[id])), 'and counts it for this bed');
+  });
+  // each stand of its own is named once on the drawing, and its plant once in the key; no other sheet's stand is
+  const stands=planSheetModel(shared,'plants').stands;
+  planPieceIds(shared,B.pieces[1],'plants').forEach(id=>{
+    if (!isPlanStandDef(plantDef(id.split('|')[0],id.split('|')[1]||null))) return;
+    const own=stands.filter(st=>st.s+'|'+(st.v||'')===id && B.pieceAt(st.at[0],st.at[1])===1).length;
+    assert(own>0, 'a keyed drift has a stand on the sheet');
+    assertEqual(two.filter(t=>t===codes[id]).length, own+1, id+' is named once a stand and once in the key');
+  });
+  assert(two.some(t=>/^Bed 2: .* of ground · scale /.test(t) && t.includes(planScaleText(B.scale))), 'and says what ground it shows at what scale');
+  assert(two.includes('Counts are for this sheet. Botanical names and spacing are in the plant schedule.')
+    || two.some(t=>/^Counts are for this sheet\./.test(t)), 'with where the rest is');
+  assert(!two.some(t=>/^MATCH LINE/.test(t)), 'a whole bed has no match line');
+  // the long bed's first part points at the next across the line it was cut on
+  const three=drawBedSheetWords(shared,'planting',B.pieces[2]);
+  assert(three.includes('MATCH LINE · Bed 3b'), 'a cut names the sheet the bed carries on to: '+three.filter(t=>/MATCH/.test(t)));
+  assert(drawBedSheetWords(shared,'planting',B.pieces[3]).includes('MATCH LINE · Bed 3a'));
+  // bulbs: a key where the bed has bulbs, none where it has not
+  const bulbs=drawBedSheetWords(shared,'bulbs',B.pieces[0]);
+  assert(bulbs.includes('BULBS IN BED 1') && bulbs.includes(codes['crocus|']) && bulbs.includes(codes['daffodil|']));
+  assert(!bulbs.includes(codes['bluestem|']), 'the perennials under them are a ghost there, unnamed');
+  assert(!drawBedSheetWords(shared,'bulbs',B.pieces[1]).some(t=>/^BULBS IN/.test(t)));
+});
+
+test('a bed set is numbered through and printed a page a sheet, its schedule on pages of its own', () => {
+  const shared=bedSheetGarden(), B=shared.beds, P=B.pieces.length;
+  assertEqual(shared.sheets.map(s=>s.id).join(), 'planting,bulbs,schedule', 'the schedule is a sheet of its own in a bed set');
+  const S=planSchedulePages(shared), N=S.pages.length, total=2*(P+1)+N;
+  assertEqual([].concat(...S.pages).map(r=>r.id).join(), shared.ids.join(), 'every plant on one page, in the set\'s own order');
+  const room=PLAN_BED_PAGE_H-PLAN_FOOT-6-PLAN_SCHED_TOP;
+  S.pages.forEach(pg=>assert(pg.reduce((t,r)=>t+r.h,0)<=room, 'a page holds its rows'));
+  const at=id=>shared.sheets.findIndex(s=>s.id===id), title=(id,piece,page)=>planSheetTitle(shared,shared.sheets[at(id)],at(id),piece,page);
+  assertEqual(title('planting',null), `Planting plan · Overview · Sheet 1 of ${total}`);
+  assertEqual(title('planting',B.pieces[2]), `Planting plan · Bed 3a of 3 · Sheet 4 of ${total}`);
+  assertEqual(title('bulbs',null), `Bulb plan · Overview · Sheet ${P+2} of ${total}`);
+  assertEqual(title('bulbs',B.pieces[0]), `Bulb plan · Bed 1 of 3 · Sheet ${P+3} of ${total}`);
+  assertEqual(title('schedule',null,0), `Plant schedule · Page 1 of ${N} · Sheet ${2*(P+1)+1} of ${total}`);
+  // print sends every sheet, in the order they are numbered
+  const list=planPrintList(shared);
+  assertEqual(list.length, total);
+  list.forEach((it,n)=>{ const t=planSheetTitle(shared,it[0],it[1],it[2],it[3]);
+    assert(new RegExp(`Sheet ${n+1} of ${total}$`).test(t), 'sheet '+(n+1)+' is '+t); });
+  // the overview keeps its drawing and gives the table up, so it is as tall as the plot and its site key
+  assertEqual(shared.g.H2, planGeometry(planSiteRows(shared.site)*PLAN_ROW_H).H2);
+  assert(shared.split, 'and the set is one whose schedule stands apart');
+  // each printed sheet is no wider or taller than the page; only the overview is reduced to manage it
+  assertEqual(planPrintInches({width:PLAN_BED_PAGE_W*2,height:PLAN_BED_PAGE_H*2}), (PLAN_BED_PAGE_W/PLAN_DPI).toFixed(3)+'in', 'a bed sheet prints true');
+  assertEqual(planPrintInches({width:shared.g.W2*2,height:shared.g.H2*2}), PLAN_PAGE_W_IN.toFixed(3)+'in', 'the overview to the page\'s width');
+  assertEqual(planPrintInches({width:1000,height:4000}), (PLAN_PAGE_H_IN*0.25).toFixed(3)+'in', 'and a tall sheet to its height');
+  // the words of the schedule's page
+  const words=drawBedSheetWords(shared,'schedule',null,0);
+  assert(words.includes('PLANT SCHEDULE') && words.includes(shared.codes['bluestem|']) && words.includes(String(shared.qty['bluestem|'])));
+  assert(words.some(t=>/quantities for the whole garden/.test(t)));
+});
+
+test('a great bed of many plants is cut into sheets that each key their own plants, never the whole bed\'s', () => {
+  setup(120, 70);
+  const herbs=PLANT_KEYS.filter(k=>['forb','grass','sedge'].includes(PLANTS[k].type)).slice(0,200);
+  assertEqual(herbs.length, 200);
+  for (let y=3;y<=66;y++) for (let x=3;x<=116;x++){
+    setTile('terrain', x+','+y, {k:'bed',c:'soil',t:1});
+    game.plants[x+','+y]={s:herbs[(Math.floor((x-3)/6)+19*Math.floor((y-3)/6))%herbs.length], d:0, t:1};
+  }
+  const shared=planSharedState(planSheets(), makeCanvasCtx()), B=shared.beds;
+  assert(B && B.areas.length===1, 'one bed');
+  const whole=B.areas[0];
+  assert(planBedNeed(shared,whole,PLAN_BED_KEY_COLS,planBedBelowW())>PLAN_BED_PAGE_H, 'whose whole key fits no page');
+  assert(B.pieces.length>1 && B.pieces.length<=PLAN_BED_SHEETS_MAX, 'so it is cut: '+B.pieces.length);
+  B.pieces.forEach(p=>{
+    planPieceResolve(shared,p);
+    assert(!p.over, p.name+' has room for its own key');
+    assert(planPieceIds(shared,p,'plants').length<whole.ids[0].length, 'which is shorter than the bed\'s');
+  });
+  // with this many plants the schedule runs to several pages, and the long sheet on screen says which
+  const S=planSchedulePages(shared), N=S.pages.length, total=(B.pieces.length+1)+N, i=shared.sheets.findIndex(s=>s.layer==='all');
+  assert(N>1, 'pages: '+N);
+  assertEqual(planSheetTitle(shared,shared.sheets[i],i,null), `Plant schedule · Sheets ${total-N+1} to ${total} of ${total}`);
+  assertEqual(planSheetTitle(shared,shared.sheets[i],i,null,N-1), `Plant schedule · Page ${N} of ${N} · Sheet ${total} of ${total}`);
+  const list=planPrintList(shared);
+  assertEqual(list.length, total, 'print sends every page of it');
+  assertEqual(list[list.length-1][3], N-1, 'the last being the schedule\'s last page');
+  const long=drawBedSheetWords(shared,'schedule',null), last=drawBedSheetWords(shared,'schedule',null,N-1);
+  assert(long.some(t=>t.includes(`it prints as ${N} pages`)), 'the long sheet says how it prints');
+  assert(long.includes(shared.codes[shared.ids[0]]) && long.includes(shared.codes[shared.ids[shared.ids.length-1]]), 'and holds every plant');
+  assert(!last.includes(shared.codes[shared.ids[0]]) && last.includes(shared.codes[shared.ids[shared.ids.length-1]]), 'a page holds only its own rows');
+});
+
+test('the bed set takes the scale with the fewest sheets, and of those within a sheet of it the finest', () => {
+  const shared=bedSheetGarden(), B=shared.beds;
+  const base=planBedAreas(); planBedRows(base);
+  const tries=PLAN_SCALES_IMPERIAL.filter(s=>s.denom<shared.g.scale.denom).map(s=>{
+    const cell=planScaleCell(s), areas=planBedMerge(base,cell,shared), fits=areas.map(a=>planBedFit(a,cell,shared));
+    return fits.some(f=>!f) ? null : {s, n:fits.reduce((t,f)=>t+f.n,0)}; }).filter(Boolean);
+  assert(tries.length>=3, 'several scales could carry it');
+  const least=Math.min(...tries.map(t=>t.n)), allow=Math.max(least+1,Math.floor(least*PLAN_BED_SHEETS_SLACK));
+  assertEqual(B.scale.denom, tries.find(t=>t.n<=allow).s.denom, 'the finest of the cheap ones');
+  assertEqual(B.pieces.length, tries.find(t=>t.s.denom===B.scale.denom).n);
+  assert(tries.some(t=>t.s.denom<B.scale.denom && t.n>allow), 'a finer scale was passed over for the paper it costs');
+  // a whole-page question stops at the whole page
+  const big=B.areas[2];
+  assertEqual(planBedFit(big,B.cell,shared,true), null, 'the long bed does not go on one page');
+  assert(planBedFit(big,B.cell,shared).n>1);
+  assertEqual(planBedFit(B.areas[0],B.cell,shared).n, 1);
+});
+
+test('a bed\'s key names a plant with its cultivar, on two lines sooner than cut, and is never taller than its bound', () => {
+  let ref=null;
+  for (const k of PLANT_KEYS){ const cv=PLANTS[k].cv; if (!cv) continue;
+    const v=Object.keys(cv).find(n=>!cv[n].fullName && cv[n].name); if (v){ ref=[k,v]; break; } }
+  assert(ref, 'a selection named by its species and its own name');
+  const [s,v]=ref;
+  assertEqual(planCommonName(s,v), PLANTS[s].name, 'the schedule\'s common-name column leaves the cultivar to the botanical one');
+  assertEqual(planKeyName(s,v), plantDef(s,v).name, 'the key has no botanical column, so it says which');
+  assert(planKeyName(s,v)!==planKeyName(s,null) && planKeyName(s,v).includes(PLANTS[s].cv[v].name));
+  assertEqual(planKeyName(s,null), PLANTS[s].name);
+  assert(/planKeyName\(s,v\)/.test(String(planBedKeyBox)) && !/planCommonName/.test(String(planBedKeyBox)), 'and that is the name the key is set from');
+  const shared=bedSheetGarden(), B=shared.beds, ctx=planMeasurer();
+  let wrapped=0;
+  B.pieces.forEach(p=>[[1,PLAN_BED_KEY_W],[1,300],[PLAN_BED_KEY_COLS,planBedBelowW()]].forEach(([cols,colW])=>['plants','bulbs'].forEach(L=>{
+    const ids=planPieceIds(shared,p,L), box=planBedKeyBox(ctx,shared,p,L,cols,colW);
+    assert(box.h<=planKeyNeed(shared,ids,cols,colW)+0.01, 'the bound holds for '+p.name+' in '+cols+' columns of '+colW);
+    assertEqual(box.columns.reduce((t,c)=>t+c.length,0), ids.length, 'every plant has its row');
+    assert(box.columns.length<=cols);
+    box.columns.forEach(col=>col.forEach(r=>{ assert(r.lines.length>=1 && r.lines.length<=2); if (r.lines.length>1) wrapped++;
+      assertEqual(r.h, PLAN_ROW_H+(r.lines.length-1)*PLAN_ROW_LINE); }));
+    const widest=Math.max(0,...ids.map(id=>ctx.measureText(shared.codes[id]).width));
+    if (ids.length) assert(box.nameX>=13+widest+7-0.01 && box.nameW>=36, 'names start past the widest tag: '+box.nameX);
+  })));
+  assert(wrapped>0, 'in the narrow column a long name takes its second line');
+  // a wider column never needs more height, nor do fewer plants
+  const ids=planPieceIds(shared,B.pieces[0],'plants');
+  assert(planKeyNeed(shared,ids,1,300)<=planKeyNeed(shared,ids,1,PLAN_BED_KEY_W));
+  assert(planKeyNeed(shared,ids.slice(0,3),1,PLAN_BED_KEY_W)<planKeyNeed(shared,ids,1,PLAN_BED_KEY_W));
+  assertEqual(planKeyNeed(shared,[],1,PLAN_BED_KEY_W), 0, 'and a layer with nothing in it needs none');
+});
+
+test('the plan turns to a bed, and falls back to the overview when the garden changes under it', () => {
+  bedSheetGarden(); renderPlanSheets();
+  const P=planBedCount();
+  assert(P>3, 'the open plan has its bed sheets: '+P);
+  assertEqual(activePlanBed(), 0, 'it opens on the overview');
+  setPlanBed(2); assertEqual(activePlanBed(), 2);
+  setPlanBed(999); assertEqual(activePlanBed(), P, 'never past the last');
+  setPlanBed(-5); assertEqual(activePlanBed(), 0);
+  setPlanBed(3);
+  const built=planBuiltNow();
+  assert(built && built.shared.beds, 'the built plan stands while the garden does');
+  assertEqual(activePlanSheet().id, 'planting');
+  game.rev++;
+  assertEqual(planBuiltNow(), null, 'an edit ends it');
+  assertEqual(planBedCount(), 0); assertEqual(activePlanBed(), 0, 'and there is no bed to be on until it is built again');
+  renderPlanSheets();
+  assertEqual(activePlanBed(), 3, 'rebuilt for the same garden, it is on the bed it was on');
+  // another garden with fewer beds: the bed left over falls back to the overview
+  game.planBed=40; setup(31, 31); plantPalette(31, 12); renderPlanSheets();
+  assertEqual(game.planBed, 0);
+});
+
+test('the plan dialog has the bed set\'s controls, and print takes the prepared set in place of the canvases', () => {
+  const html=readRepoFile('index.html'), css=readRepoFile('styles.css');
+  ['planBedNav','btnPlanBedPrev','planBedPick','btnPlanBedNext','planBedSay','planPrintSet','btnPlanPrint'].forEach(id=>
+    assertEqual(html.split('id="'+id+'"').length-1, 1, id+' is in the page once'));
+  assert(/<div class="plan-print-set" id="planPrintSet">/.test(html) && html.indexOf('id="planPrintSet"')>html.indexOf('class="plan-wrap"'), 'the print set is inside the plan\'s wrap');
+  assert(/\.plan-print-set\{display:none\}/.test(css), 'on screen the print set is not shown');
+  const print=css.slice(css.indexOf('@media print{'), css.indexOf('@media (max-width:767px)', css.indexOf('@media print{')));
+  assert(/#planBedNav\{display:none!important\}/.test(print), 'the bed controls do not print');
+  assert(/\.plan-wrap\.print-set canvas\.has-sheet\{display:none!important\}/.test(print), 'a prepared set stands in for the canvases');
+  assert(/\.plan-wrap\.print-set \.plan-print-set\{display:block!important\}/.test(print));
+  assert(/\.plan-print-sheet ~ \.plan-print-sheet\{\s*break-before:page/.test(print), 'a page each, the break before every sheet but the first');
+  assert(/\.plan-print-sheet\{display:block!important;\s*width:var\(--plan-in,100%\)!important/.test(print), 'each at the width it was given');
+  // both ways into a print build the same list
+  assert(/planPrintList\(shared\)/.test(String(preparePlanPrint)) && /planPrintList\(shared\)/.test(String(preparePlanPrintNow)));
+  assert(/planPrintInches\(/.test(String(preparePlanPrint)) && /planPrintInches\(/.test(String(preparePlanPrintNow)), 'and size each sheet to the page');
+  const wire=readRepoFile('js/screens.js');
+  assert(/addEventListener\('beforeprint'/.test(wire) && /preparePlanPrintNow\(\)/.test(wire), 'a print that did not come through the button is prepared on the spot');
+  assert(/addEventListener\('afterprint'/.test(wire) && /clearPlanPrint\(\)/.test(wire), 'and what was prepared is handed back afterwards');
 });
 
 /* The Chinese garden (0.9.205): twelve plants the catalog lacked, and a style whose

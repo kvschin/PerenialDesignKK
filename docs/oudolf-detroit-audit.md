@@ -384,7 +384,7 @@ Performance, worst first:
    the New garden page's 134 tiles; an imported garden may be 256.
 7. *Fixed in 0.9.191: it finishes in 90 s.* `dev/perf-audit.cjs --garden` times out at 420 s on this garden.
 
-Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 12, 14 and 15 are fixed in 0.9.201, 0.9.203 and 0.9.208; 9 and 13 are open):
+Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 12, 14 and 15 are fixed in 0.9.201, 0.9.203 and 0.9.208; 13 in 0.9.209; 9 is open):
 
 8. *Fixed in 0.9.199: a garden can be planted close (the garden menu), which
    counts its grasses, sedges and perennials at twice the density and draws two
@@ -419,8 +419,14 @@ Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 12, 1
     a hybrid sign or a quote is never part of it.* **Plan codes pick up punctuation**: `VER'`, `ANE×`, `IRI'`, `TUL'2`
     (`planCodes` in js/io.js takes the second word of the Latin name, which
     may be a quote or a hybrid sign).
-13. **A big garden gets one sheet.** At 1:192 the labels crowd and some
-    overlap; Oudolf uses three sheets at 1:100 with a key map.
+13. *Fixed in 0.9.209: a garden too big for a page is a set. An overview
+    numbers the beds, each bed has a sheet of its own (15 beds on 18 sheets
+    here, at 3/32 in = 1 ft, 1:128, with a key map, a key of that bed's plants
+    and counts, and a match line where a long bed is cut), the bulbs have the
+    same again, and the schedule has its own pages: 41 sheets, a page each in
+    print. See docs/plan-sheet.md.* **A big garden gets one sheet.** At 1:192
+    the labels crowd and some overlap; Oudolf uses three sheets at 1:100 with a
+    key map.
 14. *Fixed in 0.9.208, the total: it is the planted ground, each tile once
     (30,742 sq ft here, the same as the bed area), and a line under the table
     says how many tiles bulbs share. Open, the lawn: it is a change to how every
