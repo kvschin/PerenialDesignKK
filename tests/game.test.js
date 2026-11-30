@@ -4413,7 +4413,7 @@ test('a conifer that changes shape with age follows its growth (look.aged)', () 
 
 test('the 0.9.137 conifer shapes are opt-in, and only the trees reshaped ask for them', () => {
   const owners={aged:['scotspine','austrianpine','ponderosapine','cedaroflebanon','stonepine','monkeypuzzle'],
-    branchlets:['douglasfir'], sprayStyle:['cryptomeria'], limbJ:['westernredcedar'], strandLen:['westernredcedar'],
+    branchlets:['douglasfir','norwayspruce'], sprayStyle:['cryptomeria'], limbJ:['westernredcedar'], strandLen:['westernredcedar'],
     buttress:['westernredcedar'], leaders:[], whorlJitter:['douglasfir','monkeypuzzle'], limbRise:[], coneStyle:null, tuftStyle:['umbrellapine'], ropeW:['monkeypuzzle'],
     limbCurve:['douglasfir','scotspine','austrianpine','ponderosapine','cedaroflebanon','stonepine','umbrellapine']};
   const bad=[];
@@ -5188,6 +5188,50 @@ test('a low conifer is drawn wider than tall, and a mat far flatter still', () =
   // and it reaches in FRONT of its tile, which the sprite box reserves
   assert(m.y1>0 && plantDrawBelow(plantDef('creepingjuniper'),1,plantVisualH(plantDef('creepingjuniper')))>=m.y1,
     'the ground reach of a mat is reserved below its placement point');
+});
+
+test('yews, the low spruces, the mugo and the dwarf Alberta are drawn as what they are, by data (0.9.202)', () => {
+  /* Each was drawn as something else: a yew as lily pads, the bird's nest and
+     globe spruces as hedgehogs, a mugo as a dotted dome. Each now opts into its
+     own drawing by a look field, and Classic (?art2=0) keeps the old one. */
+  const look=(k,v)=>plantDef(k,v||null).look;
+  for (const [k,h] of [['yewlow','spread'],['yewmedium','mound'],['yewtall','upright'],['irishyew','fastigiate']])
+    assertEqual(look(k).yewHabit,h,`${k}: a ${h} yew`);
+  for (const [k,s] of [['birdsnestspruce','nest'],['globebluespruce','globe'],['mugopine','mugo']])
+    assertEqual(look(k).lowStyle,s,`${k}: drawn as a ${s}`);
+  assert(look('mugopine','mops').ball,'Mops is a ball of brushes');
+  assert(look('dwarfalbertaspruce').denseCone,'a dwarf Alberta spruce is a dense cone');
+  assert(!look('goldenmop').lowStyle && !look('englishyewcone').yewHabit,'Golden Mop and the clipped yews keep their drawings');
+  assertEqual(CONIFER_FORMS.spruce.bristle,1,'a spruce branch shows its branchlets');
+  assertEqual(look('douglasfir').bristle,0,'a Douglas fir, on the spruce habit, keeps its plates');
+  for (const k of ['yewlow','irishyew','birdsnestspruce','globebluespruce','mugopine','dwarfalbertaspruce']){
+    assert(needleRedrawOn(plantDef(k,null)),`${k}: on its own drawing`);
+    const was=ART2.on; ART2.on=false;
+    try { assert(!needleRedrawOn(plantDef(k,null)),`${k}: Classic keeps the old drawing`); } finally { ART2.on=was; }
+  }
+});
+
+test('an informal yew stands at its real height, and the upright one is a column', () => {
+  // the low yew was drawn 28px tall for a 30 in shrub, as a body 0.52 of its height
+  for (const k of ['yewlow','yewmedium','yewtall','irishyew']){
+    const P=plantDef(k,null), H=plantVisualH(P), want=P.heightIn*PX_PER_FT/12;
+    assert(Math.abs(H/want-1)<0.1, `${k}: drawn ${H}px for a ${P.heightIn/12} ft shrub`);
+    const e=plantDrawExtent(k,null,'Summer',7122,1);
+    assert(-e.y0>H*0.9, `${k}: its foliage reaches its height (${(-e.y0).toFixed(0)} of ${H})`);
+  }
+  const t=plantDrawExtent('yewtall',null,'Summer',7122,1), w=t.x1-t.x0, h=-t.y0;
+  assert(h>w*1.4, `the upright yew is a column, ${w.toFixed(0)} wide against ${h.toFixed(0)} tall`);
+});
+
+test('a globe blue or dwarf Alberta spruce changes colour with the season, never shape', () => {
+  /* Their pale tips are the same marks all year, coloured by the season: in
+     spring the new growth, otherwise a lighter shade of the needles. */
+  const shapes=log=>log.split('\n').filter(l=>!l.startsWith('set ')&&!l.startsWith('stop ')).join('\n');
+  for (const k of ['globebluespruce','dwarfalbertaspruce']){
+    const spring=plantDrawCalls(k,null,'Spring',4242,1,0), summer=plantDrawCalls(k,null,'Summer',4242,1,0);
+    assert(shapes(spring)===shapes(summer), `${k}: spring and summer draw the same shapes`);
+    assert(spring!==summer, `${k}: but spring shows its new growth`);
+  }
 });
 
 test('a corkscrew hazel twists its twigs, and a plain hazel does not', () => {

@@ -11006,6 +11006,64 @@ bound and fit the drawing, never change it. The white water lily also takes
 Library plant page's season tiles (`librarySeasonTile`, 80:104, 56, 80 and 176
 wide): 88,872 pictures, none touching an edge at 0.9.139. Run it after adding
 or reshaping a plant.
+**0.9.202: yews, spruces and the mugo pine redrawn** (`drawNeedleSolid`,
+`nmPush`/`nmFlush`/`nmCell`, `YEW_HABITS`/`drawYewShrub`, `drawNestSpruce`,
+`drawMugoPine`, `drawBristleSolid`, `cfSpruceBranch`, `needleRedrawOn`,
+`yewShrubBelow`, draw.js). Kevin: "completely missing the mark on what they
+represent". Each was drawn as something else: an unclipped yew (Taxus x media,
+Irish yew) as flat ellipses like lily pads on the clipped-bush `needles` branch,
+the Low one a body 0.52 of its height (28px for a 30 in shrub) and the Tall one
+a pickle; the bird's nest and globe blue spruces as hedgehogs of leaf shapes; a
+mugo as a smooth dome with dotted rows; a spruce tree's branches as smooth lit
+pancakes; a dwarf Alberta as a ragged Christmas tree. All opt in by data, so
+nothing else draws differently, and Classic (`?art2=0`) keeps the old drawings.
+*The engine* is `drawNeedleSolid`: a solid of revolution (`prof(v)`, `R`, `Hc`)
+whose shaded core is filled first (`nmSolidOutline`), then MARKS laid over the
+part the viewer sees, sampled by ARC LENGTH up the profile (sampled by height, a
+flat top got almost none), lit by the surface normal and pointing as the habit
+grows (`mode` 'out' level and outward, 'up', or 'normal'). `tiers` cut it into
+overhanging shelves, `ribs` into upright masses, and `clump` gathers marks into
+tufts (Worley cells over the surface's own coordinates, `nmCell`, 2x2 cells):
+lit on their upper left, dark in the crevice round them, bulging the outline.
+Without clumps every version read as fur on a ball. Marks are a spray (a yew's
+flat two-ranked spray), a spike (a spruce shoot), a brush (a pine tip's splaying
+needles), a lozenge or a blob (snow), batched a tone at a time in depth bands
+(`nmFlush`; buckets 0-4 light, 5 new growth or pale tips, 6 shadow, 7 snow, 8 a
+candle). A shape has a combed outline only when it is 10 units long or more.
+*The yews* (`look.yewHabit`: spread, mound, upright, fastigiate) take their
+height and width from `YEW_HABITS`, the upright one 0.7 of its spread so a
+Hicksii is a column; spring new growth, red arils on a female in fall and
+winter, snow lumps on what faces up. `h` was re-solved so each draws at its
+`heightIn` on `PX_PER_FT` (a test holds 10%). The clipped English yew cone and
+hedge keep `clipTex:'yew'`. *The bird's nest* (`lowStyle:'nest'`) is four
+stacked layers drawn bottom up, each a shaded underside, a fringed rim and a
+top face of branches fanned from the middle, only where the layer above leaves
+it showing; the top layer has the hollow. Built on the engine with shelves it
+read as a furry ball, so it has its own drawing. *The globe blue spruce*
+(`lowStyle:'globe'`) and *the dwarf Alberta* (`look.denseCone`, routed before
+`drawConiferTree`) are `drawBristleSolid`: spikes straight out of a lumpy ball
+or a dense cone, a share of them with a paler tip that is the SAME marks in
+every season (`tipBucket`), coloured by the new growth in spring, because an
+evergreen changes colour and not shape (the existing tree test and a new one
+hold it). *The mugo* (`lowStyle:'mugo'`, `ball` for Mops) is upward brushes in
+strong clumps over stems at the foot, pale candles on the upward ones in spring.
+*Spruce trees* keep the whorled plate architecture: `CONIFER_FORMS.spruce.bristle`
+paints each plate as `cfSpruceBranch`, a narrow face along the limb with its
+branchlets in a herringbone reaching past it, the outer half lighter (the new
+growth in spring, the same shapes all year). Douglas fir, on the spruce habit,
+sets `bristle:0`; Norway spruce gains `branchlets:0.75`. `needleRedrawOn` keeps
+drawPlant's closing highlight strokes off all of them, and `yewShrubBelow` joins
+`plantDrawBelow`: a yew's front reaches below its foot by half its radius. A
+trap found on the way: `nmSolidOutline` set a column no circle reached to a
+fixed -0.4Hc, which put a straight edge on the core at its widest point; it now
+takes the widest circle's height. *Cost*, bakes on an OffscreenCanvas in
+headless Chrome, before -> after: yews 0.5-0.7 -> 2.0-3.0ms, globe 1.0 ->
+2.0ms, mugo 1.2 -> 1.9ms, Mops 1.3 -> 1.2ms, bird's nest 1.0 -> 1.4ms, dwarf
+Alberta 1.6 -> 2.1-2.5ms, spruce trees 1.0-1.2 -> 1.5-2.3ms: cost follows the
+number of marks (about 2-3us each, half of it laying them out), which is why
+the counts are capped (`max`) and a capped plant draws bigger marks rather than
+more. Not measured on a device or in Firefox. Reviewed as before/after lineups
+at garden scale, drawn by both builds through the dev review pages.
 **0.9.60: shrubs built as shrubs (`SHRUB_HABITS`, `shrubHabitOf`,
 `drawShrubHabit`, draw.js), with leaf-out and leaf drop (`woodyLeafOut`,
 world.js).** Every informal shrub -- 88 `bush` species and the 7 hydrangeas,

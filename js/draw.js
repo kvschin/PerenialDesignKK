@@ -4552,6 +4552,370 @@ function drawConiferLow(ctx,L,habit,cw,H,ox,fol,fullness,vs,rnd,snow){
     put(ox*0.6+Math.cos(th)*rr,-hb*0.9+Math.sin(th)*rr*CONIFER_GROUND_DEPTH,out(th),sprayLen*0.6*fore(th));
   }
 }
+/* ---------- yews, spruces and mugo pine redrawn (0.9.201) ----------
+   Each of these was drawn as something else. An unclipped yew was a heap of
+   flat ellipses like lily pads, a low one 28 px tall for a 30 in shrub and a
+   Hicksii a pickle; the bird's nest and globe spruces were hedgehogs of leaf
+   shapes; a mugo pine was a smooth dome with dotted rows. What each really is:
+   a yew is a dark, soft mass of FLAT SPRAYS (two-ranked needles, a feather in
+   outline), a spreading one in overhanging shelves and an upright one in
+   vertical shoots; a bird's nest spruce is a stack of horizontal layers, each
+   a fan of branches, with a hollow in its flat top; a globe blue spruce is a
+   lumpy ball of stiff bristly shoot tips pointing every way; a mugo is a mound
+   of upward needle BRUSHES on ascending stems, with pale candles in spring.
+   Two engines share one batch of marks (nmPush, nmFlush: a mark is a spray,
+   a spike or a lozenge, filled a tone at a time, in depth bands so a near
+   lump paints over a far one): drawNeedleSolid lays marks over a solid of
+   revolution, broken into shelves (`tiers`), upright ribs (`ribs`) or lumps;
+   the nest and the mugo are built their own way. A plant opts in by data
+   (`look.yewHabit`, `look.lowStyle`, `look.denseCone`); nothing else changes. */
+const NM_MAX=3600, _nmP=new Float32Array(NM_MAX*6), _nmB=new Uint8Array(NM_MAX), _nmD=new Float32Array(NM_MAX), _nmO=new Int32Array(NM_MAX);
+let _nmN=0;
+function nmPush(x,y,a,l,w,b,shape,d){
+  if (_nmN>=NM_MAX) return;
+  const k=_nmN*6; _nmP[k]=x; _nmP[k+1]=y; _nmP[k+2]=a; _nmP[k+3]=l; _nmP[k+4]=w; _nmP[k+5]=shape;
+  _nmD[_nmN]=d||0; _nmB[_nmN++]=b;
+}
+/* Mark outlines, in the mark's own frame: u along it (-0.5 base, 0.5 tip), v
+   across (+-1 its half-width). A feather is a yew's flat spray, combed at the
+   edges when it is big enough to show it; a spike a spruce shoot, a short
+   bristly point; a lozenge a pine brush's core. */
+const NM_FEATHER=[0.5,0, 0.38,0.7, 0.28,0.52, 0.16,0.98, 0.04,0.7, -0.08,0.98, -0.2,0.72, -0.32,0.9, -0.45,0.5, -0.5,0.12];
+const NM_FEATHER_S=[0.5,0, 0.22,0.9, -0.24,0.86, -0.5,0.2];
+const NM_SPIKE=[0.5,0, 0.3,0.55, 0.2,0.36, 0.02,0.92, -0.1,0.62, -0.28,1, -0.42,0.7, -0.5,0.32];
+const NM_SPIKE_S=[0.5,0, 0.1,0.7, -0.3,1, -0.5,0.4];
+const NM_LOZ=[0.5,0, 0,1, -0.5,0.3];
+// a pine brush: the needles of a shoot tip splaying out of it, longest toward
+// the end it points along, a spiky tuft and not a leaf
+const NM_BRUSH=[0.5,0, 0.2,0.1, 0.44,0.47, 0.16,0.28, 0.26,0.76, 0.07,0.4, 0.05,1, -0.03,0.41, -0.16,0.79, -0.12,0.34, -0.29,0.48, -0.19,0.18, -0.3,0.12];
+const NM_BRUSH_S=[0.5,0, 0.15,0.3, 0.3,0.85, 0,0.45, -0.1,0.95, -0.15,0.35, -0.35,0.5, -0.3,0.1];
+// a soft lump: snow lying on foliage
+const NM_BLOB=[0.5,0, 0.4,0.62, 0.16,0.96, -0.16,0.96, -0.4,0.66, -0.5,0.18];
+/* A clump of foliage on the surface (Worley cells over the surface's own
+   coordinates, `u` round it and `w` up it, cells cu by cw): the offset from
+   the nearest clump centre in cell units and the distance, in _nmCell. A
+   branch end gathers its sprays into a tuft, lit on its upper left and dark
+   in the crevice round it, which is what makes a shrub read as foliage and
+   not as fur on a ball. */
+const _nmCell=new Float64Array(3);
+function nmCell(u,w,cu,cw){
+  // the nearest centre is all but always in the 2x2 block of cells nearest the point
+  const fu=u/cu, fw=w/cw, iu=Math.floor(fu), iw=Math.floor(fw), au=fu-iu<0.5?-1:0, aw=fw-iw<0.5?-1:0; let best=1e9, bx=0, by=0;
+  for (let a=au;a<=au+1;a++) for (let b=aw;b<=aw+1;b++){
+    const px=(iu+a+0.12+0.76*clipLattice(iu+a,iw+b))*cu, py=(iw+b+0.12+0.76*clipLattice(iw+b+517,iu+a-311))*cw;
+    const dx=(u-px)/cu, dy=(w-py)/cw, d=dx*dx+dy*dy;
+    if (d<best){ best=d; bx=dx; by=dy; }
+  }
+  _nmCell[0]=bx; _nmCell[1]=by; _nmCell[2]=Math.sqrt(best);
+}
+function nmPath(ctx,m){
+  const k=m*6, x=_nmP[k], y=_nmP[k+1], a=_nmP[k+2], l=_nmP[k+3], w=_nmP[k+4]*0.5, sh=_nmP[k+5];
+  const c=Math.cos(a), s=Math.sin(a), big=l>=10;
+  const S=sh===0 ? (big?NM_FEATHER:NM_FEATHER_S) : sh===1 ? (big?NM_SPIKE:NM_SPIKE_S) : sh===3 ? (l>=9?NM_BRUSH:NM_BRUSH_S) : sh===4 ? NM_BLOB : NM_LOZ, n=S.length;
+  ctx.moveTo(x+c*S[0]*l, y+s*S[0]*l);
+  for (let i=2;i<n;i+=2){ const u=S[i]*l, v=S[i+1]*w; ctx.lineTo(x+c*u-s*v, y+s*u+c*v); }
+  for (let i=n-2;i>=2;i-=2){ const u=S[i]*l, v=-S[i+1]*w; ctx.lineTo(x+c*u-s*v, y+s*u+c*v); }
+  ctx.closePath();
+}
+// buckets: 0-4 light tones dark to light, 5 new growth, 6 deep shadow, 7 snow, 8 spare
+const NM_ORDER=[6,0,1,2,3,4,5,8,7];
+function nmFlush(ctx,cols,bands){
+  const n=_nmN; if (!n) return;
+  for (let i=0;i<n;i++) _nmO[i]=i;
+  const ord=_nmO.subarray(0,n);
+  if (bands>1) ord.sort((a,b)=>_nmD[a]-_nmD[b]);
+  for (let q=0;q<bands;q++){
+    const i0=Math.floor(n*q/bands), i1=Math.floor(n*(q+1)/bands);
+    for (let o=0;o<NM_ORDER.length;o++){
+      const b=NM_ORDER[o], col=cols[b]; if (!col) continue;
+      let any=false;
+      for (let j=i0;j<i1;j++){ const m=ord[j]; if (_nmB[m]!==b) continue;
+        if (!any){ ctx.beginPath(); any=true; } nmPath(ctx,m); }
+      if (any){ ctx.fillStyle=col; ctx.fill(); }
+    }
+  }
+  _nmN=0;
+}
+function nmColours(fol,lift,flush,snowy,extra){
+  const c=CLIP_TONES.map(t=>shade(fol,t*lift));
+  c.push(flush||shade(fol,30), shade(fol,-46), snowy?'#eef2f7':null, extra||null);
+  return c;
+}
+/* The outline of a solid of revolution (the union of its horizontal circles'
+   ellipses, each centred `lean*v` to the side), as a closed path. */
+function nmSolidOutline(ctx,rv,NV,Hc,lean,k){
+  // the widest circle: where the outline turns at the sides
+  let Rm=0, zm=0; for (let i=0;i<=NV;i++){ const q=rv[i]*k+Math.abs(lean*i/NV); if (q>Rm){ Rm=q; zm=-Hc*i/NV; } }
+  const NX=28;
+  const top=new Float64Array(NX+1), bot=new Float64Array(NX+1), xs=new Float64Array(NX+1);
+  for (let j=0;j<=NX;j++){
+    const x=-Rm*Math.cos(Math.PI*j/NX); xs[j]=x; let t=1e9, b=-1e9;
+    for (let i=0;i<=NV;i++){
+      const r=rv[i]*k, dx=x-lean*i/NV; if (r<=Math.abs(dx)) continue;
+      const e=0.5*Math.sqrt(r*r-dx*dx), z=-Hc*i/NV;
+      if (z-e<t) t=z-e; if (z+e>b) b=z+e;
+    }
+    if (t>b){ t=b=zm; }
+    top[j]=t; bot[j]=b;
+  }
+  ctx.beginPath();
+  for (let j=0;j<=NX;j++) ctx[j?'lineTo':'moveTo'](xs[j],top[j]);
+  for (let j=NX;j>=0;j--) ctx.lineTo(xs[j],bot[j]);
+  ctx.closePath();
+  return Rm;
+}
+/* A needle evergreen as a solid: o.prof(v) is its radius (a share of o.R) at
+   height v (0 foot, 1 top), o.Hc its height. Marks are laid over the part of
+   the surface the viewer sees, pointing as the habit grows:
+     'out'    -- out and a little up, level in the ground: a spreading yew's shelves
+     'up'     -- up, leaning out at the sides: an upright yew's shoots
+     'normal' -- straight out of the surface: a globe spruce's bristles
+   `tiers` cut it into overhanging shelves, each set back toward its top and in
+   shade under the one above; `ribs` into upright masses with dark grooves
+   between; `lumps` lets branch ends push out of the outline. Returns the marks'
+   positions where a fruit could hang, when asked. */
+function drawNeedleSolid(ctx,o){
+  const R=o.R, Hc=o.Hc, NV=24, rt=o.rt, lean=o.lean||0;
+  const rv=new Float64Array(NV+1), nuv=new Float64Array(NV+1), nlv=new Float64Array(NV+1);
+  for (let i=0;i<=NV;i++){
+    const v=i/NV; rv[i]=R*Math.max(0,o.prof(v));
+    const s=R*(o.prof(Math.min(1,v+0.02))-o.prof(Math.max(0,v-0.02)))/(Hc*0.04);
+    nlv[i]=1/Math.sqrt(1+s*s); nuv[i]=-s*nlv[i];
+  }
+  // the shade between the sprays: the solid a little inside its own outline
+  const Rm=nmSolidOutline(ctx,rv,NV,Hc,lean,o.massK||0.93);
+  litFill(ctx,lean*0.5,-Hc*0.55,Math.max(Rm,Hc*0.5),shade(o.fol,o.massTone||-30),18,-24);
+  let area=0; for (let i=0;i<NV;i++) area+=(rv[i]+rv[i+1])*Hc/NV;
+  // arc length up the profile: a flat top is short in v and long in surface
+  const sc=new Float64Array(NV+1); for (let i=0;i<NV;i++) sc[i+1]=sc[i]+Math.hypot(Hc/NV,rv[i+1]-rv[i]);
+  const ml=o.len, mw=o.w;
+  let want=Math.round(area*0.82*(o.cover||1.6)/(ml*mw*0.62)), grow=1;
+  if (want>o.max){ grow=Math.sqrt(want/o.max); want=o.max; }
+  const Lx=CLIP_LV.x, Ld=CLIP_LV.d, Lu=CLIP_LV.u, cell=o.cell||9, tiers=o.tiers||0, ribs=o.ribs||0;
+  const fruit=o.fruit ? [] : null;
+  for (let i=0, tries=0; i<want && tries<want*5; tries++){
+    const st=rt()*sc[NV]; let i0=0; while (i0<NV-1 && sc[i0+1]<st) i0++;
+    const fr=Math.max(0,Math.min(1,(st-sc[i0])/((sc[i0+1]-sc[i0])||1))), i1=i0+1, v=(i0+fr)/NV;
+    const r0=rv[i0]+(rv[i1]-rv[i0])*fr, ph=(rt()*2-1)*Math.PI, jit=rt(), sz=0.75+rt()*0.5, aj=rt()-0.5;
+    if (rt()*Rm>r0+R*0.08) continue;
+    const nl=nlv[i0]+(nlv[i1]-nlv[i0])*fr, nu=nuv[i0]+(nuv[i1]-nuv[i0])*fr;
+    const sp=Math.sin(ph), cp=Math.cos(ph), nx=sp*nl, nd=cp*nl;
+    if (nd*CLIP_VIEW.d+nu*CLIP_VIEW.u<-0.04) continue;
+    // structure: shelves, ribs and lumps set the surface back and shade it
+    const mn=clipNoise(ph*R/cell,v*Hc/cell,0,0);
+    let mult=1+(o.lumps||0)*mn*2, sh=0, lift=0, cdx=0, cdy=0;
+    if (o.clump){
+      const C=o.clump; nmCell(ph*R,v*Hc,C.u,C.w);
+      const bx=_nmCell[0], by=_nmCell[1], dist=_nmCell[2];
+      mult*=1+(C.bulge||0.08)*(1-Math.min(1,dist*dist*1.6));
+      sh+=(C.k||0.5)*(-bx*Math.max(0.2,cp)*0.6+by*0.75)-(C.edge||0.6)*Math.max(0,dist-0.5)*2;
+      cdx=bx*cp; cdy=by;                                             // the way out of its clump, on screen
+    }
+    if (tiers){
+      const tf=((v*tiers+0.45*clipNoise(ph*1.6+7,v*2,0,0))%1+1)%1;   // 0 a shelf's edge, 1 its top
+      mult*=1-(o.tierK||0.12)*tf;
+      sh-=(o.tierShade||0.5)*Math.pow(Math.max(0,(tf-0.5)/0.5),1.3);
+      sh+=(o.tierShade||0.5)*0.35*Math.max(0,1-tf/0.25);             // the shelf's lit lip
+    }
+    if (ribs){
+      const rf=0.5+0.5*Math.cos(ph*ribs+clipNoise(ph*2,v*1.5+3,0,0)*3);
+      mult*=1-(o.ribK||0.1)*(1-rf);
+      sh-=(o.ribShade||0.45)*(1-rf)*(1-rf);
+      lift=(o.ribTop||0)*rf;                                         // the crests stand a little higher
+    }
+    const r=r0*mult, x=r*sp+lean*v, y=-v*Hc+0.5*r*cp-lift*Hc*Math.max(0,v-0.75)*4;
+    let g=nx*Lx+nd*Ld+nu*Lu+(jit-0.5)*(o.jit||0.4)+mn*(o.mottle||0.6)+sh+(o.toneShift||0);
+    if (v<0.14) g-=(0.14-v)*3;                                  // the foot in shadow
+    let b=clipTone(g);
+    if (o.flushIn && g>-0.25 && clipHash(i,0.137)<o.flushIn*(0.55+Math.max(0,nu)+Math.abs(sp)*0.25)) b=5;
+    const snow=o.snowy && nu>(o.snowFrom||0.35) && g>-0.45 && clipHash(i,0.53)<(nu-(o.snowFrom||0.35))*(o.snowK||1.25)+0.08;
+    // which way it points
+    let vx, vy;
+    if (o.mode==='up'){ vx=sp*(o.splay||0.5)+aj*0.5; vy=-1+Math.max(0,cp)*0.35; }
+    else if (o.mode==='normal'){ vx=nx; vy=0.5*nd-nu-(o.lift||0); }
+    else { vx=sp; vy=0.5*cp-(o.lift||0.25)-nu*0.4; }
+    if (o.clump && o.clump.fan){ const f=o.clump.fan, cl=Math.hypot(cdx,cdy)||1, pl0=Math.hypot(vx,vy)||1;
+      vx=vx/pl0*(1-f)+cdx/cl*f; vy=vy/pl0*(1-f)-cdy/cl*f*0.6; }
+    const pl=Math.hypot(vx,vy)||1, fore=Math.max(0.42,Math.min(1.15,pl*(o.mode==='normal'?1.25:1.1)));
+    const a=Math.atan2(vy,vx)+aj*(o.mode==='up'?0.35:0.7), l=ml*sz*fore*grow, w=mw*sz*grow;
+    const d=cp*r*CLIP_VIEW.d+v*Hc*CLIP_VIEW.u;
+    if (snow){
+      // snow lies in soft lumps on what faces up
+      nmPush(x,y-w*0.3,(rt()-0.5)*0.3,l*(o.snowL||1.05),w*(o.snowW||1.9),7,4,d+0.02);
+      i++; continue;
+    }
+    nmPush(x+Math.cos(a)*l*0.25,y+Math.sin(a)*l*0.25,a,l,w,b,o.shape,d);
+    // the pale tip of a shoot: a spruce's glaucous new needles
+    if (o.tips && clipHash(i,0.71)<o.tips){
+      nmPush(x+Math.cos(a)*l*0.62,y+Math.sin(a)*l*0.62,a,l*0.5,w*0.8,o.tipBucket?5:(b===5?5:Math.min(4,b+1)),o.shape,d+0.01);
+    }
+    // a pine's candle: the spring shoot standing up out of the brush
+    if (o.candle && vy<-0.6 && clipHash(i,0.41)<o.candle){
+      const cl=l*0.62;
+      nmPush(x+Math.cos(a)*(l*0.62+cl*0.38),y+Math.sin(a)*(l*0.62+cl*0.38),a,cl,Math.max(1,w*0.26),8,2,d+0.02);
+    }
+    if (fruit && b<4 && v>0.15 && v<0.8 && cp>0.1 && clipHash(i,0.29)<0.12) fruit.push(x,y,d);
+    i++;
+  }
+  nmFlush(ctx,o.cols,o.bands||3);
+  return fruit;
+}
+/* ---------- informal yews (`look.yewHabit`) ---------- */
+const YEW_HABITS={
+  // a broad low spreader ('Tauntonii', 'Repandens'): overhanging shelves of near-level branches
+  spread:    {w:1.0,  h:0.95, tiers:2.2, tierK:0.16, tierShade:0.7, mode:'out', lift:0.1, lumps:0.06, cu:0.36, cw:0.34, fan:0.4,
+              prof:v=>v<0.14 ? 0.86+v : Math.pow(Math.max(0,1-Math.pow((v-0.14)/0.86,2.8)),1/2.8)},
+  // a dense rounded mound ('Densiformis', 'Brownii')
+  mound:     {w:0.98, h:0.95, tiers:2.6, tierK:0.1, tierShade:0.55, mode:'out', lift:0.24, lumps:0.06, cu:0.34, cw:0.3, fan:0.4,
+              prof:v=>v<0.24 ? 0.8+0.2*v/0.24 : Math.pow(Math.max(0,1-Math.pow((v-0.24)/0.76,2.1)),1/2.1)},
+  // a broad upright column, a little wider toward its flattish top, of many upright stems ('Hicksii')
+  upright:   {w:0.7,  h:0.97, ribs:6, ribK:0.12, ribShade:0.55, ribTop:0.05, mode:'up', splay:0.6, lumps:0.06, stems:5, cu:0.3, cw:0.2, fan:0.3,
+              prof:v=>v<0.84 ? 0.74+0.26*Math.sin(Math.PI*0.5*Math.min(1,v/0.78)) : Math.pow(Math.max(0,1-Math.pow((v-0.84)/0.16,2.6)),1/2.6)},
+  // Irish yew: a tight column of vertical shoots, swelling in the upper middle, a blunt point at the top
+  fastigiate:{w:0.8,  h:0.98, ribs:9, ribK:0.1, ribShade:0.6, ribTop:0.03, mode:'up', splay:0.22, lumps:0.04, stems:3, cu:0.26, cw:0.13, fan:0.2,
+              prof:v=>v<0.8 ? 0.66+0.34*Math.sin(Math.PI*Math.min(1,v/0.86)*0.6) : 0.97*Math.pow(Math.max(0,1-Math.pow((v-0.8)/0.2,1.5)),0.62)},
+};
+/* How far an informal yew's front comes below its foot, for the sprite box: the
+   front of its lowest circle, swollen by lumps and clumps, and a spray hanging
+   off it. Bounded with every random factor at its largest. */
+function yewShrubBelow(P,growth){
+  const L=P.look||{}, Y=P.form==='bush' ? yewHabitOf(L) : null; if (!Y) return 0;
+  const cw=(woodyVisualCw(P)||50)*(0.35+0.65*growth), R=cw*0.5*Y.w;
+  return 0.5*R*Y.prof(0)*(1+Y.lumps)*1.1+5.8*1.25*1.15*1.6*(L.sprayScale||1)+3;
+}
+function needleRedrawOn(P){ const L=P&&P.look; return !!(L && art2On(L) && (L.yewHabit || (P.form==='conifer' && (L.lowStyle || L.denseCone)))); }
+function yewHabitOf(L){ return L && L.yewHabit && art2On(L) ? YEW_HABITS[L.yewHabit]||null : null; }
+function drawYewShrub(ctx,P,L,S,season,H,cw,growth,seed,mature){
+  const Y=yewHabitOf(L), fol=S.fol||'#2a4e37', snowy=!!(AMBIENCE[season].snow && mature);
+  const rt=mulberry(seed^0x7e3a11), R=cw*0.5*Y.w, Hc=H*Y.h, g=0.6+0.4*growth;
+  // a few stems at the foot of an upright one, where the mass tucks in
+  if (Y.stems){
+    ctx.strokeStyle=L.bark||'#4a3628'; ctx.lineCap='round'; ctx.lineWidth=Math.max(1,R*0.05); ctx.beginPath();
+    for (let i=0;i<Y.stems;i++){ const x=(i/(Y.stems-1)-0.5)*R*0.7;
+      ctx.moveTo(x*0.4,1); ctx.quadraticCurveTo(x*0.8,-Hc*0.06,x,-Hc*0.16); }
+    ctx.stroke();
+  }
+  const flush=mixHex(fol,L.flushCol||'#b7cf55',0.55);
+  const fruit=drawNeedleSolid(ctx,{R,Hc,prof:Y.prof,rt,fol,cols:nmColours(fol,0.9,flush,snowy),
+    shape:0, len:5.8*g*(L.sprayScale||1), w:1.8*g*(L.sprayScale||1), max:L.sprayMax||850, cover:1.7, cell:R*0.24,
+    mode:Y.mode, lift:Y.lift, splay:Y.splay, tiers:Y.tiers, tierK:Y.tierK, tierShade:Y.tierShade,
+    ribs:Y.ribs, ribK:Y.ribK, ribShade:Y.ribShade, ribTop:Y.ribTop, lumps:Y.lumps, jit:0.24, mottle:0.3, massTone:-28, massK:0.95,
+    clump:{u:R*Y.cu, w:Hc*Y.cw, k:0.75, edge:0.55, bulge:0.09, fan:Y.fan},
+    flushIn:season==='Spring'?0.24:season==='Summer'?0.04:0, snowy, snowFrom:0.55, snowK:0.95, snowL:1.5, snowW:1.6, bands:3, fruit:!!(S.seed && mature)});
+  // red arils on a female plant in fall and winter, scattered through the outer foliage
+  if (fruit && fruit.length){
+    const n=Math.min(16,Math.round(fruit.length/3));
+    for (let i=0;i<n;i++){ const j=((i*7)%(fruit.length/3))*3;
+      drawFloret(ctx,fruit[j],fruit[j+1],1.5*g,shade(S.seed,(i%3-1)*8),{squash:0.9}); }
+  }
+}
+/* ---------- a bird's nest spruce: a stack of fanned layers (lowStyle:'nest') ----------
+   Built bottom up: each layer a disc of horizontal branches at its height, its
+   shadowed underside showing below its rim, its top face fanned with branches
+   pointing out from the middle and its rim a fringe of branch tips drooping a
+   little over the edge, the ring uneven where branches reach further. The
+   layer above covers all of it but the front band, which is what shows, so a
+   layer lays marks only where they can be seen. The top layer is flat, with
+   the nest: a shallow hollow ringed by branch ends turned up. */
+function drawNestSpruce(ctx,L,S,season,H,cw,ox,growth,seed,newCol,snowy){
+  const fol=S.fol, rt=mulberry(seed^0x6e3571), R=cw*0.5*0.97, Hc=H*0.94, K=Math.max(3,Math.round(L.layers||4));
+  const g=0.6+0.4*growth, sl=R*(L.sprayLen||0.17)*g, sw=sl*0.42;
+  const cols=nmColours(fol,1,newCol?mixHex(fol,newCol,0.7):shade(fol,30),snowy);
+  const rOf=t=>R*Math.sqrt(Math.max(0.2,1-(L.layerTaper||0.36)*Math.pow(t,1.5)));
+  const zOf=t=>Hc*(0.3+0.66*t), th=Hc*0.2;
+  // a layer's edge is uneven: some branches reach further than others
+  const lump=(phi,t)=>1+0.1*clipNoise(phi*2.6+t*11,t*5,0,0)*2;
+  const ring=(cx,cy,rx,from,to,rFrac,sOut,droop,tone0,count,layerT,face,snowP)=>{
+    for (let k=0;k<count;k++){
+      const phi=from+(to-from)*(k+rt())/count, sp=Math.sin(phi), cp=Math.cos(phi), rr=rx*rFrac*lump(phi,layerT);
+      const px=cx+rr*sp, py=cy+rr*0.5*cp;
+      const vx=sp, vy=0.5*cp+droop; const pl=Math.hypot(vx,vy)||1, fore=Math.max(0.5,Math.min(1,pl*1.15));
+      const a=Math.atan2(vy,vx)+(rt()-0.5)*0.45, l=sl*sOut*fore*(0.8+0.45*rt()), w=sw*(0.85+0.35*rt());
+      const gl=-sp*0.5+cp*(face?0.05:0.18)+layerT*0.3+tone0+(rt()-0.5)*0.4;
+      let b=clipTone(gl);
+      if (newCol && clipHash(k+layerT*97,0.31)<0.4 && gl>-0.3) b=5;
+      if (snowy && snowP && clipHash(k+layerT*53,0.6)<snowP){ nmPush(px,py-w*0.2,(rt()-0.5)*0.3,l*1.1,w*1.5,7,4,cp+0.02); continue; }
+      nmPush(px+Math.cos(a)*l*0.3,py+Math.sin(a)*l*0.3,a,l,w,b,1,cp);
+      if (newCol && b!==5 && clipHash(k,0.83)<0.45)
+        nmPush(px+Math.cos(a)*l*0.72,py+Math.sin(a)*l*0.72,a,l*0.42,w*0.8,5,1,cp+0.01);
+    }
+  };
+  for (let i=0;i<K;i++){
+    const t=i/(K-1), r=rOf(t)*(0.97+0.06*rt()), rUp=i<K-1 ? rOf((i+1)/(K-1)) : 0, z=zOf(t), cx=ox*t, top=i===K-1;
+    // the layer's shadowed underside, below its rim
+    ctx.beginPath(); ctx.ellipse(cx,-z+th*0.45,r*0.93,r*0.465,0,0,7);
+    litFill(ctx,cx,-z+th*0.45,r,shade(fol,-30),10,-14);
+    // its rim at the sides, and all round the back on the top layer (the only back that shows)
+    if (top) ring(cx,-z,r,Math.PI*0.34,Math.PI*1.66,0.9,1.05,0.08,-0.1,Math.round(22*r/R),t,false,0);
+    else {
+      ring(cx,-z,r,Math.PI*0.28,Math.PI*0.72,0.92,1.15,0.3,-0.1,Math.max(3,Math.round(6*r/R)),t,false,0);
+      ring(cx,-z,r,-Math.PI*0.72,-Math.PI*0.28,0.92,1.15,0.3,-0.1,Math.max(3,Math.round(6*r/R)),t,false,0);
+    }
+    nmFlush(ctx,cols,1);
+    // the top face
+    ctx.beginPath(); ctx.ellipse(cx,-z,r*0.9,r*0.45,0,0,7);
+    litFill(ctx,cx,-z,r,shade(fol,-10),16,-18);
+    // its branches, fanned out from the middle, where the next layer leaves them showing
+    const inner=top ? (L.nest?0.24:0.06) : Math.max(0.3,rUp/r*0.88);
+    const rings=top ? 5 : 2;
+    for (let q=0;q<rings;q++){
+      const rf=inner+(0.86-inner)*(q+0.5)/rings;
+      const span=top ? Math.PI : Math.PI*0.6;
+      ring(cx,-z,r,-span,span,rf,0.9,-0.02,0.28,Math.max(4,Math.round(2*span*rf*r/(sw*1.4))),t,true,top?0.8:0.3);
+    }
+    if (top && L.nest){
+      // the nest: a shallow hollow ringed by branch ends turned up
+      ctx.fillStyle=shade(fol,-36); ctx.beginPath(); ctx.ellipse(cx,-z+R*0.01,R*0.15,R*0.07,0,0,7); ctx.fill();
+      ring(cx,-z,R*0.19,-Math.PI,Math.PI,1,0.65,-0.3,0.35,12,t,false,0.6);
+    }
+    // the front rim: branch tips fanning out and drooping over the layer below, two rows deep
+    ring(cx,-z,r,-Math.PI*0.42,Math.PI*0.42,0.84,1.0,0.12,0.04,Math.round(12*r/R),t,false,0.25);
+    ring(cx,-z,r,-Math.PI*0.38,Math.PI*0.38,0.95,1.3,0.36,-0.08,Math.round(15*r/R),t,false,0);
+    nmFlush(ctx,cols,2);
+  }
+}
+/* ---------- a mugo pine (lowStyle:'mugo') ----------
+   A mound of needle BRUSHES on ascending stems: each shoot clothed in stiff
+   needles held forward along it, standing up and leaning out, overlapping the
+   one behind like a heap of bottle brushes, with the dark interior between
+   them and the stems showing at the foot. Spring stands a pale candle on the
+   upward ones. `ball` (Mops) is a near sphere of shorter brushes. */
+function drawMugoPine(ctx,L,S,season,H,cw,ox,growth,seed,vs,snowy){
+  const fol=S.fol, rt=mulberry(seed^0x6d7567), R=cw*0.5*0.97, Hc=H*0.95, ball=!!L.ball, g=0.6+0.4*growth;
+  const prof=ball ? v=>Math.pow(Math.sin(Math.PI*Math.pow(Math.min(1,v),0.86)),0.6)
+    : v=>v<0.18 ? 0.8+0.2*v/0.18 : Math.pow(Math.max(0,1-Math.pow((v-0.18)/0.82,2.0)),1/2.0);
+  // the stems, only the lower ones show between the brushes
+  ctx.strokeStyle=L.bark||'#5a4a3c'; ctx.lineCap='round'; ctx.lineWidth=Math.max(1,1.7*vs*g); ctx.beginPath();
+  const nS=ball?5:8;
+  for (let i=0;i<nS;i++){ const f=(i+0.5)/nS-0.5, x0=f*R*0.35, x1=f*R*(ball?1.1:1.5), y1=-Hc*(0.3+0.12*rt());
+    ctx.moveTo(x0,2); ctx.quadraticCurveTo(x0+(x1-x0)*0.2,y1*0.55,x1,y1); }
+  ctx.stroke();
+  const lb=R*(L.brushLen||(ball?0.2:0.13))*g;
+  drawNeedleSolid(ctx,{R,Hc,prof,rt,fol,lean:ox,cols:nmColours(fol,1.05,shade(fol,26),snowy,L.candle||'#d6d3a0'),
+    shape:3, len:lb, w:lb*0.9, max:L.brushMax||520, cover:4.2, cell:R*0.3,
+    mode:'up', splay:0.75, lumps:0.07, jit:0.25, mottle:0.2, massTone:-40, massK:1.01, toneShift:0,
+    clump:{u:R*(ball?0.4:0.32), w:Hc*(ball?0.28:0.26), k:1.3, edge:1.0, bulge:0.1, fan:0.3},
+    candle:season==='Spring'?0.45:0, snowy, snowFrom:0.45, snowL:0.75, snowW:0.55, bands:4});
+}
+/* A globe blue spruce (lowStyle:'globe') and a dwarf Alberta spruce
+   (look.denseCone): stiff shoots all over a solid, pointing out of it, with a
+   paler tip on many -- the globe's silver new needles, the Alberta's fine soft
+   flush. The globe is a lumpy flattened ball, the Alberta a dense cone with
+   no tiers to see. */
+function drawBristleSolid(ctx,L,S,season,H,cw,ox,growth,seed,newCol,snowy,cone,vs){
+  const fol=S.fol, rt=mulberry(seed^(cone?0x41b37a:0x9b10be)), g=0.6+0.4*growth;
+  const R=cw*0.5*(cone?(L.coneW||0.92):0.97), Hc=H*(cone?0.97:0.93);
+  const prof=cone
+    ? v=>{ const p=Math.pow(Math.max(0,1-v),L.taperPow||0.92); return v<0.05 ? p*(0.86+2.8*v) : v>0.93 ? p*(0.6+0.4*Math.sqrt(Math.max(0,(1-v)/0.07))) : p; }
+    : v=>Math.pow(Math.sin(Math.PI*Math.pow(Math.min(1,v),0.8)),0.5)*(v<0.12?0.9+0.1*v/0.12:1);
+  const tipCol=newCol ? mixHex(fol,newCol,0.8) : shade(fol,cone?16:24);
+  const len=(cone?2.4*vs:R*(L.sprayLen||0.13))*g;
+  drawNeedleSolid(ctx,{R,Hc,prof,rt,fol,lean:ox,cols:nmColours(fol,cone?0.95:1.2,tipCol,snowy),
+    shape:1, len, w:len*(cone?0.44:0.42), max:cone?800:650, cover:cone?1.35:1.5, cell:R*(cone?0.3:0.3),
+    mode:'normal', lift:cone?0.45:0.08, lumps:cone?0.03:0.06, jit:0.35, mottle:cone?0.35:0.4, massTone:-36, massK:0.95,
+    clump:cone ? {u:R*0.3, w:Hc*0.12, k:0.35, edge:0.35, bulge:0.04, fan:0.1} : {u:R*0.42, w:Hc*0.36, k:0.4, edge:0.35, bulge:0.06, fan:0.08},
+    tips:L.paleTips||0.4, tipBucket:true, snowy, snowFrom:cone?0.12:0.45, snowK:cone?0.9:1.25, snowL:1.3, snowW:1.3, bands:3});
+}
 /* How far a weeping conifer's foliage falls BELOW its placement point, at full
    growth, in draw units. renderer.js sizes the sprite box from this, so the
    cached and live silhouettes read one function and cannot drift apart. */
@@ -4571,7 +4935,7 @@ function plantShadowR(P, growth){
 // shadow, or a weeping conifer's cascade, whichever hangs lower.
 function plantDrawBelow(P, growth, H){
   const shR = plantShadowR(P, growth);
-  return Math.max(3+shR*0.36+1.8, coniferWeepBelow(P,H,growth), coniferGroundBelow(P,growth), coniferTreeBelow(P,growth,H), spikyRosetteBelow(P,H), hostaLeafBelow(P,H), palmBelow(P,growth,H), clipBlockBelow(P,growth));
+  return Math.max(3+shR*0.36+1.8, coniferWeepBelow(P,H,growth), coniferGroundBelow(P,growth), coniferTreeBelow(P,growth,H), spikyRosetteBelow(P,H), hostaLeafBelow(P,H), palmBelow(P,growth,H), clipBlockBelow(P,growth), yewShrubBelow(P,growth));
 }
 /* A hosta-leaf mound's front leaves come toward the viewer and so draw below the
    crown, by a share of the plant's height (0.28-0.35 measured): a fixed allowance
@@ -4637,7 +5001,7 @@ function coniferWeepBelow(P,H,growth){
 const CONIFER_HABIT = { on: typeof location==='undefined' || !/[?&]conifer=0(&|$)/.test(location.search) };
 const CONIFER_TILT = 0.30, CONIFER_TILT_C = Math.sqrt(1-CONIFER_TILT*CONIFER_TILT);
 const CONIFER_FORMS = {
-  spruce:  {kind:'slab', tierMul:1.35, whorl:7, from:0.15, padW:0.28, padT:0.6,  upturn:0,    fringe:0.5,  clouds:1, gaps:0.03, jitter:0.13, mass:0.68, massA:1,   back:-0.3, limb:0.5,  cone:'pendent'},
+  spruce:  {kind:'slab', tierMul:1.35, whorl:7, from:0.15, padW:0.28, padT:0.6,  upturn:0,    fringe:0.5,  clouds:1, gaps:0.03, jitter:0.13, mass:0.68, massA:1,   back:-0.3, limb:0.5,  cone:'pendent', bristle:1},
   fir:     {kind:'slab', tierMul:1.4,  whorl:7, from:0.15, padW:0.3,  padT:0.64, upturn:0.04, fringe:0.3,  clouds:1, gaps:0.02, jitter:0.08, mass:0.7,  massA:1,   back:-0.3, limb:0.5,  cone:'upright'},
   hemlock: {kind:'slab', tierMul:1.5,  whorl:7, from:0.12, padW:0.24, padT:0.4,  upturn:0,    fringe:1.1,  clouds:1, gaps:0.04, jitter:0.16, mass:0.66, massA:1,   back:-0.3, limb:0.45, cone:'tiny'},
   cedar:   {kind:'puff', tierMul:1.3,  whorl:5, from:0.2,  tufts:3, cover:1.1, flat:0.55, gaps:0.08, jitter:0.2, mass:0.3, massA:0, back:-0.55, limb:0.8, cone:'barrel'},
@@ -4705,6 +5069,49 @@ function cfSlabUnder(T,fringe,rnd,n){
     }
   }
   return m;
+}
+/* A spruce branch seen from a little above (CONIFER_FORMS.spruce.bristle,
+   0.9.201): over its dark underside, a narrow face along the limb and its
+   branchlets in a herringbone, each a stiff tapering shoot leaving the limb at
+   about 50 degrees in the plane of the branch and reaching past the face, so
+   the outline is the branchlet tips and not a smooth plate. In spring the
+   outer branchlets carry the new growth; in winter snow lies along the limb. */
+function cfSpruceBranch(ctx,bx,by,c,s,R,f0,f1,D,U,W,body,newCol,tone,snowy,rnd,T){
+  const at=f=>[bx+R*f*c, by+R*f*s*CONIFER_TILT+D*f*f-U*f*f*f-T*0.15];
+  const wAt=t=>R*W*Math.sqrt(Math.max(0.08,Math.sin(Math.PI*(0.12+0.86*t))));
+  const nf=cfSlabFace(bx,by-T*0.1,c,s,R,f0,f1,D,U,wAt(0.5)*0.62,rnd,_cfX,_cfY);
+  ctx.fillStyle=shade(body,tone-8); ctx.beginPath(); cfTrace(ctx,_cfX,_cfY,nf); ctx.fill();
+  const len=R*(f1-f0), nq=Math.max(2,Math.min(10,Math.round(len/Math.max(2,wAt(0.5)*0.4))));
+  const cb=0.64, sb=0.77, step=len/nq;
+  const twig=(f,side,L0,bw)=>{
+    const [px,py]=at(f), dx=c*cb-s*sb*side, dy=(s*cb+c*sb*side)*CONIFER_TILT;
+    const ex=px+dx*L0, ey=py+dy*L0+L0*0.06, l=Math.hypot(ex-px,ey-py)||1, nx=-(ey-py)/l*bw, ny=(ex-px)/l*bw;
+    ctx.moveTo(px+nx,py+ny); ctx.lineTo((px+ex)/2+nx*0.7,(py+ey)/2+ny*0.7); ctx.lineTo(ex,ey);
+    ctx.lineTo((px+ex)/2-nx*0.7,(py+ey)/2-ny*0.7); ctx.lineTo(px-nx,py-ny); ctx.closePath();
+  };
+  // the inner branchlets, then the outer ones and the limb's tip: the new growth in spring,
+  // a lighter green otherwise, in the same shapes either way
+  const outer=0.55;
+  for (let pass=0;pass<2;pass++){
+    ctx.beginPath(); let any=false;
+    for (let q=0;q<nq;q++){
+      const t=(q+0.5)/nq, f=f0+(f1-f0)*t;
+      if ((t>=outer)!==(pass===1)) continue;
+      const L0=wAt(t)*(0.95+0.22*rnd()), bw=Math.max(0.6,step*0.24);
+      twig(f,1,L0,bw); twig(f+(f1-f0)*0.5/nq,-1,L0*(0.9+0.2*rnd()),bw); any=true;
+    }
+    if (pass===1){
+      // the limb's own tip, straight on
+      const [px,py]=at(f1-(f1-f0)*0.08), ln=Math.max(2,step*1.4), bw=Math.max(0.7,step*0.32);
+      const ex=px+c*ln, ey=py+s*ln*CONIFER_TILT, l=Math.hypot(ex-px,ey-py)||1, nx=-(ey-py)/l*bw, ny=(ex-px)/l*bw;
+      ctx.moveTo(px+nx,py+ny); ctx.lineTo(ex,ey); ctx.lineTo(px-nx,py-ny); ctx.closePath(); any=true;
+    }
+    if (any){ ctx.fillStyle=pass ? (newCol ? shade(newCol,tone+8) : shade(body,tone+17)) : shade(body,tone+11); ctx.fill(); }
+  }
+  if (snowy){
+    const nh=cfSlabFace(bx,by-T*0.2,c,s,R,f0+(f1-f0)*0.12,f1*0.96,D,U,wAt(0.5)*0.5,rnd,_cfX,_cfY);
+    ctx.fillStyle=CF_SNOW; ctx.beginPath(); cfTraceSmooth(ctx,_cfX,_cfY,nh); ctx.fill();
+  }
 }
 /* A lobed blob, flattened or upright, rotated: one fan of scale foliage, or a
    cushion under a pine brush. Lobes only on the upper half, which is the edge
@@ -5152,6 +5559,7 @@ function drawConiferTree(ctx,P,L,S,habit,H,cw,vs,growth,seed,sway,season,snowy,m
         }
       }
       ctx.fillStyle=shade(body,tone-34); ctx.beginPath(); cfTrace(ctx,_cuX,_cuY,nu); ctx.fill();
+      if (opt('bristle')){ cfSpruceBranch(ctx,bx,by,c,s,R,f0,f1,D,U,W,body,newCol,tone,snowy,rnd,T); return; }
       ctx.fillStyle=shade(body,tone+2); ctx.beginPath(); cfTrace(ctx,_cfX,_cfY,nf); ctx.fill();
       // the lit, outer part of the face: new growth in spring, snow in winter
       const a=f0+(f1-f0)*(snowy?0.15:0.38), nh=cfSlabFace(bx,by-T*(snowy?0.12:0.08),c,s,R,a,f1*0.98,D,U,wl*(snowy?0.82:0.58),rnd,_cfX,_cfY);
@@ -14775,6 +15183,13 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       if (!k) CS=Object.assign({},S,{fol:undefined});
       if (leafAmt<1) drawFallenLeaves(ctx,S.fol,null,shR,vs,1-leafAmt,seed);
     }
+    if (L.denseCone && CS.fol){
+      // a dwarf Alberta spruce: a dense fine cone with no tiers to see (drawBristleSolid)
+      const sum=P.sea&&P.sea.Summer&&P.sea.Summer.fol, spring=season==='Spring' && sum && sum!==CS.fol;
+      drawBristleSolid(ctx,L,spring?Object.assign({},CS,{fol:sum}):CS,season,H,cw,sway*(L.sway||1.2),growth,seed,
+        spring?CS.fol:null,!!(AMBIENCE[season].snow && mature),true,vs);
+      basalSnow=true;
+    } else
     snowAnchors=drawConiferTree(ctx,P,L,CS,L.coniferHabit||'spruce',H,cw,vs,growth,seed,sway,season,
       !!(AMBIENCE[season].snow && mature),mature,leafAmt,dropping);
   }
@@ -15013,6 +15428,14 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       // Close the base without turning the whole plant back into one triangle.
       for (const side of [-1,1]) drawConiferSpray(ctx,0,base,Math.max(8,cw*0.45),Math.max(2.5,(L.padThick||4.2)*vs*mass),side<0?Math.PI:0,
         fol,side<0?-14:8,true);
+    } else if (low && L.lowStyle){
+      // the new low drawings: spring is the summer needles with the spring ones on the tips
+      const sum=P.sea&&P.sea.Summer&&P.sea.Summer.fol, spring=season==='Spring' && sum && sum!==fol;
+      const LS=spring ? Object.assign({},S,{fol:sum}) : S, newCol=spring ? fol : null, sn=!!(AMBIENCE[season].snow && mature);
+      if (L.lowStyle==='nest') drawNestSpruce(ctx,L,LS,season,H,cw,ox,growth,seed,newCol,sn);
+      else if (L.lowStyle==='mugo') drawMugoPine(ctx,L,LS,season,H,cw,ox,growth,seed,vs,sn);
+      else drawBristleSolid(ctx,L,LS,season,H,cw,ox,growth,seed,newCol,sn,false,vs);
+      basalSnow=true;
     } else if (low){
       drawConiferLow(ctx,L,habit,cw,H,ox,fol,fullness,vs,rnd,snowAnchors);
     } else {
@@ -15151,7 +15574,11 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       const hedgeDirs=(detail&&detail.hedgeDirs)||[];
       const connectedSquare=shape==='square' && hedgeDirs.length;
       const clipTex=clipTexOn(L);
-      if (clipTex){
+      if (yewHabitOf(L)){
+        // an unclipped yew: a soft mass of flat sprays (drawYewShrub)
+        drawYewShrub(ctx,P,L,S,season,H,cw,growth,seed,mature);
+        basalSnow=true;
+      } else if (clipTex){
         // a crust of leaves on the clipped form, and its own snow (drawClippedSurface)
         drawClippedSurface(ctx,P,L,S,season,shape,H,cw,growth,seed,detail,mature);
         basalSnow=true;
@@ -15981,7 +16408,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       && !(P.look && (P.look.habit==='burnet' || P.look.umbelStyle==='joepye' || P.look.spikeStyle==='salvia' || P.look.spikeStyle==='beardtongue' || P.look.spikeStyle==='culvers' || P.look.spikeStyle==='euphorbia' || P.look.spikeStyle==='lupine' || P.look.flowerStyle==='pink'))
       && !(P.look && (P.look.tuftIn || P.look.sedgeHabit==='palm'))
       && !(P.form==='tree' && treeHabitOf(P.look)) && !(P.form==='conifer' && coniferTreeOn(P.look)) && P.form!=='palm'
-      && !shrubHabitOf(P) && !clipTexOn(P.look) && !basalFoliageOnly(P.look) && !spikyRosetteOn(P)
+      && !shrubHabitOf(P) && !clipTexOn(P.look) && !needleRedrawOn(P) && !basalFoliageOnly(P.look) && !spikyRosetteOn(P)
       && !(P.form==='fern' && fernBladeOn(P.look)) && !(P.look && P.look.leafStyle==='hosta')
       && !(P.form==='shrub' && P.look && (P.look.habit==='mossphlox'||P.look.habit==='matflower'))){
     const hl=mulberry(seed+0x51f15e), col=mixHex(S.fol,'#fff1c4',0.42);
