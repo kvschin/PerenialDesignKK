@@ -685,10 +685,6 @@
  ],
  "leftOut": [
   {
-   "taxon": "Geranium 'Raven'",
-   "why": "A hybrid selection with no species record of its own; it belongs with the missing cultivars, not the missing species."
-  },
-  {
    "taxon": "Mertensia virginica (on the bulb plan)",
    "why": "Already in the catalog as a perennial. The plan sets it among bulbs, and a perennial cannot share a tile with another perennial, so the recreation leaves it out."
   }

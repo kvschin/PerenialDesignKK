@@ -1108,6 +1108,39 @@
     "https://www.dutchbulbs.com/products/species-crocus-korolkowii"
    ],
    "estimate": "RHS: to 10 cm, golden yellow feathered purple or dark brown outside, late winter and early spring. Dutch Bulbs: about 4 in, February to March. Garden.org: hardy to zone 3. The upper zone, 8, is an ESTIMATE from the other early crocuses."
+  },
+  {
+   "ref": "daffodil|lemondrops",
+   "heightIn": 11,
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=255454"
+   ],
+   "estimate": "Missouri Botanical Garden: a triandrus daffodil, 0.75-1 ft tall, zones 4-8, April to May, two or three nodding flowers a stem. Zones, spread and bloom months are the record's."
+  },
+  {
+   "ref": "daffodil|segovia",
+   "heightIn": 8,
+   "sources": [
+    "https://www.rhs.org.uk/plants/89835/narcissus-segovia-3/details"
+   ],
+   "estimate": "RHS: a dwarf small-cupped daffodil to 20 cm, white with a pale yellow cup. Zones, spread and bloom months are the record's."
+  },
+  {
+   "ref": "gardentulip|shirley",
+   "heightIn": 18,
+   "sources": [
+    "https://www.dutchgrown.com/collections/late-spring/products/tulip-shirley",
+    "https://www.rhs.org.uk/plants/81323/tulipa-shirley-3/details"
+   ],
+   "estimate": "DutchGrown: a Triumph tulip 18 in tall, mid to late spring, zones 3-8. RHS: ivory white with a purple margin that spreads as the flower ages, to 60 cm in Britain. Zones and spread are the record's."
+  },
+  {
+   "ref": "muscari|peppermint",
+   "heightIn": 6,
+   "sources": [
+    "https://www.rhs.org.uk/plants/256298/muscari-armeniacum-peppermint/details"
+   ],
+   "estimate": "RHS: to 15 cm tall, pale blue fading to white at the tip of the spike. Zones, spread and bloom months are the record's."
   }
  ],
  "leftOut": [

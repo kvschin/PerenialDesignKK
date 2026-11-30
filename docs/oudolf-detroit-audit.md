@@ -84,7 +84,17 @@ on the same 13,663 planted tiles and 2,582 bulb tiles. Still stand-ins:
 *Geranium* 'Raven' (as 'Max Frei') and every plant in the "another selection"
 list below. Sea lavender and the soapwort are in the catalog and still not in
 the recreation, because their marks were never transcribed from the plans.
-Sources: `docs/plant-data/detroit-species-sources.json`. What follows is the
+Sources: `docs/plant-data/detroit-species-sources.json`.
+
+**Updated 2026-11-30, at 0.9.203.** The selections in the "another selection"
+list below are in the catalog too, 29 of them, each on the record of its species,
+with *Geranium* 'Raven' (a selection of *G. phaeum*). *Veronica* 'Goodnight
+Irene' was left out: one thin source. The generator plants 28 of them and both
+garden files were rebuilt again: 118 kinds of plant on the same tiles. Six of
+those marks are my reading of the mark's letters and the garden's printed list,
+not a legend re-read: 'Cupid', 'Kupferzwerg', 'Smoke Signal', 'Lemon Drops',
+'Shirley' and 'Raven'. Bluestem 'Blue Paradise' has no mark I can place.
+Sources: `docs/plant-data/detroit-cultivar-sources.json`. What follows is the
 audit as written, when none of them was there.
 
 Of about 90 perennials and grasses named on the three plans, about 40 are in the
@@ -374,7 +384,7 @@ Performance, worst first:
    the New garden page's 134 tiles; an imported garden may be 256.
 7. *Fixed in 0.9.191: it finishes in 90 s.* `dev/perf-audit.cjs --garden` times out at 420 s on this garden.
 
-Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 15 is partly fixed in 0.9.201; 9 and 12 to 14 are open):
+Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 15 is fixed in 0.9.201 and 0.9.203 but for two botanical names; 9 and 12 to 14 are open):
 
 8. *Fixed in 0.9.199: a garden can be planted close (the garden menu), which
    counts its grasses, sedges and perennials at twice the density and draws two
@@ -413,9 +423,8 @@ Looks and numbers (findings 8, 10 and 11 are fixed, in 0.9.195 to 0.9.199; 15 is
 14. **The planting list's SQ FT total** (36,554) adds bulb tiles to the
     perennial tiles above them, so it is larger than the beds, and the lawn
     goes tan in fall where the real one stays green.
-15. *Partly fixed in 0.9.201: the missing species, 18 perennials and 7 bulbs,
-    are in the catalog and in the recreation. Open: the missing cultivars, and
-    the two wrong botanical names.* **Catalog.** The 18 missing plants above; `yarrow:moonshine` is listed as
+15. *Fixed in 0.9.201 (the missing species, 18 perennials and 7 bulbs) and
+    0.9.203 (the missing selections, 29). Open: the two wrong botanical names.* **Catalog.** The 18 missing plants above; `yarrow:moonshine` is listed as
     Achillea millefolium and the Baptisia hybrids as Baptisia australis.
 
 ## Not done

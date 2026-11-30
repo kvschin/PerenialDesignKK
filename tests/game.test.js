@@ -33604,3 +33604,73 @@ test('the plants of the Detroit plans are in the catalog as their sources give t
   const lum=h=>{ const n=parseInt(h.slice(1),16); return 0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255); };
   for (const sn of ['Spring','Summer','Fall']) assert(lum(plantDef('calicoaster','ladyinblack').sea[sn].fol)<lum(plantDef('calicoaster').sea[sn].fol)-25, 'Lady in Black is dark in '+sn);
 });
+
+/* The selections named on those plans that the catalog held only as the
+   species, or as another selection of it (0.9.203). Each is a choice on a
+   record that was already there, held to the figures its sources file gives. */
+test('the selections of the Detroit plans are choices on their own species, as their sources give them', () => {
+  const doc=JSON.parse(readRepoFile('docs/plant-data/detroit-cultivar-sources.json'));
+  const season=m=>m>=3&&m<=5?'Spring':m>=6&&m<=8?'Summer':m>=9&&m<=11?'Fall':'Winter';
+  const lum=h=>{ const n=parseInt(h.slice(1),16); return 0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255); };
+  const def=ref=>{ const [k,v]=ref.split('|'); return plantDef(k,v); };
+  const ests=[], hosts=new Set();
+  for (const r of doc.choices){
+    const [k,v]=r.ref.split('|'), B=PLANTS[k];
+    assert(B && v && B.cv && B.cv[v], r.ref+': a choice on a record the catalog already had');
+    const D=plantDef(k,v), C=B.cv[v];
+    hosts.add(k);
+    assertEqual(D.heightIn, r.heightIn, r.ref+': height in flower');
+    assertEqual(D.spread, r.spread, r.ref+': spread');
+    assertEqual(D.zones.join('-'), r.zones.join('-'), r.ref+': zones');
+    assertEqual((D.bloomMonths||[]).join(), r.bloomMonths.join(), r.ref+': bloom months');
+    assert(r.sources.length>=1 && r.sources.every(u=>/^https:\/\//.test(u)), r.ref+': at least one source, as a link');
+    assert(r.estimate && r.estimate.length>20, r.ref+': says how the figures were chosen');
+    if (/ESTIMATE/.test(r.estimate)) ests.push(r.ref);
+    assert(r.bloomMonths.some(m=>D.sea[season(m)] && D.sea[season(m)].bloom), r.ref+': has a flower colour in a month it flowers');
+    assert(typeof C.note==='string' && C.note.length>20 && !/—/.test(C.note), r.ref+': says what sets it apart');
+    assert(typeof C.heightIn==='number' || C.h===undefined, r.ref+': a selection that redraws its height states it');
+    // it is not its species under another name: a colour or a size of its own
+    const P=plantDef(k);
+    assert(JSON.stringify(D.sea)!==JSON.stringify(P.sea) || D.heightIn!==P.heightIn || D.spread!==P.spread, r.ref+': differs from the plant it sits on');
+  }
+  assertEqual(doc.choices.length, 29, 'twenty-nine selections');
+  assertEqual(hosts.size, 22, 'on twenty-two records');
+  assertEqual(ests.sort().join(), 'bluewoodaster|littlecarlow,phlox|laura', 'the estimates are the ones the file marks');
+  // a hybrid is in neither native mode, whatever its parents
+  for (const ref of ['helenium|kupferzwerg','meadowsage|rhapsodyinblue','bigleafaster|twilight','bluewoodaster|littlecarlow','baptisia|midnight',
+      'swansongironweed|summerssurrender','allium|summerbeauty','gardentulip|shirley']){
+    const D=def(ref);
+    assertEqual(D.provenance, 'hybrid', ref+': a hybrid');
+    assert(!passesNativeFilter(D, {nativeRegion:'north-america', nativeMode:'regional'}) && !passesNativeFilter(D, {nativeRegion:'europe', nativeMode:'regional'}), ref+': not offered to a native garden');
+  }
+  // a selection of a North American native reaches a regional native garden and not a straight-species one
+  for (const ref of ['phlox|blueparadise','phlox|laura','echinacea|fatalattraction','echinacea|virgin','bluestem|smokesignal','bluestem|blueparadise',
+      'culvers|cupid','culvers|challenger','aster|octoberskies']){
+    const D=def(ref);
+    assertEqual(D.provenance, 'selection', ref+': a selection');
+    assert(passesNativeFilter(D, {nativeRegion:'north-america', nativeMode:'regional'}), ref+': in a regional native garden');
+    assert(!passesNativeFilter(D, {nativeRegion:'north-america', nativeMode:'straight'}), ref+': not in a straight-species one');
+  }
+  // where the record is itself one named selection, a sibling carries its whole name
+  for (const ref of ['phlox|blueparadise','phlox|laura','persicaria|alba','persicaria|orangefield','swansongironweed|summerssurrender','allium|summerbeauty','molinia|crystalveil']){
+    const [k,v]=ref.split('|'), C=PLANTS[k].cv[v];
+    assert(C.fullName && C.fullName.includes(C.name) && C.latin && C.latin.includes(C.name), ref+': carries its own full name and botanical name');
+    assertEqual(plantDef(k,v).name, C.fullName, ref+': is shown under its own name, not the record\'s selection');
+  }
+  // one of another taxon than its record says so
+  assert(/bannaticus/.test(def('echinops|starfrost').latin) && /herveyi/.test(def('bigleafaster|twilight').latin) && /sylvestris/.test(def('meadowsage|rhapsodyinblue').latin));
+  assert(def('phlox|laura').synonyms.some(s=>/Sweet Laura/.test(s)), 'the name the garden prints finds it');
+  assert(def('astilbe|visioninpink').synonyms.some(s=>/Visions in Pink/.test(s)), 'and the name the plan prints');
+  // the colours that are the point: white where the record is blue or red, sky blue, near-black
+  assert(lum(def('echinops|starfrost').sea.Summer.bloom)>lum(plantDef('echinops').sea.Summer.bloom)+60, 'Star Frost is white');
+  assert(lum(def('persicaria|alba').sea.Summer.bloom)>lum(plantDef('persicaria').sea.Summer.bloom)+90, 'Alba is white');
+  assert(lum(def('echinacea|virgin').sea.Summer.bloom)>220, 'Virgin is white');
+  assert(lum(def('meadowsage|crystalblue').sea.Summer.bloom)>lum(def('meadowsage|rhapsodyinblue').sea.Summer.bloom)+60, 'Crystal Blue is pale beside Rhapsody in Blue');
+  assert(lum(def('duskycranesbill|raven').sea.Spring.bloom)<lum(plantDef('duskycranesbill').sea.Spring.bloom), 'Raven is darker than the species');
+  // the short ones are short and the wide one is wide
+  assert(def('culvers|cupid').heightIn<plantDef('culvers').heightIn-12 && def('daffodil|segovia').heightIn<=8 && def('muscari|peppermint').heightIn<=6);
+  assert(def('swansongironweed|summerssurrender').spread>def('swansongironweed|summerssurrender').heightIn, "Summer's Surrender is wider than tall");
+  // a feathered tulip and a three-flowered daffodil draw as such
+  assertEqual(def('gardentulip|shirley').look.pattern, 'feathered');
+  assert(def('daffodil|lemondrops').look.flowersPerStem>=3 && def('daffodil|lemondrops').look.nodding);
+});

@@ -1,0 +1,559 @@
+{
+ "reviewed": "2026-11-29",
+ "note": "The selections named on Piet Oudolf's plans for Oudolf Garden Detroit (and on the garden's own plant list) that the catalog held only as the species or another selection. Each is a choice on the record of its species. heightIn is the height in flower. Where a row says ESTIMATE, the figure or the identity was not read from a source and should be re-checked.",
+ "choices": [
+  {
+   "ref": "phlox|blueparadise",
+   "plan": "Phlox paniculata 'Blue Paradise'",
+   "heightIn": 30,
+   "spread": 18,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8,
+    9
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=293352"
+   ],
+   "estimate": "Missouri Botanical Garden: 2-3 ft tall, 1-2 ft wide, zones 4-8, July to September. Named on the block plan; the garden's printed list names 'Fashionably Early Lavender Ice' and 'Sweet Laura' for its phlox."
+  },
+  {
+   "ref": "phlox|laura",
+   "plan": "Phlox paniculata 'Sweet Laura'",
+   "heightIn": 36,
+   "spread": 24,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8,
+    9
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=255965"
+   ],
+   "estimate": "ESTIMATE of identity: the garden's list prints 'Sweet Laura', a name no reference lists; it is taken to be 'Laura'. Missouri Botanical Garden for 'Laura': 3-4 ft tall, 2-3 ft wide, zones 4-8, July to September. The low end of each range is used."
+  },
+  {
+   "ref": "echinacea|fatalattraction",
+   "plan": "Echinacea purpurea 'Fatal Attraction'",
+   "heightIn": 24,
+   "spread": 18,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=267587"
+   ],
+   "estimate": "Missouri Botanical Garden: 1.5-2 ft tall, 1-1.5 ft wide, zones 3-8, June to September; near-black stems, rays held out flat. The record's own bloom months are kept."
+  },
+  {
+   "ref": "echinacea|virgin",
+   "plan": "Echinacea purpurea 'Virgin'",
+   "heightIn": 22,
+   "spread": 18,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=272062"
+   ],
+   "estimate": "Missouri Botanical Garden: 1.5-2 ft tall, 1-1.5 ft wide, zones 3-8, June to August; white rays held level round a green cone. The record's own bloom months are kept."
+  },
+  {
+   "ref": "echinops|starfrost",
+   "plan": "Echinops bannaticus 'Starfrost'",
+   "heightIn": 37,
+   "spread": 30,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.perennials.com/plants/echinops-bannaticus-star-frost.html"
+   ],
+   "estimate": "Walters Gardens: 35-39 in tall, 29-35 in wide, zones 2-9; white globes. The species record's zones are kept."
+  },
+  {
+   "ref": "persicaria|alba",
+   "plan": "Persicaria amplexicaulis 'Alba'",
+   "heightIn": 36,
+   "spread": 36,
+   "zones": [
+    4,
+    7
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.luriegarden.org/plants/knotweed-alba/"
+   ],
+   "estimate": "Lurie Garden: 1.5-3 ft tall and as wide, zones 4-7, white. The top of the range is used, the size the plant reaches in a border; the record's zones are kept."
+  },
+  {
+   "ref": "persicaria|orangefield",
+   "plan": "Persicaria amplexicaulis 'Orange Field'",
+   "heightIn": 34,
+   "spread": 32,
+   "zones": [
+    4,
+    7
+   ],
+   "bloomMonths": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.perennials.com/plants/persicaria-amplexicaulis-orange-field.html"
+   ],
+   "estimate": "Walters Gardens: 31-37 in tall, 29-35 in wide, zones 4-9; salmon-orange. The record's zones are kept."
+  },
+  {
+   "ref": "swansongironweed|summerssurrender",
+   "plan": "Vernonia 'Summer's Surrender'",
+   "heightIn": 42,
+   "spread": 54,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.luriegarden.org/plants/vernonia-summers-surrender-ironweed-summers-surrender/",
+    "https://fieldstonegardens.com/products/vernonia-x-summers-surrender-veo940"
+   ],
+   "estimate": "Lurie Garden: 3-4 ft tall, 2-3 ft wide, zones 4-8. Fieldstone Gardens: 36-48 in tall, 70 in wide, wider than tall. 42 in tall; 54 in wide is between the two widths."
+  },
+  {
+   "ref": "astilbe|visioninpink",
+   "plan": "Astilbe chinensis 'Visions in Pink'",
+   "heightIn": 18,
+   "spread": 18,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.perennials.com/plants/astilbe-chinensis-vision-in-pink.html"
+   ],
+   "estimate": "Walters Gardens, as 'Vision in Pink' (the registered name): 16-18 in tall, 12-18 in wide, zones 3-9, pale pink. The record's zones are kept."
+  },
+  {
+   "ref": "molinia|crystalveil",
+   "plan": "Molinia arundinacea 'Crystal Veil'",
+   "heightIn": 66,
+   "spread": 30,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.luriegarden.org/plants/moor-grass-crystal-veil/"
+   ],
+   "estimate": "Lurie Garden: 2-6 ft tall (leaves to flower), 2-3 ft wide, zones 4-8. 66 in is the height in flower."
+  },
+  {
+   "ref": "bluestem|smokesignal",
+   "plan": "Schizachyrium scoparium 'Smoke Signal'",
+   "heightIn": 42,
+   "spread": 20,
+   "zones": [
+    3,
+    9
+   ],
+   "bloomMonths": [
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.perennials.com/plants/schizachyrium-scoparium-smoke-signal.html",
+    "https://www.luriegarden.org/plants/schizachyrium-scoparium-smoke-signal-little-bluestem-smoke-signal/"
+   ],
+   "estimate": "Walters Gardens: 35-47 in tall, 18-23 in wide, zones 3-9. Lurie Garden: 3-4 ft by 1.5-2 ft. Blue-green, turning scarlet then red-purple from late summer."
+  },
+  {
+   "ref": "bluestem|blueparadise",
+   "plan": "Schizachyrium scoparium 'Blue Paradise'",
+   "heightIn": 39,
+   "spread": 22,
+   "zones": [
+    3,
+    9
+   ],
+   "bloomMonths": [
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=443853"
+   ],
+   "estimate": "Missouri Botanical Garden: 3-3.5 ft tall, 1.75-2 ft wide, zones 3-9; silvery blue, wine-purple in fall, strictly upright."
+  },
+  {
+   "ref": "culvers|cupid",
+   "plan": "Veronicastrum virginicum 'Cupid'",
+   "heightIn": 33,
+   "spread": 18,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.perennials.com/plants/veronicastrum-virginicum-cupid.html"
+   ],
+   "estimate": "Walters Gardens: 31-35 in tall, 16-20 in wide, zones 3-9; lavender-blue. The record's zones are kept."
+  },
+  {
+   "ref": "culvers|challenger",
+   "plan": "Veronicastrum virginicum 'Challenger'",
+   "heightIn": 48,
+   "spread": 24,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    6,
+    7
+   ],
+   "sources": [
+    "https://diggingdog.com/plant/P-2201",
+    "https://www.rhs.org.uk/plants/358461/veronicastrum-virginicum-challengerpbr/details",
+    "https://active.inspection.gc.ca/english/plaveg/pbrpov/cropreport/cul/app00009864e.shtml"
+   ],
+   "estimate": "Digging Dog Nursery: 4 ft high, 18 in wide, hardy to zone 4; soft pink. The sources differ on height: the Canadian plant breeders' rights trial measured 90-100 cm, the RHS gives to 1.5 m. 48 in is the nursery's figure and lies between them."
+  },
+  {
+   "ref": "siberianiris|perrysblue",
+   "plan": "Iris sibirica 'Perry's Blue'",
+   "heightIn": 34,
+   "spread": 24,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    5,
+    6
+   ],
+   "sources": [
+    "https://www.rhs.org.uk/plants/141647/iris-perrys-blue-sib/details"
+   ],
+   "estimate": "RHS: to 85 cm, sky blue flowers with white markings. Zones and spread are the species record's."
+  },
+  {
+   "ref": "meadowsage|crystalblue",
+   "plan": "Salvia nemorosa 'Crystal Blue'",
+   "heightIn": 20,
+   "spread": 24,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    5,
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.luriegarden.org/plants/meadow-sage-crystal-blue/"
+   ],
+   "estimate": "Lurie Garden: 1.5-2 ft tall, 2-2.5 ft wide, zones 3-8, sky blue."
+  },
+  {
+   "ref": "meadowsage|rhapsodyinblue",
+   "plan": "Salvia x sylvestris 'Rhapsody in Blue'",
+   "heightIn": 21,
+   "spread": 15,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    5,
+    6,
+    7
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=262091"
+   ],
+   "estimate": "Missouri Botanical Garden: 1.5-2 ft tall, 1-1.5 ft wide, zones 4-8, May to June. A hybrid (S. x sylvestris), so in neither native mode. The record's own zones and bloom months are kept."
+  },
+  {
+   "ref": "helenium|kupferzwerg",
+   "plan": "Helenium 'Kupferzwerg'",
+   "heightIn": 31,
+   "spread": 18,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    7,
+    8,
+    9
+   ],
+   "sources": [
+    "https://www.rhs.org.uk/plants/44505/helenium-kupferzwerg/details"
+   ],
+   "estimate": "RHS: a clump to 80 cm high, copper-red. A garden hybrid, with no wild range. Spread 18 in is the record's other dwarf hybrid's; zones are the record's."
+  },
+  {
+   "ref": "aster|octoberskies",
+   "plan": "Symphyotrichum oblongifolium 'October Skies'",
+   "heightIn": 20,
+   "spread": 24,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=271326"
+   ],
+   "estimate": "Missouri Botanical Garden: 1.5-2 ft tall and wide, zones 3-8, August to October. The record's own bloom months are kept."
+  },
+  {
+   "ref": "bigleafaster|twilight",
+   "plan": "Eurybia macrophylla 'Twilight'",
+   "heightIn": 32,
+   "spread": 30,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    8,
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.luriegarden.org/plants/big-leaf-aster-twilight/"
+   ],
+   "estimate": "Lurie Garden: 2.5-3 ft tall, 2-3 ft wide, zones 3-9, lavender-blue, in flower in August and September. Now treated as Eurybia x herveyi, a natural hybrid, so it is in neither native mode. October is added from the species record, whose zones are kept."
+  },
+  {
+   "ref": "bluewoodaster|littlecarlow",
+   "plan": "Aster x 'Little Carlow'",
+   "heightIn": 36,
+   "spread": 24,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    9,
+    10
+   ],
+   "sources": [
+    "https://www.luriegarden.org/plants/aster-little-carlow/"
+   ],
+   "estimate": "ESTIMATE of height: Lurie Garden gives 1.5-2 ft tall and wide, zones 4-8, blue with yellow centres, which is short for this plant; it is commonly given as about 3 ft, and 36 in is used. A garden hybrid of S. cordifolium, grown in sun."
+  },
+  {
+   "ref": "baptisia|midnight",
+   "plan": "Baptisia x 'Midnight Prairieblues'",
+   "heightIn": 42,
+   "spread": 48,
+   "zones": [
+    4,
+    9
+   ],
+   "bloomMonths": [
+    5,
+    6
+   ],
+   "sources": [
+    "https://plantlust.com/plants/10185/baptisia-midnight-prairieblues"
+   ],
+   "estimate": "Plant Lust, from the Chicagoland Grows introduction: 3-4 ft tall, 4-5 ft wide, zones 4a-9b, deep blue-violet, with a second flush of side spikes. A garden hybrid."
+  },
+  {
+   "ref": "allium|summerbeauty",
+   "plan": "Allium lusitanicum 'Summer Beauty'",
+   "heightIn": 18,
+   "spread": 15,
+   "zones": [
+    4,
+    9
+   ],
+   "bloomMonths": [
+    7,
+    8
+   ],
+   "sources": [
+    "https://www.luriegarden.org/plants/summer-beauty-onion/"
+   ],
+   "estimate": "Lurie Garden: 1.5 ft tall, 1-1.5 ft wide, zones 4-9, pink; of garden origin and sterile."
+  },
+  {
+   "ref": "daffodil|lemondrops",
+   "plan": "Narcissus 'Lemon Drops'",
+   "heightIn": 11,
+   "spread": 6,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    3,
+    4
+   ],
+   "sources": [
+    "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=255454"
+   ],
+   "estimate": "Missouri Botanical Garden: a triandrus daffodil, 0.75-1 ft tall, zones 4-8, April to May, two or three nodding flowers a stem. Zones, spread and bloom months are the record's."
+  },
+  {
+   "ref": "daffodil|segovia",
+   "plan": "Narcissus 'Segovia'",
+   "heightIn": 8,
+   "spread": 6,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    3,
+    4
+   ],
+   "sources": [
+    "https://www.rhs.org.uk/plants/89835/narcissus-segovia-3/details"
+   ],
+   "estimate": "RHS: a dwarf small-cupped daffodil to 20 cm, white with a pale yellow cup. Zones, spread and bloom months are the record's."
+  },
+  {
+   "ref": "gardentulip|shirley",
+   "plan": "Tulipa 'Shirley'",
+   "heightIn": 18,
+   "spread": 5,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    4,
+    5
+   ],
+   "sources": [
+    "https://www.dutchgrown.com/collections/late-spring/products/tulip-shirley",
+    "https://www.rhs.org.uk/plants/81323/tulipa-shirley-3/details"
+   ],
+   "estimate": "DutchGrown: a Triumph tulip 18 in tall, mid to late spring, zones 3-8. RHS: ivory white with a purple margin that spreads as the flower ages, to 60 cm in Britain. Zones and spread are the record's."
+  },
+  {
+   "ref": "muscari|peppermint",
+   "plan": "Muscari armeniacum 'Peppermint'",
+   "heightIn": 6,
+   "spread": 3,
+   "zones": [
+    4,
+    8
+   ],
+   "bloomMonths": [
+    4,
+    5
+   ],
+   "sources": [
+    "https://www.rhs.org.uk/plants/256298/muscari-armeniacum-peppermint/details"
+   ],
+   "estimate": "RHS: to 15 cm tall, pale blue fading to white at the tip of the spike. Zones, spread and bloom months are the record's."
+  },
+  {
+   "ref": "perennialcornflower|amethystdream",
+   "plan": "Centaurea montana 'Amethyst Dream'",
+   "heightIn": 19,
+   "spread": 20,
+   "zones": [
+    3,
+    8
+   ],
+   "bloomMonths": [
+    5,
+    6
+   ],
+   "sources": [
+    "https://www.perennials.com/plants/centaurea-montana-amethyst-dream.html"
+   ],
+   "estimate": "Walters Gardens: 18-20 in tall, 18-23 in wide, zones 3-9, deep amethyst purple. The record's zones are kept."
+  },
+  {
+   "ref": "duskycranesbill|raven",
+   "plan": "Geranium 'Raven'",
+   "heightIn": 20,
+   "spread": 18,
+   "zones": [
+    5,
+    8
+   ],
+   "bloomMonths": [
+    5,
+    6
+   ],
+   "sources": [
+    "https://www.plantdelights.com/products/geranium-phaeum-raven",
+    "https://www.rhs.org.uk/plants/180970/geranium-phaeum-raven/details"
+   ],
+   "estimate": "A selection of Geranium phaeum. Plant Delights: 18 in tall, zones 4a-8b. RHS: to 75 cm in Britain, dark purple flowers from late spring to early summer. 20 in; zone 5 at the cold end is the species record's."
+  }
+ ],
+ "leftOut": [
+  {
+   "taxon": "Veronica 'Goodnight Irene'",
+   "why": "One thin source and an uncertain identity; not added."
+  }
+ ]
+}

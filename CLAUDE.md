@@ -9259,9 +9259,48 @@ purple loosestrife.
 that rewrote the whole of `plants.js` on each run found the file unparseable mid-way once (the other session's edit in
 flight): with two writers, make small edits in place and never rewrite a shared file whole. And a lookup script keyed its
 results by species, so a cultivar's page silently replaced its species': key a result by the whole query.
-*Not done.* *Geranium* 'Raven' and the plan's other missing cultivars (about forty) are still stand-ins. The recreation's
+*Not done.* *Geranium* 'Raven' and the plan's other missing selections were still stand-ins (they came in 0.9.203, below;
+"about forty" was a guess, and they were thirty). The recreation's
 generator now plants these species, but sea lavender and the soapwort are still not in it: their marks were never transcribed
 from the plans. Nothing here was checked against a living plant by eye; the drawings are first cuts on borrowed grammars.
+
+**The Detroit selections (0.9.203;** `docs/plant-data/detroit-cultivar-sources.json`**).** The named selections on those plans
+that the catalog held only as the species, or as another selection of it: 29 choices on 22 records that were already there
+(949 base records, 889 nested choices, 138 bulb choices). Garden phlox 'Blue Paradise' and 'Laura'; coneflower 'Fatal
+Attraction' and 'Virgin'; globe thistle 'Star Frost'; mountain fleece 'Alba' and 'Orange Field'; ironweed 'Summer's
+Surrender'; astilbe 'Vision in Pink'; moor grass 'Crystal Veil'; little bluestem 'Smoke Signal' and 'Blue Paradise'; Culver's
+root 'Cupid' and 'Challenger'; Siberian iris 'Perry's Blue'; meadow sage 'Crystal Blue' and 'Rhapsody in Blue'; sneezeweed
+'Kupferzwerg'; the asters 'October Skies', 'Twilight' and 'Little Carlow'; Baptisia 'Midnight'; Allium 'Summer Beauty';
+daffodils 'Lemon Drops' and 'Segovia'; tulip 'Shirley'; grape hyacinth 'Peppermint'; cornflower 'Amethyst Dream'; dusky
+cranesbill 'Raven'. Left out: *Veronica* 'Goodnight Irene' (one thin source, identity unsure).
+*No drawing code and no new record.* Each is a colour, a size and a few `look` numbers on its species' record, so no existing
+choice changed.
+*A record that is itself one named selection takes siblings with their whole name.* `phlox` is 'Jeana', `persicaria`
+'Firetail', `allium` 'Millenium', `swansongironweed` 'Summer's Swan Song'. `plantDef` names a choice `fullName`, else the
+record's name plus the choice's, so without a `fullName` 'Blue Paradise' reads "Garden Phlox 'Jeana' 'Blue Paradise'". Each
+such sibling carries `fullName` and its own `latin` (the 'Skyracer' pattern), and a test holds it. A white selection on a record
+named for its colour takes one too: "Globe Thistle 'Star Frost'" on Blue Echinops.
+*Hybrids* say `provenance:'hybrid'` inline. 'Kupferzwerg' also clears its range (`nativeTo:[]`, the 'Rubinzwerg' pattern);
+'Rhapsody in Blue', 'Twilight', 'Little Carlow' and 'Midnight' keep their record's, as the other Baptisia hybrids do. Either way
+a hybrid is in neither native mode.
+*Figures.* Missouri Botanical Garden first, then Walters, Lurie Garden's own plant pages (the nearest garden to this one; it
+gives height and spread as ranges), the RHS for what only Britain lists, and a nursery each for 'Challenger', 'Shirley', 'Raven'
+and 'Midnight'. Every page was fetched again before it was cited. Two rows say ESTIMATE: 'Laura' (the garden's list prints
+'Sweet Laura', a name no reference has; taken to be 'Laura') and 'Little Carlow' (Lurie's 1.5-2 ft is short for it; 36 in).
+Where a source disagrees with the record's zones or bloom months, the record's are kept and the row says so. A test holds all
+29 to the file. *Geranium* 'Raven' was first taken for a hybrid with no species; the trade and the RHS list it under
+*G. phaeum*, which is where it is. Two traps for a lookup script: gardenia.net answers 403, and a Walters page that does not
+exist answers 200 with about 1,300 characters of page shell, so read the length before the figures.
+*Drawn.* `h` solved for each: all within 3% of `heightIn`. 1,624 real-size pictures and 1,392 sprites clear their edges. Kevin
+was sent sheets of each beside the plant it sits on (`docs/oudolf-audit/detroit-selections-*.png`, uncommitted). 'October
+Skies' first read white, its yellow discs outweighing pale rays: a selection drawn smaller than its species needs a stronger
+colour or longer rays to keep its hue at garden scale.
+*The recreation* (uncommitted) plants 28 of the 29: 118 kinds of plant on the same tiles. Six of those marks are inferred from
+the mark's letters and the garden's printed list, not re-read off a legend: 'Cupid' (the block plan's Culver's root), 'Kupferzwerg'
+(the matrix plan's sneezeweed), 'Smoke Signal' (the block plan's bluestem), 'Lemon Drops' and 'Shirley' (its daffodil and its
+`Ts` tulip) and 'Raven' (a quarter of its 'Summer's Surrender' blocks). Bluestem 'Blue Paradise' has no mark I can place.
+*Not done.* The garden's printed list (2023) names selections the plans do not ('Fashionably Early Lavender Ice', 'Sailboat',
+'Potter's Wheel', 'Red Arrows', 'Blue Glow', 'Hula Dancer' and more); nobody has checked that list against the catalog.
 
 **Bamboo names three species (0.9.127, audit D08).** It was one record, latin
 'Fargesia / Phyllostachys selections', whose choices ('Clumping bamboo', 'Golden

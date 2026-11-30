@@ -361,6 +361,13 @@ const PLANTS = {
       minnbluea:{name:"'MinnblueA'", synonyms:['Blue Heaven'], note:'sold as Blue Heaven: an upright blue-grey clump from the University of Minnesota, burgundy-red with pink and purple in fall',
         heightIn:44, h:44, spread:24, look:{fan:1.05,spread:0.44},
         sea:{Spring:{fol:'#82a1ad'}, Summer:{fol:'#7192a0',folTip:'#7a5c76'}, Fall:{fol:'#8d3f52',folTip:'#b4566c',seed:'#e8ddc7'}, Winter:{fol:'#7d5148',seed:'#eee4d2'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      smokesignal:{name:"'Smoke Signal'", note:'strictly upright; blue-green until late summer, then scarlet deepening to red-purple',
+        heightIn:42, h:41, spread:20, look:{fan:1.08,spread:0.42},
+        sea:{Summer:{fol:'#6c8c8a',folTip:'#8a4a50'}, Fall:{fol:'#7c3040',folTip:'#5c2846',seed:'#e8ddc7'}, Winter:{fol:'#6e4648',seed:'#eee4d2'}}},
+      blueparadise:{name:"'Blue Paradise'", note:'a narrow silver-blue column that turns deep wine-purple and does not flop', synonyms:['Prairie Winds Blue Paradise'],
+        heightIn:39, h:39, spread:22, look:{crownIn:6,fan:1.04,spread:0.4},
+        sea:{Spring:{fol:'#7f9fa8'}, Summer:{fol:'#7c9cb0',folTip:'#7c9cb0'}, Fall:{fol:'#6c3a5e',folTip:'#562c52',seed:'#e8ddc7'}, Winter:{fol:'#76525e',seed:'#eee4d2'}}},
     }},
   bigbluestem:{ name:'Big Bluestem', latin:'Andropogon gerardii', synonyms:['Andropogon gerardi'], form:'turkeyfoot', type:'grass', h:69, heightIn:72,
     space:24, spread:30, zones:[3,9], _legacyNative:true, sun:'full', moist:'medium', phen:'warm',
@@ -746,6 +753,13 @@ const PLANTS = {
         heightIn:84, h:59, spread:36,
         look:{leafLen:0.32, stems:10, stemFan:0.85, stemLean:0.05, cloudDots:8, cloudWidth:26, cloudHeight:36},
         sea:{Summer:{bloom:'#8a7c92'}, Fall:{fol:'#dcb23e',seed:'#cfb27a'}, Winter:{fol:'#b0905e',seed:'#cbc2b0'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      crystalveil:{name:"'Crystal Veil'", fullName:"Purple Moor Grass 'Crystal Veil'", latin:"Molinia caerulea subsp. arundinacea 'Crystal Veil'",
+        synonyms:["Molinia arundinacea 'Crystal Veil'"],
+        note:'a shorter veil, to about five and a half feet, of fine green-then-purplish heads that hold the dew',
+        heightIn:66, h:44, spread:30,
+        look:{leafLen:0.3, stems:9, stemFan:0.7, cloudWidth:20, cloudHeight:26},
+        sea:{Summer:{bloom:'#8f8a8e'}, Fall:{fol:'#c9a552',seed:'#c2ad84'}, Winter:{fol:'#a88c66',seed:'#c4ae88'}}},
     }},
   moorhexe:{ name:"Purple Moor Grass 'Moorhexe'", latin:"Molinia caerulea subsp. caerulea 'Moorhexe'", form:'moorgrass', type:'grass', h:36, heightIn:36,
     group:'molinia', groupLabel:'Purple Moor Grass', chip:'Moorhexe',
@@ -1309,6 +1323,13 @@ const PLANTS = {
       butterflykisses:{name:"'Butterfly Kisses'", note:'a dwarf double with a raspberry pompom over pink rays', h:14, heightIn:15,
         look:{droop:3.0, rayLen:5.2, discW:3.6, discH:3.2, discY:-0.6, coneStyle:'pompom'},
         sea:{Spring:{fol:'#5d7a4c'}, Summer:{fol:'#5d7a4c',bloom:'#e28aaa',eye:'#c84a7a'}, Fall:{fol:'#6b6248',seed:'#3a2c22'}, Winter:{fol:'#6b5d4a',seed:'#241a16'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      fatalattraction:{name:"'Fatal Attraction'", note:"vivid purple-pink rays held out flat on near-black stems; Piet Oudolf's selection", h:22, heightIn:24, spread:18, stem:'#2e2028',
+        look:{droop:0.5},
+        sea:{Summer:{fol:'#5d7a4c',bloom:'#c8348c',eye:'#8a4a22'}}},
+      virgin:{name:"'Virgin'", note:"white rays held level round a green cone, on a compact plant; Piet Oudolf's selection", h:20, heightIn:22, spread:18,
+        look:{droop:0.3},
+        sea:{Summer:{fol:'#5d7a4c',bloom:'#f4f2e6',eye:'#7f9c42'}}},
     }},
   tennesseeconeflower:{ name:'Tennessee Coneflower', latin:'Echinacea tennesseensis', form:'cone', type:'forb', h:20, heightIn:21,
     group:'coneflower', chip:'Tennessee', nativeTo:['north-america'], provenance:'species',
@@ -1490,7 +1511,13 @@ const PLANTS = {
     look:{leaves:9, leafW:1.4, leafLen:0.34, stems:5, headR:4.6, globeStyle:'allium', headShape:'ball', bloomStemsOnly:'seed', lowRosette:true,
       art2:true, leafShape:'linear', leafHW:1.35, leafFan:1.50, leafRise:0.72, leafRib:false, leafBow:0.12},
     blurb:'Rosy-purple drumsticks in high summer, mobbed by pollinators. Tan globes persist after frost.',
-    sea:{Spring:{fol:'#6f8f5a'}, Summer:{fol:'#6f8f5a',bloom:'#b06a9e'}, Fall:{fol:'#9a8a5e',seed:'#c2ad85'}, Winter:{fol:'#9a8f78',seed:'#cdbb95'}}},
+    sea:{Spring:{fol:'#6f8f5a'}, Summer:{fol:'#6f8f5a',bloom:'#b06a9e'}, Fall:{fol:'#9a8a5e',seed:'#c2ad85'}, Winter:{fol:'#9a8f78',seed:'#cdbb95'}},
+    cv:{
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      summerbeauty:{name:"'Summer Beauty'", fullName:"Ornamental Onion 'Summer Beauty'", latin:"Allium 'Summer Beauty'", synonyms:["Allium lusitanicum 'Summer Beauty'","Allium angulosum 'Summer Beauty'"],
+        note:'paler lavender-pink globes over glossy leaves that stay clean all season; it sets no seed', h:16, heightIn:18, spread:15, zones:[4,9],
+        sea:{Summer:{fol:'#6a8f56',bloom:'#c690c4'}}},
+    }},
   alliumGlobemaster:{ name:"Allium 'Globemaster'", latin:"Allium 'Globemaster'", form:'globe', type:'bulb', h:45, heightIn:30,
     group:'alliumbulb', groupLabel:'Allium', chip:'Globemaster',
     space:12, spread:18, zones:[4,8], _legacyNative:false, sun:'full', moist:'medium', phen:'mid', bloomDay:6, bulbSeason:'summer',
@@ -1581,6 +1608,11 @@ const PLANTS = {
         sea:{Spring:{fol:'#6f8f6e',bloom:'#d8a06e'}, Summer:{fol:'#5d7a5c',bloom:'#c87892'}, Fall:{fol:'#6e6a55',seed:'#2c2620'}}},
       solarflare:{name:"'Solar Flare'", note:'yellow flowers aging warm apricot',
         sea:{Spring:{fol:'#6f8f6e',bloom:'#e6c34a'}, Summer:{fol:'#5d7a5c',bloom:'#d88a4a'}, Fall:{fol:'#7a7052',seed:'#2c2620'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      midnight:{name:"'Midnight'", latin:"Baptisia 'Midnight'", synonyms:['Midnight Prairieblues',"Baptisia 'Midnight Prairieblues'"], provenance:'hybrid',
+        note:'Prairieblues: deep blue-violet, with a second flush of long side spikes that doubles the season', zones:[4,9], space:36, spread:48,
+        look:{raceme:11, racemeLen:0.36},
+        sea:{Spring:{fol:'#6f8f6e',bloom:'#3d3893'}, Summer:{fol:'#5d7a5c'}, Fall:{fol:'#6e6a55',seed:'#2c2620'}}},
     }},
   /* ---------- lupines (0.9.163) ----------
      Wild lupine of eastern sand prairies, bigleaf lupine of the West, and the
@@ -1740,7 +1772,14 @@ const PLANTS = {
       leafL:2.4, leafH:1.0, leafAscend:0.55, faceLeaves:34, leafShape:'ovate', leafHW:0.6,
       winterThin:0.3, art2:true, headStyle:'aster', flowerStems:20, headsPerStem:6, asterSpan:0.45, branchLen:3.6, rays:12, rayLen:1.65, rayW:0.6, discR:0.8, sideScale:0.78},
     blurb:'Low violet-blue dome in October when everything else has quit. Smells of balsam when brushed.',
-    sea:{Spring:{fol:'#6f8f5a'}, Summer:{fol:'#5d7a4c'}, Fall:{fol:'#5d7a4c',bloom:'#8a6ab8',eye:'#e8c23a'}, Winter:{fol:'#7a7060',seed:'#b8a88a'}}},
+    sea:{Spring:{fol:'#6f8f5a'}, Summer:{fol:'#5d7a4c'}, Fall:{fol:'#5d7a4c',bloom:'#8a6ab8',eye:'#e8c23a'}, Winter:{fol:'#7a7060',seed:'#b8a88a'}},
+    cv:{
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      octoberskies:{name:"'October Skies'", note:'a lower, wider mound smothered in lavender-blue, a shade bluer than the species',
+        h:19, heightIn:20, spread:24,
+        look:{rayLen:1.9, discR:0.7},
+        sea:{Fall:{fol:'#5d7a4c',bloom:'#7077cf',eye:'#e8c23a'}}},
+    }},
   newengland:{ name:'New England Aster', latin:'Symphyotrichum novae-angliae', form:'shrub', type:'forb', h:54, heightIn:54,
     group:'aster', groupLabel:'Aster', chip:'New England',
     space:24, spread:30, zones:[3,7], _legacyNative:true, sun:'full', moist:'medium', phen:'mid',
@@ -1802,6 +1841,14 @@ const PLANTS = {
         sea:{Spring:{fol:'#6f8f5a'}, Summer:{fol:'#5d7a4c',bloom:'#f2f0ea'}, Fall:{fol:'#7a7050',seed:'#5e5240'}, Winter:{fol:'#6b6150',seed:'#4a4234'}}},
       temptation:{name:"'Temptation'", note:'purple-rose spikes', h:40, heightIn:42,
         sea:{Spring:{fol:'#6f8f5a'}, Summer:{fol:'#5d7a4c',bloom:'#a8749e'}, Fall:{fol:'#7a7050',seed:'#685574'}, Winter:{fol:'#6b6150',seed:'#4a4234'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      cupid:{name:"'Cupid'", note:'a compact plant under three feet, with lavender-blue candelabras',
+        h:32, heightIn:33, spread:18,
+        look:{stems:7, stemSpread:16, arms:5, armReach:0.34},
+        sea:{Summer:{fol:'#607d51',bloom:'#9088cc'}, Fall:{fol:'#786f53',seed:'#62587a'}, Winter:{fol:'#685f4f',seed:'#514a62'}}},
+      challenger:{name:"'Challenger'", note:'soft pink spikes on strong, upright stems',
+        h:46, heightIn:48, spread:24, zones:[4,8],
+        sea:{Summer:{fol:'#607d51',bloom:'#e6bcd2'}, Fall:{fol:'#786f53',seed:'#7a6470'}, Winter:{fol:'#685f4f',seed:'#5c4c54'}}},
     }},
   siberianculvers:{ name:"Siberian Culver's Root", latin:'Veronicastrum sibiricum', form:'spike', type:'forb', h:47, heightIn:48,
     group:'culvers', groupLabel:"Culver's Root", chip:'Siberian', nativeTo:['asia'], provenance:'species',
@@ -1870,7 +1917,16 @@ const PLANTS = {
     look:{head:5.5, dome:0.5, stems:5, leaves:7, leafLen:0.3,
       art2:true, leafShape:'lance', leafHW:1.60, leafFan:1.50, leafRise:0.80, floretR:1.95},
     blurb:'Mildew-proof and butterfly-mobbed — lavender-pink trusses scenting the July border. The Mt Cuba champion.',
-    sea:{Spring:{fol:'#5d7a4c'}, Summer:{fol:'#5d7a4c',bloom:'#d07aa8'}, Fall:{fol:'#7a7a55',seed:'#6e5f48'}, Winter:{fol:'#6b6150',seed:'#4a4234'}}},
+    sea:{Spring:{fol:'#5d7a4c'}, Summer:{fol:'#5d7a4c',bloom:'#d07aa8'}, Fall:{fol:'#7a7a55',seed:'#6e5f48'}, Winter:{fol:'#6b6150',seed:'#4a4234'}},
+    cv:{
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      blueparadise:{name:"'Blue Paradise'", fullName:"Garden Phlox 'Blue Paradise'", latin:"Phlox paniculata 'Blue Paradise'",
+        note:'violet-blue with a white eye, at its bluest at dusk and on cool days', h:28, heightIn:30, spread:18, bloomMonths:[7,8,9],
+        sea:{Summer:{fol:'#5d7a4c',bloom:'#6f6dc6'}, Fall:{fol:'#7a7a55',bloom:'#6a68bc',seed:'#6e5f48'}}},
+      laura:{name:"'Laura'", fullName:"Garden Phlox 'Laura'", latin:"Phlox paniculata 'Laura'", synonyms:["Phlox paniculata 'Sweet Laura'"],
+        note:'purple with a white star at the centre', h:34, heightIn:36, spread:24, bloomMonths:[7,8,9],
+        sea:{Summer:{fol:'#5d7a4c',bloom:'#a45ab4'}, Fall:{fol:'#7a7a55',bloom:'#9a56a8',seed:'#6e5f48'}}},
+    }},
   joepye:{ name:"Joe Pye Weed 'Gateway'", latin:"Eutrochium maculatum 'Gateway'", form:'umbel', type:'forb', h:59, heightIn:54,
     group:'joepye', groupLabel:'Joe Pye Weed', chip:'Gateway',
     space:30, spread:36, zones:[3,8], _legacyNative:true, sun:'full', moist:'moist', phen:'warm', stem:'#5a3a44',
@@ -1960,7 +2016,17 @@ const PLANTS = {
       spikeLen:20, florets:14, capW:1.3, capH:1.5, fuzz:0, dense:1, zigzag:0.35, ragged:0.5,
       art2:true, leafShape:'cordate', leafHW:1.45, leafFan:1.45, leafRise:0.82},
     blurb:'Long, slender red wands from midsummer into fall over a generous clump. A moisture-loving weaver for roomy borders.',
-    sea:{Spring:{fol:'#6e8c68'}, Summer:{fol:'#63835f',bloom:'#cf3f4b'}, Fall:{fol:'#7a735d',bloom:'#bc3a45',seed:'#7d5360'}, Winter:{fol:'#6c6053',seed:'#75525a'}}},
+    sea:{Spring:{fol:'#6e8c68'}, Summer:{fol:'#63835f',bloom:'#cf3f4b'}, Fall:{fol:'#7a735d',bloom:'#bc3a45',seed:'#7d5360'}, Winter:{fol:'#6c6053',seed:'#75525a'}},
+    cv:{
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      alba:{name:"'Alba'", fullName:"Mountain Fleece 'Alba'", latin:"Bistorta amplexicaulis 'Alba'", synonyms:["Persicaria amplexicaulis 'Alba'"],
+        note:'slender white wands, lighter in a planting than the reds', h:40, heightIn:36, spread:36, stem:'#6f8a62',
+        look:{capW:1.0, spikeLen:18},
+        sea:{Summer:{fol:'#63835f',bloom:'#f1eee6'}, Fall:{fol:'#7a735d',bloom:'#e9e5da',seed:'#a39a86'}, Winter:{fol:'#6c6053',seed:'#8a8272'}}},
+      orangefield:{name:"'Orange Field'", fullName:"Mountain Fleece 'Orange Field'", latin:"Bistorta amplexicaulis 'Orange Field'", synonyms:["Persicaria amplexicaulis 'Orange Field'"],
+        note:'salmon-orange spikes on a slightly shorter plant', h:38, heightIn:34, spread:32,
+        sea:{Summer:{fol:'#63835f',bloom:'#e8805a'}, Fall:{fol:'#7a735d',bloom:'#d9744f',seed:'#8a5f52'}}},
+    }},
   prairieironweed:{ name:'Prairie Ironweed', latin:'Vernonia fasciculata', form:'umbel', type:'forb', h:48, heightIn:48,
     group:'ironweed', groupLabel:'Ironweed', chip:'Prairie',
     space:30, spread:30, zones:[4,9], _legacyNative:true, sun:'full', moist:'moist', phen:'warm',
@@ -2000,7 +2066,13 @@ const PLANTS = {
     look:{head:6.2, dome:0.40, stems:11, stemSpread:22, lenBase:0.80, lenJitter:0.18, leaves:22, leafW:0.70, leafLen:0.46, stemLeaves:6, stemLeafW:0.62, stemLeafLen:8,
       art2:true, leafShape:'linear', leafHW:1.15, leafFan:1.60, leafRise:0.84, leafRib:false, floretR:1.15},
     blurb:'A narrowleaf hybrid that splits the difference: finer than the prairie species, taller than Iron Butterfly, and the last real purple in the garden before frost.',
-    sea:{Spring:{fol:'#719268'}, Summer:{fol:'#5f8759',bloom:'#7c46a2'}, Fall:{fol:'#6d7452',bloom:'#6e3f90',seed:'#95779b'}, Winter:{fol:'#736757',seed:'#836f7d'}}},
+    sea:{Spring:{fol:'#719268'}, Summer:{fol:'#5f8759',bloom:'#7c46a2'}, Fall:{fol:'#6d7452',bloom:'#6e3f90',seed:'#95779b'}, Winter:{fol:'#736757',seed:'#836f7d'}},
+    cv:{
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      summerssurrender:{name:"'Summer's Surrender'", fullName:"Ironweed 'Summer's Surrender'", latin:"Vernonia 'Summer's Surrender'",
+        note:'taller and much wider than Swan Song: a broad dome of deep purple', h:41, heightIn:42, space:36, spread:54, zones:[4,8],
+        look:{stems:14, stemSpread:30, head:6.6}},
+    }},
   stachys:{ name:"Betony 'Hummelo'", latin:"Betonica officinalis 'Hummelo'", synonyms:["Stachys officinalis 'Hummelo'","Stachys monieri 'Hummelo'"], form:'spike', type:'forb', h:21, heightIn:21,
     group:'betony', groupLabel:'Betony', chip:'Hummelo',
     space:18, spread:18, zones:[4,8], _legacyNative:false, sun:'full', moist:'medium', phen:'mid',
@@ -2232,6 +2304,11 @@ const PLANTS = {
       amethyst:{name:"'Amethyst'", h:30, heightIn:30, latin:"Salvia nemorosa 'Amethyst'", note:'rose-lavender spires',
         look:{spikeBranches:2},
         sea:{Spring:{fol:'#5d7a4c',bloom:'#b06a9e',bract:'#7a4a6e'}, Summer:{fol:'#5d7a4c',bloom:'#b878a8',bract:'#7a4a6e'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      crystalblue:{name:"'Crystal Blue'", h:20, heightIn:20, spread:24, zones:[3,8], note:'pale sky blue, a colour no other meadow sage has',
+        sea:{Spring:{fol:'#5d7a4c',bloom:'#93b6e8',bract:'#7088b4'}, Summer:{fol:'#5d7a4c',bloom:'#93b6e8',bract:'#7088b4'}}},
+      rhapsodyinblue:{name:"'Rhapsody in Blue'", h:22, heightIn:21, spread:15, latin:"Salvia × sylvestris 'Rhapsody in Blue'", provenance:'hybrid', note:'dense violet-blue spikes on dark stems', stem:'#3c3442',
+        sea:{Spring:{fol:'#5d7a4c',bloom:'#5550b2',bract:'#3c3668'}, Summer:{fol:'#5d7a4c',bloom:'#5550b2',bract:'#3c3668'}}},
     }},
   echinops:{ name:'Blue Echinops', latin:'Echinops ritro', form:'globe', type:'forb', h:41, heightIn:42,
     space:24, spread:24, zones:[3,8], _legacyNative:false, sun:'full', moist:'dry', phen:'mid',
@@ -2242,6 +2319,10 @@ const PLANTS = {
     cv:{
       veitchsblue:{name:"'Veitch's Blue'", heightIn:39, note:'deeper steel-blue globes over a longer season',
         sea:{Summer:{fol:'#728a84',bloom:'#4258a8'}, Fall:{fol:'#8a8a76',seed:'#7e7460'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      starfrost:{name:"'Star Frost'", fullName:"Globe Thistle 'Star Frost'", latin:"Echinops bannaticus 'Star Frost'", synonyms:["Echinops 'Starfrost'"], note:'silvery-white globes over grey-green leaves',
+        h:36, heightIn:37, spread:30,
+        sea:{Summer:{fol:'#7a9086',bloom:'#eceeea'}, Fall:{fol:'#8a8a76',seed:'#8a8068'}}},
     }},
   // A tidy dome of fine leafy stems, not stalks under flat heads: the flowers
   // are tiny loose sprays all over its upper half (RHS; Walters Gardens).
@@ -2707,7 +2788,12 @@ const PLANTS = {
     look:{leaves:9, leafW:1.3, leafLen:0.36, stems:7, headR:4.4,
       art2:true, leafShape:'lance', leafHW:1.55, leafFan:1.65, leafRise:0.70},
     blurb:'Ragged cobalt stars with a mulberry centre, opening in May before most of the border has started. Cut the whole thing to the ground after flowering and it comes back fresh, often with a second show.',
-    sea:{Spring:{fol:'#8a9682',bloom:'#4a63b8'}, Summer:{fol:'#7e8a76',bloom:'#4358ac',eye:'#8a3a5e'}, Fall:{fol:'#82806c',seed:'#6e6550'}, Winter:{fol:'#726e60'}}},
+    sea:{Spring:{fol:'#8a9682',bloom:'#4a63b8'}, Summer:{fol:'#7e8a76',bloom:'#4358ac',eye:'#8a3a5e'}, Fall:{fol:'#82806c',seed:'#6e6550'}, Winter:{fol:'#726e60'}},
+    cv:{
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      amethystdream:{name:"'Amethyst Dream'", note:'deep amethyst-purple flowers, darker than the species', h:16, heightIn:19, spread:20,
+        sea:{Spring:{fol:'#8a9682',bloom:'#6a3fa8'}, Summer:{fol:'#7e8a76',bloom:'#6238a0',eye:'#3a1f5a'}}},
+    }},
   rosecampion:{ name:'Rose Campion', latin:'Silene coronaria', synonyms:['Lychnis coronaria'], form:'cone', type:'forb', h:28, heightIn:30,
     space:15, spread:15, zones:[4,8], _legacyNative:false, sun:'full', moist:'dry', phen:'mid',
     roles:['silver','gravel','cottage','mediterranean'],
@@ -2953,6 +3039,10 @@ const PLANTS = {
       rubinzwerg:{name:"'Rubinzwerg'", note:'Ruby Dwarf: deep ruby-red petals fading to copper, on a compact plant',
         latin:"Helenium 'Rubinzwerg'", provenance:'hybrid', nativeTo:[], h:28, heightIn:30, spread:18, bloomMonths:[7,8,9,10],
         sea:{Summer:{fol:'#5d7a4c',bloom:'#9e2b27',eye:'#4e2618'}, Fall:{fol:'#7a6a48',bloom:'#a8482a',eye:'#6e4a24'}, Winter:{fol:'#6b5d4a',seed:'#2c2218'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      kupferzwerg:{name:"'Kupferzwerg'", note:'Copper Dwarf: copper-red petals round a brown cone, on a short, sturdy plant',
+        latin:"Helenium 'Kupferzwerg'", provenance:'hybrid', nativeTo:[], h:29, heightIn:31, spread:18, bloomMonths:[7,8,9],
+        sea:{Summer:{fol:'#5d7a4c',bloom:'#b8562c',eye:'#5a3018'}, Fall:{fol:'#7a6a48',bloom:'#aa5430',eye:'#6e4a24'}, Winter:{fol:'#6b5d4a',seed:'#2c2218'}}},
     }},
   rudbeckia:{ name:'Black-eyed Susan', latin:'Rudbeckia fulgida var. sullivantii', form:'cone', type:'forb', h:28, heightIn:30,
     group:'rudbeckia', groupLabel:'Black-eyed Susan', chip:'Black-eyed',
@@ -3288,6 +3378,9 @@ const PLANTS = {
     cv:{
       caesarsbrother:{name:"'Caesar's Brother'", h:44, heightIn:40, note:'the standard deep violet-blue, very free',
         sea:{Summer:{fol:'#5d7a4c',bloom:'#3f3f96',eye:'#e8c23a'}, Fall:{fol:'#9a8a5e',seed:'#8a7058'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      perrysblue:{name:"'Perry's Blue'", h:38, heightIn:34, note:'the old sky-blue, each fall marked with white',
+        sea:{Summer:{fol:'#5d7a4c',bloom:'#6f90d8',eye:'#f2f1e8'}, Fall:{fol:'#9a8a5e',seed:'#8a7058'}}},
     }},
   goldenalexander:{ name:'Golden Alexander', latin:'Zizia aurea', form:'umbel', type:'forb', h:23, heightIn:24,
     group:'zizia', groupLabel:'Zizia', chip:'Golden',
@@ -4114,6 +4207,13 @@ const PLANTS = {
         latin:"Narcissus 'Actaea'", h:26, heightIn:15, look:{/*D*/art2:true, bulbStyle:'daffodil', corona:'disc', coronaRim:'#d45c34',
           leaves:6, leafLen:0.64, strapHW:1.7, tepalHW:0.42, stems:3, cup:2.8},
         sea:{Spring:{fol:'#5d8a4c',bloom:'#f2efe6',eye:'#e2b63a'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      lemondrops:{name:"'Lemon Drops'", note:'two or three nodding flowers a stem, soft lemon with a deeper cup',
+        latin:"Narcissus 'Lemon Drops'", h:20, heightIn:11, look:{corona:'disc', nodding:true, reflexed:true, flowersPerStem:3, tepalHW:0.30, cup:2.0},
+        sea:{Spring:{fol:'#5d8a4c',bloom:'#f1ecae',eye:'#ecd866'}}},
+      segovia:{name:"'Segovia'", note:'a miniature: white petals round a small, flat lemon cup',
+        latin:"Narcissus 'Segovia'", h:14, heightIn:8, look:{corona:'disc', cup:1.5, tepalHW:0.42},
+        sea:{Spring:{fol:'#5d8a4c',bloom:'#f4f1e6',eye:'#ecd24a'}}},
     }},
   muscari:{ name:'Grape Hyacinth', latin:'Muscari armeniacum', form:'spike', type:'bulb', h:14, heightIn:8,
     group:'muscari', groupLabel:'Grape Hyacinth', chip:'Armenian',
@@ -4129,6 +4229,9 @@ const PLANTS = {
         sea:{Spring:{fol:'#6f9a5a',bloom:'#f0ede0'}}},
       blueSpike:{name:"'Blue Spike'", note:'double cobalt-blue flowers with a fuller texture',
         h:14, heightIn:8, look:{doubleFlorets:true, florets:15}, sea:{Spring:{fol:'#6f9a5a',bloom:'#405aa8'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      peppermint:{name:"'Peppermint'", note:'pale ice-blue bells fading to white at the tip of the spike', h:10, heightIn:6,
+        look:{topShare:0.4, rim:'#eef2f6'}, sea:{Spring:{fol:'#6f9a5a',bloom:'#a9c6ec',eye:'#f3f5f2'}}},
     }},
   muscarilatifolium:{ name:'Broad-leaved Grape Hyacinth', latin:'Muscari latifolium', form:'spike', type:'bulb', h:14, heightIn:8,
     group:'muscari', groupLabel:'Grape Hyacinth', chip:'Two-tone',
@@ -4218,6 +4321,10 @@ const PLANTS = {
       princessIrene:{name:"'Princess Irene'", note:'orange petals feathered purple',
         latin:"Tulipa 'Princess Irene'", h:16, heightIn:12, bloomDay:4, bloomMonths:[4], look:{pattern:'feathered'},
         sea:{Spring:{fol:'#6f8f6e',bloom:'#d96a32',eye:'#5e2d3a'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      shirley:{name:"'Shirley'", note:'ivory white, each petal edged and finely feathered purple; the purple spreads as the flower ages',
+        latin:"Tulipa 'Shirley'", h:27, heightIn:18, bloomDay:7, bloomMonths:[4,5], look:{pattern:'feathered'},
+        sea:{Spring:{fol:'#6f8f6e',bloom:'#f2eddf',eye:'#7d4c90'}}},
     }},
   camassia:{ name:'Wild Hyacinth', latin:'Camassia scilloides', form:'spike', type:'bulb', h:40, heightIn:24,
     group:'camassia', groupLabel:'Camassia', chip:'Scilloides',
@@ -5123,6 +5230,9 @@ const PLANTS = {
         latin:"Astilbe chinensis 'Purpurkerze'", h:44, heightIn:42, spread:20, space:18, bloomMonths:[6,7],
         look:{sideScale:0.56},
         sea:{Summer:{fol:'#4c6b42', bloom:'#8e3a6e'}, Fall:{fol:'#8a7e56', seed:'#8e6a72'}}},
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      visioninpink:{name:"'Vision in Pink'", note:'pale pink plumes over blue-green leaves, a little taller than Visions', synonyms:["Astilbe chinensis 'Visions in Pink'"],
+        bloomMonths:[7,8], space:18, spread:18, heightIn:18, latin:"Astilbe chinensis 'Vision in Pink'", h:18, sea:{Summer:{fol:'#5f7f58',bloom:'#e8aac6'}, Fall:{fol:'#9a8a5e',seed:'#b89aa2'}}},
     }},
 
   /* ---------- woody shrubs ---------- */
@@ -9890,7 +10000,14 @@ const PLANTS = {
       leafL:3.8, leafH:2.3, leafAscend:0.75, leafShape:'cordate', leafHW:0.6, leafTeeth:0.16, leafTeethN:6,
       winterThin:0.3, art2:true, headStyle:'aster', flowerStems:12, headsPerStem:7, asterSpan:0.42, branchLen:5, rays:12, rayLen:1.9, rayW:0.5, discR:0.65, sideScale:0.67},
     blurb:'Heart-shaped leaves on dark branching stems and, from late summer, a haze of small pale blue daisies with yellow eyes that age to red. A native for dry woodland edges and the ground under trees, where little else flowers in fall; bees and butterflies come to it.',
-    sea:{Spring:{fol:'#6f8f5a'}, Summer:{fol:'#5d7a4c'}, Fall:{fol:'#6f7657',bloom:'#a8b2e2',eye:'#d8b63a'}, Winter:{fol:'#786f5f',seed:'#b8aa94'}}},
+    sea:{Spring:{fol:'#6f8f5a'}, Summer:{fol:'#5d7a4c'}, Fall:{fol:'#6f7657',bloom:'#a8b2e2',eye:'#d8b63a'}, Winter:{fol:'#786f5f',seed:'#b8aa94'}},
+    cv:{
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      littlecarlow:{name:"'Little Carlow'", latin:"Symphyotrichum 'Little Carlow'", synonyms:["Aster 'Little Carlow'","Symphyotrichum cordifolium 'Little Carlow'"],
+        provenance:'hybrid', note:'clouds of violet-blue daisies with yellow centres, for sun where the species wants shade', sun:'full', zones:[4,8], bloomMonths:[9,10],
+        look:{headsPerStem:9, rays:14, rayLen:2.1},
+        sea:{Fall:{fol:'#6f7657',bloom:'#7b7cd6',eye:'#e2c03a'}}},
+    }},
   bigleafaster:{ name:'Big-leaved Aster', latin:'Eurybia macrophylla', synonyms:['Aster macrophyllus','Large-leaf Wood Aster','Bigleaf Aster'],
     group:'aster', groupLabel:'Aster', chip:'Big-leaved', form:'cone', type:'forb', h:24, heightIn:24,
     space:18, spread:24, zones:[3,8], nativeTo:['north-america'], provenance:'species', sun:'part', moist:'dry', phen:'mid',
@@ -9899,7 +10016,14 @@ const PLANTS = {
       lobes:1, sinus:0.6, tipPt:0.35, bloomStemsOnly:'seed', sideScale:0.8, stems:5, stemSpread:12, lenBase:0.95, lenJitter:0.12,
       rays:12, rayLen:2.6, rayW:0.7, droop:0.2, discW:0.9, discH:0.8, heads:4, headSpread:4, headDrop:2.5, sideHeadScale:0.9},
     blurb:'A dry-shade groundcover of big, rough, heart-shaped leaves four to eight inches wide, spreading into colonies under trees, with loose clusters of pale lavender asters in late summer. Grown more for its leaves than its flowers.',
-    sea:{Spring:{fol:'#6f8f58'}, Summer:{fol:'#5c7f4c',bloom:'#cbbfe2',eye:'#d9b03a'}, Fall:{fol:'#8a8350',bloom:'#c6bade',eye:'#c69a3a',seed:'#a8987a'}, Winter:{}}},
+    sea:{Spring:{fol:'#6f8f58'}, Summer:{fol:'#5c7f4c',bloom:'#cbbfe2',eye:'#d9b03a'}, Fall:{fol:'#8a8350',bloom:'#c6bade',eye:'#c69a3a',seed:'#a8987a'}, Winter:{}},
+    cv:{
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      twilight:{name:"'Twilight'", latin:"Eurybia × herveyi 'Twilight'", synonyms:["Eurybia macrophylla 'Twilight'","Aster macrophyllus 'Twilight'"],
+        provenance:'hybrid', note:'taller and freer-flowering, lavender-blue from August into October', h:32, heightIn:32, spread:30, bloomMonths:[8,9,10],
+        look:{heads:6, headSpread:5},
+        sea:{Summer:{fol:'#5c7f4c',bloom:'#a39ad8',eye:'#d9b03a'}, Fall:{fol:'#8a8350',bloom:'#9d94d2',eye:'#c69a3a',seed:'#a8987a'}}},
+    }},
   zigzaggoldenrod:{ name:'Zigzag Goldenrod', latin:'Solidago flexicaulis', synonyms:['Broadleaf Goldenrod','Broad-leaved Goldenrod'],
     group:'goldenrod', groupLabel:'Goldenrod', chip:'Zigzag', form:'spike', type:'forb', h:30, heightIn:30,
     space:15, spread:18, zones:[3,9], nativeTo:['north-america'], provenance:'species', sun:'part', moist:'medium', phen:'mid', stem:'#5a6a3e',
@@ -10182,7 +10306,12 @@ const PLANTS = {
       lobes:7, lobeDepth:0.55, lobeCut:1.2, sinus:0.45, veinCol:'#5a2a3a', veinAlpha:0.5, stems:5, stemSpread:14, lenBase:0.92, lenJitter:0.14,
       umbelStyle:'looseFlowers', headSpread:7, flowerR:2.6},
     blurb:'A tall cranesbill for real shade: soft leaves blotched with maroon at the base, and branching stems of small, nodding, almost black-purple flowers with a pale ring, from late spring into early summer. From the woods and mountain meadows of Europe. Seeds itself.',
-    sea:{Spring:{fol:'#6a8a5a',bloom:'#4a2140'}, Summer:{fol:'#5f7f50',bloom:'#4a2140'}, Fall:{fol:'#7a7a50',seed:'#7a6450'}, Winter:{fol:'#5f6e4c'}}},
+    sea:{Spring:{fol:'#6a8a5a',bloom:'#4a2140'}, Summer:{fol:'#5f7f50',bloom:'#4a2140'}, Fall:{fol:'#7a7a50',seed:'#7a6450'}, Winter:{fol:'#5f6e4c'}},
+    cv:{
+      // On the plans for Oudolf Garden Detroit (0.9.203). Sources: docs/plant-data/detroit-cultivar-sources.json
+      raven:{name:"'Raven'", note:'the darkest: flowers of near-black maroon over plain green leaves, on a shorter plant', h:17, heightIn:20, spread:18, zones:[5,8],
+        sea:{Spring:{fol:'#6a8a5a',bloom:'#2e1426'}, Summer:{fol:'#5f7f50',bloom:'#2e1426'}}},
+    }},
   knottedcranesbill:{ name:'Knotted Cranesbill', latin:'Geranium nodosum', form:'umbel', type:'forb', h:15, heightIn:15,
     space:15, spread:18, zones:[4,8], nativeTo:['europe'], provenance:'species', sun:'part', moist:'dry', phen:'cool',
     roles:['groundcover','woodland','longbloom'], bloomMonths:[5,6,7,8,9],
