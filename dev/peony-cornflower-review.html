@@ -65,7 +65,9 @@ window.requestAnimationFrame=window.__realRAF; window.ResizeObserver=window.__re
 <script>
 /* The peonies, perennial cornflower, spiderworts and queen of the prairie
    redrawn in 0.9.204; meadowsweet, anise hyssop, scabiosa, river thistle, the
-   speedwells, prairie verbena, the Ratibidas and English lavender in 0.9.206.
+   speedwells, prairie verbena, the Ratibidas and English lavender in 0.9.206;
+   great coneflower, the globe mallows, Wright's buckwheat, beach sunflower,
+   Oriental poppy, the columbines, the milkweeds and gaura in 0.9.207.
    Cultivars are listed by the catalog. */
 const FAMILIES={
   peony:['peony'],
@@ -79,6 +81,14 @@ const FAMILIES={
   verbena:['prairieverbena'],
   ratibida:['mexicanhat','grayheadedconeflower'],
   lavender:['lavender'],
+  greatconeflower:['rudbeckiamaxima'],
+  globemallow:['desertglobemallow','scarletglobemallow'],
+  buckwheat:['wrightbuckwheat'],
+  beachsunflower:['beachsunflower'],
+  poppy:['orientalpoppy'],
+  columbine:['columbine','coloradobluecolumbine'],
+  milkweed:['butterfly','swampmilkweed','commonmilkweed','prairiemilkweed','showymilkweed','whorledmilkweed','greenmilkweed','antelopehorns','narrowleafmilkweed','purplemilkweed'],
+  gaura:['gaura'],
 };
 const expand=keys=>keys.filter(k=>PLANTS[k]).flatMap(k=>[[k,null],...Object.keys(PLANTS[k].cv||{}).map(v=>[k,v])]);
 const batchSel=document.getElementById('batch');

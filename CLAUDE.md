@@ -10192,6 +10192,54 @@ long-leaved 0.24 -> 0.71, prairie verbena 0.09 -> 0.36, Mexican hat 0.11 -> 0.36
 0.34 -> 0.29, lavender 0.31 -> 0.26. Lavender and prairie verbena carry a solved `sideScale` (0.87,
 0.91). The review page covers them all.
 
+**Flowering that climbs its stems, and nine more plants redrawn (0.9.207)**: gaura, the globe
+mallows, Wright's buckwheat, beach sunflower, Oriental poppy, the columbines, the ten milkweeds and
+great coneflower, from Commons photographs and MBG. Every other plant draws call for call as before
+(59,456 drawings), and no size, zone or bloom month changed. *The climb* (`look.bloomClimb`;
+`bloomClimbAt`, `bloomClimbBucket`, `bloomClimbValue`, `bloomClimbNow`, `bloomClimbMid`,
+`BLOOM_CLIMB_STEPS` 6, world.js): a raceme opens from the bottom up all through its season, and
+`bloomLevel` (rises, holds, falls) cannot say where along it the flowers are. The climb is the share of
+the current bloom window gone: 0 as it opens, 1 at its end and on until the spring cutback, 0 again
+after it (the wands are not there yet). It is part of the bloom part of the sprite key, twelve times
+the step on top of the bloom and after-bloom buckets (`plantBloomKey`, `plantKeyNow`'s `rec.climb`,
+`bloomClimbForFrame`, kept while the clock stands still like bloom; `makePlantSprite` decodes `aB` as
+`(bK>>2)%3` and the step as `bK/12`, and hands it to drawPlant as `detail.climb`; the look-ahead and a
+shared look carry it too). The procedural path is quantised to the same steps. A picture with no clock
+shows the middle of the season's share of the window. Only records that opt in key on it; a gaura's
+sprite re-bakes six times across its three-month bloom. *Gaura* (`wandStyle:'gaura'`,
+`drawGauraWands`): a vase of reddish stems, leafy below, branching into slender wands; on each a short
+band of open flowers (four spoon petals fanned up over arching stamens, white ageing pink) at the
+climb, slender pink-tipped buds above, small capsules below, and the wands lengthening as it goes. In
+spring green leafy shoots, in winter brown stems and capsules. It was a cluster of butterflies near
+the top of bare stalks all season. *Globe mallows* (`headStyle:'mallow'` on the leafy-stem habit,
+`drawMallowRacemes`): racemes of cups up the top of each felted stem, opening upward with the climb,
+grey buds above, fruit below; lobed (desert) or deeply cut (scarlet) grey leaves. *Wright's buckwheat*:
+the leafy-stem dome under a `haze` of tiny white flowers, pink in fall and rust in winter. *Beach
+sunflower* (`matHeadStyle:'sunflower'`, `drawMatSunflower`, `runnerLeafL`): heads of broad rays round
+a dark disc, tipped toward you, on stems rising off the runners of a deeper leafy mat; it was a flat
+squashed disc. *Oriental poppy* (`flowerStyle:'poppyBowl'`, `drawPoppyBowl`): a crinkled bowl, back
+petals up, front ones cupping, black blotches, a capsule with its purple disc ringed by dark stamens; a
+nodding hairy bud before, a pepper pot after; a broad mound of coarse toothed leaves, fresh in fall,
+nothing in winter (`dormantWhenBare`). *Columbines* (`globeStyle:'aquilegia'`,
+`drawColumbineHead`/`Lantern`/`Star`/`Follicles`; `leafStyle:'ternate'`, `drawTernateFoliage`): wild
+columbine's red lanterns hang under up-pointing spurs with yellow mouths and stamen tassels; Colorado
+blue's flowers face up as blue stars round a white cup with spurs swept back (`face:'up'`); two to a
+stem, buds nodding, follicles in seed, over a mound of three-part rounded leaflets. It was a grass fan
+under flat stars. *Milkweeds* (`flowerStyle:'asclepias'`, `drawAsclepiasHead`): each flower a skirt of
+reflexed lobes under a paler crown, on pedicels radiating into a dome (`ball`, radians round from
+straight up), several umbels together on butterfly, swamp, whorled and narrowleaf (`umbels`), a
+drooping ball on common, prairie and purple, horns on showy (`hornLen`), petals spread up round purple
+hoods on green milkweed and antelope horns (`petalsUp`); round buds before. Flowering rush keeps the old
+umbel. The opposite-leaved milkweeds took `decussate`. *Great coneflower*: Mexican hat's
+`flowerStyle:'ratibida'` with a tall dark cone, long hanging rays and a climbing ring of florets, over
+big blue-green `obovate` paddle leaves. Bake costs in flower (headless Chrome, before -> after, ms):
+gaura 0.51 -> 0.24, great coneflower 0.26 -> 0.34, desert globemallow 0.14 -> 0.46, scarlet 0.13 ->
+0.40, buckwheat 0.11 -> 0.24, beach sunflower 0.26 -> 0.46, poppy 0.18 -> 0.21, columbine 0.13 ->
+0.26, Colorado 0.23 -> 0.39, butterfly weed 0.26 -> 0.74, swamp 0.30 -> 0.74, common 0.25 -> 0.53,
+green 0.14 -> 0.31. Solved `sideScale`: gaura 0.55, desert globemallow 0.53, scarlet 1.17, buckwheat
+0.67, beach sunflower 0.73, antelope horns 0.64. The review page (`dev/peony-cornflower-review.html`)
+has all nine families.
+
 **Smoke plumes and the coppiced smokebush (0.9.164).** *The smoke* (`look.smoke`;
 `drawSmokePlumes`, `smokeSite`, `smokeAim`, `shrubSmoke`, `treeSmoke`, draw.js) was four
 leaf-sized ovals per twig tip, which read as pink confetti on the leaves. A smokebush's smoke is

@@ -1573,6 +1573,47 @@ function bloomAfterMid(P,season){
 function bloomAfterBucket(bB,aft){
   return (!aft || bB>=3) ? 0 : aft===2 ? 2 : bB>0 ? 1 : 0;
 }
+/* ---------- how far the flowering has climbed its stems (0.9.207) ----------
+   A raceme opens from the bottom up, a few flowers at a time, all through its
+   season: a gaura's wands flower from August to frost, so early in the bloom
+   the open flowers are at the foot of each wand with a long run of buds above,
+   and by October they are at the tips over a run of capsules. bloomLevel cannot
+   say where along a wand the flowers are, since it rises, holds and falls. The
+   climb is the share of the current bloom window that has gone: 0 as it opens,
+   1 at its end and on until the spring cutback; after it, until the bloom
+   opens again, 0 (the wands are not yet there to flower).
+   A record opts in with look.bloomClimb; the garden reads it off the clock in
+   BLOOM_CLIMB_STEPS steps, which the sprite key carries (renderer.js), and the
+   procedural path is quantised to the same steps so the two agree. A picture
+   with no clock (a catalog card) shows the middle of the season's share. */
+const BLOOM_CLIMB_STEPS=6;
+function bloomClimbAt(P,d){
+  let since=Infinity, len=0;
+  for (const w of bloomWindowsFor(P)){
+    const a=(((d-w[0])%YEAR_DAYS)+YEAR_DAYS)%YEAR_DAYS;
+    if (a<since){ since=a; len=w[1]-w[0]; }
+  }
+  if (!(len>0)) return 1;
+  // past the window: finished, unless the bloom it finished was last year's
+  // (d counts from the spring cutback, as bloomAfterAt's test does)
+  return since<=len ? since/len : since>d ? 0 : 1;
+}
+function bloomClimbBucket(c){ return Math.max(0,Math.min(BLOOM_CLIMB_STEPS-1,Math.floor(c*BLOOM_CLIMB_STEPS))); }
+function bloomClimbValue(cB){ return (cB+0.5)/BLOOM_CLIMB_STEPS; }
+function bloomClimbNow(P){
+  const ms=elapsedGameMs(), day=Math.floor(ms/DAY_MS)+game.dayOffset;
+  return bloomClimbAt(P,(((day%YEAR_DAYS)+YEAR_DAYS)%YEAR_DAYS)+(ms%DAY_MS)/DAY_MS);
+}
+function bloomClimbMid(P,season){
+  const i=SEASONS.indexOf(season);
+  if (i<0) return 1;
+  const a=i*DAYS_PER_SEASON, b=a+DAYS_PER_SEASON;
+  for (const w of bloomWindowsFor(P)) for (let k=-1;k<=1;k++){
+    const s=Math.max(a,w[0]+k*YEAR_DAYS), e=Math.min(b,w[1]+k*YEAR_DAYS);
+    if (e>s) return bloomClimbAt(P,(s+e)/2);
+  }
+  return bloomClimbAt(P,(a+b)/2);
+}
 /* The season's colours with the carried seed added. One object per plant and
    season, made once: drawPlant reads it on every procedural draw. `S` is the
    slot drawPlant already resolved (its own, or with a bridged bloom colour). */

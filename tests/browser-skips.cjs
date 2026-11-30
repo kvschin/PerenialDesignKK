@@ -67,7 +67,7 @@ async function exercise(scenario){
   const draw=drawPlantMaybeCached, blit=blitPlantSprite, request=requestSkipTo;
   drawPlantMaybeCached=function(ctx,bx,by,key,growth,season,seed,sway,v,detail,use,rec){
     const sr=sharedPlantRec(rec,growth,detail,seed);   // a small clump is drawn from its kind's look
-    wanted=sr.kSlot+'|'+gbucket(growth,9)+'|'+plantBloomKey(rec,bloomLevel(key,v),bloomAfterNow(plantDef(key,v),season))+
+    wanted=sr.kSlot+'|'+gbucket(growth,9)+'|'+plantBloomKey(rec,bloomLevel(key,v),bloomAfterNow(plantDef(key,v),season),bloomClimbNow(plantDef(key,v)))+
       (rec.leafOut?'|L'+leafStageForFrame(rec.sv,key,v,season):'')+sr.kTail;
     draws++; try{return draw.apply(this,arguments);}finally{wanted=null;}
   };

@@ -3022,10 +3022,12 @@ function bulbTileStamped(P,key,growth,clumps,s){
 }
 /* `bK` is the bloom part of the key: the bloom bucket (0-3) plus four times the
    after-bloom bucket (bloomAfterBucket, 0-2), so one small integer says both how
-   many stems are flowering and whether the rest have finished. `clumps` is the
+   many stems are flowering and whether the rest have finished; and, for a plant
+   whose flowering climbs its stems (look.bloomClimb, world.js), twelve times the
+   climb step (0-5). `clumps` is the
    record's `gnd` (above). */
 function makePlantSprite(key,gB,bK,season,seed,variant,detail,lB,clumps){
-  const P=plantDef(key,variant), growth=gB/8, bB=bK&3, aB=bK>>2;
+  const P=plantDef(key,variant), growth=gB/8, bB=bK&3, aB=(bK>>2)%3, cB=Math.floor(bK/12);
   const box=plantTileBox(P,key,growth,clumps);
   const halfW=box.halfW, top=box.top, bot=box.bot, want=pspriteScale();
   // giant woody sprites (a T10-rescaled oak is ~800 draw units tall): clamp
@@ -3045,6 +3047,7 @@ function makePlantSprite(key,gB,bK,season,seed,variant,detail,lB,clumps){
   if (!c2){ abandonBakeSurface('plant',cv); spriteMemoryPressure(); return null; }
   c2.setTransform(s,0,0,s,halfW*s,top*s);
   const spriteDetail=Object.assign({},detail||{},{bloomFallback:true,spent:aB}), leaf=lB>=0?lB:undefined;
+  if (P.look && P.look.bloomClimb) spriteDetail.climb=cB;
   // a bulb tile: small enough, one sprig set down at every spot; else every sprig its own drawing (drawBulbTile)
   if (!(bulbTileStamped(P,key,growth,clumps,s) && stampBulbTile(c2,P,key,growth,season,seed,variant,bB/3,spriteDetail,leaf,clumps,s,halfW,top))){
     if (clumps>=1) spriteDetail.clumps=clumps;
@@ -3077,6 +3080,8 @@ function bakePlantKeyParts(rec,key,variant,season,seed,detail){
   rec.hasBloom=!!bloomAppearanceFor(plantDef(key,variant),season);
   // whether "after the bloom" can change what this plant shows this season (world.js)
   rec.seedAfter=bloomAfterMatters(plantDef(key,variant),season);
+  // whether the flowering climbs its stems through the season (bloomClimbAt, world.js)
+  rec.climb=!!(plantDef(key,variant).look||{}).bloomClimb;
   // a deciduous tree or shrub in spring carries its leaf-out stage
   // (woodyLeafOut) as well, and one that drops its leaves its leaf-drop stage in fall
   const lo=(season==='Spring'||season==='Fall') ? woodyLeafOut(plantDef(key,variant)) : null;
@@ -3111,11 +3116,23 @@ function bloomLevelForFrame(sv,key,variant){
   if (v===undefined){ v=bloomLevel(key,variant); bloomMemo.set(sv,v); }
   return v;
 }
+// the climb step (look.bloomClimb), likewise one answer per species and kept while the clock stands still
+let climbMemo=new Map(), climbMemoFrame=-1, climbMemoAt=NaN;
+function bloomClimbForFrame(sv,key,variant){
+  if (climbMemoFrame!==PSPRITE.frame){
+    climbMemoFrame=PSPRITE.frame;
+    const at=gardenClockStamp();
+    if (at!==climbMemoAt){ climbMemoAt=at; climbMemo.clear(); }
+  }
+  let v=climbMemo.get(sv);
+  if (v===undefined){ v=bloomClimbBucket(bloomClimbNow(plantDef(key,variant))); climbMemo.set(sv,v); }
+  return v;
+}
 /* The bloom part of a sprite key, from a bloom level and the season it is drawn
    in: one definition for the frame, the look-ahead and the tests. */
-function plantBloomKey(rec,level,aft){
+function plantBloomKey(rec,level,aft,climb){
   const bB=rec.hasBloom?gbucket(level,4):0;
-  return bB+4*(rec.seedAfter?bloomAfterBucket(bB,aft):0);
+  return bB+4*(rec.seedAfter?bloomAfterBucket(bB,aft):0)+12*(rec.climb?bloomClimbBucket(climb||0):0);
 }
 // the after-bloom state, like bloom one answer per species per frame (and
 // season), and likewise kept while the clock stands still
@@ -3204,7 +3221,7 @@ function sharedPlantRec(rec,growth,detail,seed){
   const id='~'+look+'g'+gB+(rec.gnd>1?'c':'')+(cov?'v':'')+rec.kSlot.slice(rec.kSlot.indexOf('|'));
   let p=SHARE.recs.get(id);
   if (!p){
-    p={kSlot:id, kTail:'|'+(rec.gnd>1?'#'+rec.gnd:'')+(cov?'~':''), sv:rec.sv, big:rec.big, hasBloom:rec.hasBloom, seedAfter:rec.seedAfter, leafOut:rec.leafOut,
+    p={kSlot:id, kTail:'|'+(rec.gnd>1?'#'+rec.gnd:'')+(cov?'~':''), sv:rec.sv, big:rec.big, hasBloom:rec.hasBloom, seedAfter:rec.seedAfter, leafOut:rec.leafOut, climb:rec.climb,
       gnd:rec.gnd>=1?rec.gnd:0, seed:shareSeed(rec.sv,look), shared:true, _kg:-1, _kk:''};
     SHARE.recs.set(id,p);
   }
@@ -3236,6 +3253,7 @@ function plantKeyNow(rec,key,variant,season,growth){
   // bloom bucket, plus the after-bloom bucket where spent heads can show (see makePlantSprite)
   let bB=rec.hasBloom?gbucket(bloomLevelForFrame(rec.sv,key,variant),4):0;
   if (rec.seedAfter && bB<3) bB+=4*bloomAfterBucket(bB,bloomAfterForFrame(rec.sv,key,variant,season));
+  if (rec.climb) bB+=12*bloomClimbForFrame(rec.sv,key,variant);
   const lB=rec.leafOut?leafStageForFrame(rec.sv,key,variant,season):-1;
   if (rec._kg===gB && rec._kb===bB && rec._kl===lB) return rec._kk;
   rec._kg=gB; rec._kb=bB; rec._kl=lB;
@@ -3510,15 +3528,15 @@ function aheadBakePlant(e,prepared=false){
   const t0=performance.now();
   // growth and bloom as they will be just after the boundary: borrow the clock
   const was=game.elapsedMs, susp=game.clockSuspended;
-  let g, bl, lv, af;
+  let g, bl, lv, af, cl=0;
   const Pn=plantDef(e.p.s,e.p.v);
   game.elapsedMs=AHEAD.at+(prepared?0:DAY_MS*0.02); game.clockSuspended=true;
-  try{ g=displayPlantGrowth(e.p)*(e.stunt?STUNT_GROWTH:1); bl=bloomLevel(e.p.s,e.p.v); lv=leafStageNow(Pn,next); af=bloomAfterNow(Pn,next); }
+  try{ g=displayPlantGrowth(e.p)*(e.stunt?STUNT_GROWTH:1); bl=bloomLevel(e.p.s,e.p.v); lv=leafStageNow(Pn,next); af=bloomAfterNow(Pn,next); if (e.climb) cl=bloomClimbBucket(bloomClimbNow(Pn)); }
   finally{ game.elapsedMs=was; game.clockSuspended=susp; }
   if (e.kind===SCENE_K.BULB && g<=0.02){ e.aheadFor=AHEAD.epoch; return; }
   // the bloom part of the key as the coming season will ask for it (plantBloomKey)
   const gB=gbucket(g,9), bB0=bloomAppearanceFor(Pn,next)?gbucket(bl,4):0, lB=lv===undefined?-1:lv;
-  const bB=bB0+4*bloomAfterBucket(bB0,af);
+  const bB=bB0+4*bloomAfterBucket(bB0,af)+12*cl;
   // a small clump will ask for its kind's look at that growth, not for a picture of its own (SHARE)
   const own=e; e=sharedPlantRec(own,g,own.detail,own.seed);
   const cut=e.kSlot.lastIndexOf('|'), slot=e.kSlot.slice(0,cut+1)+next;

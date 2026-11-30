@@ -1425,8 +1425,8 @@ test('a stem-built mound draws no stray highlight above itself', () => {
     const P=plantDef(k), col=mixHex(P.sea.Summer.fol,'#fff1c4',0.42);
     assertEqual(stemMoundOps(k,'Summer').filter(o=>o.op==='stroke'&&o.stroke===col).length, 0, `${k}: a mat draws no generic highlight`);
   }
-  const P=plantDef('desertglobemallow'), col=mixHex(P.sea.Summer.fol,'#fff1c4',0.42);
-  assert(stemMoundOps('desertglobemallow','Summer').some(o=>o.op==='stroke'&&o.stroke===col), 'a scattered mound keeps it');
+  const P=plantDef('forgetmenot'), col=mixHex(P.sea.Summer.fol,'#fff1c4',0.42);
+  assert(stemMoundOps('forgetmenot','Summer').some(o=>o.op==='stroke'&&o.stroke===col), 'a scattered mound keeps it');
 });
 
 /* The mounded perennials that were drawn as a stalk or a column: catmint,
@@ -3559,6 +3559,95 @@ test('English lavender is a grey dome under a halo of long-stemmed spikes, and s
   assertEqual(s[0][3],L.flowerStems,'every flower stem carries its spike');
   assertEqual(spyCalls('drawLavenderSpikes',()=>quietDraw('lavender','Winter',null,1)).length,0,'no spikes in winter');
   assert(stemMoundOps('lavender','Winter').length>0,'but the grey dome is there');
+});
+/* 0.9.207: a raceme flowers from the bottom up all through its season, so where
+   the open flowers stand along it is the share of the bloom window gone
+   (bloomClimbAt), in steps the sprite key carries. */
+test('the flowering climbs its stems through the bloom window, and the sprite key carries the step', () => {
+  const P=plantDef('gaura'), [w]=bloomWindowsFor(P), len=w[1]-w[0];
+  assertEqual(bloomClimbAt(P,w[0]+0.01).toFixed(2),'0.00','it opens at the foot');
+  assert(Math.abs(bloomClimbAt(P,w[0]+len/2)-0.5)<1e-9,'half way through the window, half way up');
+  assertEqual(bloomClimbAt(P,(w[1]+2)%YEAR_DAYS),1,'finished once the window has gone');
+  assertEqual(bloomClimbAt(P,1),0,'and not started again until it opens next year, after the spring cutback');
+  let last=-1;
+  for (let d=w[0]+0.01;d<w[1];d+=0.5){ const c=bloomClimbAt(P,d); assert(c>=last,'it only climbs'); last=c; }
+  assert(bloomClimbMid(P,'Summer')<bloomClimbMid(P,'Fall'),'a card shows late summer lower on the stems than fall');
+  for (let c=0;c<=1;c+=0.05){ const b=bloomClimbBucket(c); assert(b>=0&&b<BLOOM_CLIMB_STEPS,'a step in range'); }
+  const rec={hasBloom:true,seedAfter:false,climb:true};
+  assertEqual(plantBloomKey(rec,1,0,0.99),3+12*(BLOOM_CLIMB_STEPS-1),'twelve times the step on top of the bloom bucket');
+  assertEqual(plantBloomKey({hasBloom:true,seedAfter:false},1,0,0.99),3,'a plant that does not climb keys as before');
+  assert(!plantDef('blueflax').look.bloomClimb,'opt-in: the other wands do not climb');
+});
+const ellipsesOf=(k,season,detail)=>{
+  const calls=[];
+  const ctx=new Proxy({},{get(o,p){ if (p in o) return o[p];
+    if (p==='createLinearGradient'||p==='createRadialGradient') return ()=>({addColorStop(){}});
+    if (p==='ellipse') return (...a)=>calls.push(a);
+    return ()=>{}; }, set(o,p,v){ o[p]=v; return true; }});
+  drawPlant(ctx,0,0,k,1,season,101,0,null,1,detail);
+  return calls;
+};
+test('gaura opens a band of flowers that climbs its wands, buds above it and capsules below', () => {
+  const P=plantDef('gaura'), pl=P.look.petalLen*0.6;
+  const petals=step=>ellipsesOf('gaura',step<2?'Summer':'Fall',{climb:step,spent:0}).filter(a=>Math.abs(a[2]-pl)<1e-9);
+  const early=petals(0), late=petals(BLOOM_CLIMB_STEPS-1);
+  assert(early.length>0 && late.length>0,'flowers open early and late');
+  const meanY=a=>a.reduce((s,c)=>s+c[1],0)/a.length;
+  assert(meanY(late)<meanY(early)-4,`late in the bloom the flowers are higher up the stems (${meanY(early).toFixed(1)} -> ${meanY(late).toFixed(1)})`);
+  assert(early.length<P.look.stems*P.look.wands*4*3,'a band of a few flowers a wand, not every node');
+  const s=spyCalls('drawGauraWands',()=>quietDraw('gaura','Spring',null,1));
+  assertEqual(s.length,1,'one pass for the whole plant');
+});
+test('a milkweed is umbels of crowned flowers on radiating pedicels, then its pods', () => {
+  const keys=['butterfly','swampmilkweed','prairiemilkweed','commonmilkweed','showymilkweed','whorledmilkweed','greenmilkweed','antelopehorns','narrowleafmilkweed','purplemilkweed'];
+  for (const k of keys){
+    const P=plantDef(k);
+    assertEqual(P.look.flowerStyle,'asclepias',k+': milkweed flowers');
+    const s=spyCalls('drawAsclepiasHead',()=>quietDraw(k,'Summer',null,1));
+    assert(s.length>=Math.min(3,P.look.stems),k+': an umbel on every stem in full bloom');
+    assert(s.every(c=>c[5]===1),k+': in flower');
+    assertEqual(spyCalls('drawAsclepiasHead',()=>quietDraw(k,'Winter',null,1)).length,0,k+': pods, not flowers, in winter');
+    assert(spyCalls('drawMilkweedPods',()=>quietDraw(k,'Winter',null,1)).length>0,k+': its pods');
+  }
+  const buds=spyCalls('drawAsclepiasHead',()=>quietDraw('commonmilkweed','Summer',null,0.3));
+  assert(buds.some(c=>c[5]===0),'early in the bloom the later stems carry buds');
+  assert(plantDef('butterfly').look.umbels>1 && plantDef('commonmilkweed').look.ball>2,'flat clusters of umbels on butterfly weed, a drooping ball on common');
+  assert(plantDef('greenmilkweed').look.petalsUp,'a green milkweed\'s petals spread up round its hoods');
+  assert(plantDef('floweringrush').look.flowerStyle!=='asclepias','flowering rush keeps its own umbel');
+});
+test('a wild columbine hangs red lanterns; a Colorado blue columbine faces up as a star', () => {
+  for (const k of ['columbine','coloradobluecolumbine']){
+    const L=plantDef(k).look;
+    assertEqual(L.globeStyle,'aquilegia',k+': columbine flowers'); assertEqual(L.leafStyle,'ternate',k+': three-part leaves');
+    assert(spyCalls('drawTernateFoliage',()=>quietDraw(k,'Summer',null,1)).length===1,k+': a mound of three-part leaves');
+  }
+  assert(spyCalls('drawColumbineLantern',()=>quietDraw('columbine','Spring',null,1)).length>0,'wild columbine: nodding lanterns');
+  assertEqual(spyCalls('drawColumbineStar',()=>quietDraw('columbine','Spring',null,1)).length,0,'and no stars');
+  assert(spyCalls('drawColumbineStar',()=>quietDraw('coloradobluecolumbine','Spring',null,1)).length>0,'Colorado blue: stars facing up');
+  assert(spyCalls('drawColumbineFollicles',()=>quietDraw('columbine','Fall',null,1)).length>0,'follicles in seed');
+});
+test('an Oriental poppy is a crinkled bowl, a nodding bud before it and a pepper pot after', () => {
+  const ph=(season,bl)=>spyCalls('drawPoppyBowl',()=>quietDraw('orientalpoppy',season,null,bl)).map(c=>c[6]);
+  const full=ph('Spring',1);
+  assert(full.length>0 && full.every(p=>p===1),'in full bloom every stem a bowl');
+  assert(ph('Spring',0.3).includes(0),'early on, buds');
+  assert(ph('Fall',1).every(p=>p===-1) && ph('Fall',1).length>0,'pepper pots in fall');
+  assertEqual(ph('Winter',1).length,0,'nothing stands in winter');
+});
+test('great coneflower is a tall column over hanging rays and stands into winter', () => {
+  const s=spyCalls('drawRatibidaHead',()=>quietDraw('rudbeckiamaxima','Summer',null,1));
+  assert(s.length>0 && s.every(c=>c[6]===1),'in flower');
+  assert(spyCalls('drawRatibidaHead',()=>quietDraw('rudbeckiamaxima','Winter',null,1)).every(c=>c[6]===-1),'dark columns in winter');
+  assertEqual(plantDef('rudbeckiamaxima').look.leafShape,'obovate','big paddle leaves');
+});
+test('a globe mallow flowers up its leafy stems; a buckwheat foams; a beach sunflower faces out', () => {
+  for (const k of ['desertglobemallow','scarletglobemallow']){
+    const L=plantDef(k).look;
+    assert(L.habit==='leafystems' && L.headStyle==='mallow' && L.bloomClimb,k+': leafy stems, racemes of cups, climbing');
+    assertEqual(spyCalls('drawMallowRacemes',()=>quietDraw(k,'Summer',null,1)).length,1,k+': its racemes');
+  }
+  assertEqual(plantDef('wrightbuckwheat').look.headStyle,'haze','a foam of tiny flowers');
+  assert(spyCalls('drawMatSunflower',()=>quietDraw('beachsunflower','Summer',null,1)).length>0,'sunflower heads on the mat');
 });
 /* The 0.9.164 smokebush audit: the smoke is a panicle of silky hairs at every
    shoot tip (drawSmokePlumes), and a coppiced smokebush is its own choice. A

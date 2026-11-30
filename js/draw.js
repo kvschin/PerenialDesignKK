@@ -326,6 +326,150 @@ function drawParasolLeaf(ctx,cx,cy,r,flat,tilt,rot,col,under,L,sa){
    do not hide them. The stalk's colour is the plant's own stem: rust on a Darmera,
    dark on a Ligularia. Shared by the stemmed forms and the leaf mounds (0.9.103),
    so heuchera, brunnera and lenten rose draw the same leaf as the bog plants. */
+/* ---------- columbine (0.9.207) ----------
+   A columbine's leaves are a low mound of compound leaves, each a stalk ending
+   in three rounded, lobed leaflets (they are twice divided; the lobed leaflet
+   says it at this size), blue-green and held out level, the near ones lower:
+   it was a fan of grass blades. Placed in the round and painted far to near. */
+function drawTernateFoliage(ctx,P,L,S,H,fn,sway,rnd){
+  const lr=H*(L.leafletLen||0.11), reach=H*(L.leafSpread||0.3), rise=H*(L.leafRise===undefined?0.26:L.leafRise);
+  const stalk=P.stem||shade(S.fol,-24), list=[];
+  for (let i=0;i<fn;i++){
+    const a=i*2.39996+rnd()*0.5, rr=0.45+0.55*Math.sqrt((i+0.5)/fn);
+    list.push({c:Math.cos(a),s:Math.sin(a),rr,k:0.8+rnd()*0.35,tone:(rnd()-0.5)*16,h:rnd()});
+  }
+  list.sort((p,q)=>p.s-q.s);
+  ctx.strokeStyle=stalk; ctx.lineWidth=0.7; ctx.beginPath();
+  const tips=[];
+  for (const o of list){
+    const back=(1-o.s)/2, px=o.c*reach*o.rr+sway*0.5, py=o.s*reach*o.rr*0.42-rise*(0.45+0.55*back)*(0.85+o.h*0.3);
+    ctx.moveTo(o.c*1.5,0); ctx.quadraticCurveTo(px*0.35,py*0.9,px,py);
+    tips.push(px,py,o);
+  }
+  ctx.stroke();
+  for (let t=0;t<tips.length;t+=3){
+    const px=tips[t], py=tips[t+1], o=tips[t+2], out=Math.atan2(o.s*0.45-0.35,o.c||0.001), l=lr*o.k;
+    const col=shade(S.fol,o.tone+(o.s>0?8:-6));
+    for (let q=-1;q<=1;q++){
+      const a=out+q*1.05, ll=l*(q?0.86:1);
+      drawLeaf(ctx,px,py,px+Math.cos(a)*ll,py+Math.sin(a)*ll*0.72,ll*0.5,shade(col,q*5),{shape:'lobed3',rib:false});
+    }
+  }
+}
+/* Its flowers: a wild columbine's are red-and-yellow lanterns hanging from
+   arched pedicels, five red spurs standing up behind, five red sepals flaring
+   out round a yellow-mouthed tube, and a tassel of yellow stamens below; a
+   Colorado blue columbine's face out and up, a star of five blue sepals round a
+   cup of five white petal blades, its long spurs sweeping back over the top
+   (`face:'up'`). Two or three flowers to a stem on branching pedicels
+   (`flowersPer`), the later ones nodding buds; in seed a bundle of upright
+   follicles with spreading beaks. It was a flat five-pointed star. */
+function drawColumbineHead(ctx,hx,hy,sc,L,S,phase,idx,stemCol){
+  const n=Math.max(1,Math.min(3,Math.round(L.flowersPer||2))), r=(L.headR||3.5)*sc, up=L.face==='up';
+  const col=S.bloom||S.seed, eye=S.eye||'#e5c75a';
+  for (let f=0;f<n;f++){
+    // the first flower on the stem tip, the others on pedicels branching off a little below
+    const side=f===0?((idx&1)?1:-1):(f===1?-1:1)*((idx&1)?-1:1), first=f===0;
+    const bx=hx, by=hy+(first?0:r*(0.9+f*0.6));
+    const reach=r*(first?0.9:1.5+f*0.3);
+    // a later flower is a step behind: in bud while the first is open, open while it sets seed
+    const ph=first?phase:phase===1?(f===1&&hash01(idx,f)>0.5?1:0):phase;
+    const nod=!up || ph===0;
+    const fx=bx+side*reach, fy=by+(nod?r*0.5:-r*0.9);
+    ctx.strokeStyle=stemCol; ctx.lineWidth=0.7*sc; ctx.beginPath(); ctx.moveTo(bx,by);
+    if (ph<0) ctx.quadraticCurveTo(bx+side*reach*0.5,by-r*1.6,fx,fy-r*1.4);
+    else if (nod) ctx.quadraticCurveTo(bx+side*reach*0.8,by-r*1.8,fx,fy-r*0.95);
+    else ctx.quadraticCurveTo(bx+side*reach*0.4,by-r*0.4,fx,fy+r*0.3);
+    ctx.stroke();
+    if (ph<0){ drawColumbineFollicles(ctx,fx,fy-r*1.4,r,S.seed,sc); continue; }
+    if (ph===0){                                     // a nodding ovoid bud
+      ctx.beginPath(); ctx.ellipse(fx,fy-r*0.45,r*0.34,r*0.55,side*0.25,0,Math.PI*2);
+      litFill(ctx,fx,fy-r*0.45,r*0.6,mixCol(S.fol||'#6f8f6e',col,0.55),18,-18);
+      continue;
+    }
+    if (nod) drawColumbineLantern(ctx,fx,fy-r,r,col,eye,side);
+    else drawColumbineStar(ctx,fx,fy,r,col,eye,side);
+  }
+}
+function drawColumbineLantern(ctx,x,y,r,col,eye,side){
+  // spurs: up from the top of the flower, splaying a little, a knob at each tip
+  ctx.lineCap='round';
+  for (let pass=0;pass<2;pass++){
+    ctx.strokeStyle=shade(col,pass?6:-22); ctx.lineWidth=r*(pass?0.2:0.3); ctx.beginPath();
+    for (let p=0;p<5;p++){
+      if ((p===1||p===3)!==(pass===0)) continue;          // the two behind darker
+      const u=(p-2)/2, sx=x+u*r*0.32, tx=x+u*r*0.62, ty=y-r*(1.15-Math.abs(u)*0.2);
+      ctx.moveTo(sx,y+r*0.1); ctx.quadraticCurveTo(sx+u*r*0.05,y-r*0.6,tx,ty);
+      ctx.quadraticCurveTo(tx-u*r*0.12,ty-r*0.12,tx-u*r*0.2,ty+r*0.02);
+    }
+    ctx.stroke();
+  }
+  // the tube of petal blades: spur colour above, yellow at the mouth
+  ctx.beginPath();
+  ctx.moveTo(x-r*0.34,y); ctx.lineTo(x+r*0.34,y);
+  ctx.quadraticCurveTo(x+r*0.4,y+r*0.7,x+r*0.3,y+r*1.12); ctx.lineTo(x-r*0.3,y+r*1.12);
+  ctx.quadraticCurveTo(x-r*0.4,y+r*0.7,x-r*0.34,y); ctx.closePath();
+  const g=ctx.createLinearGradient(x,y,x,y+r*1.12); g.addColorStop(0,shade(col,-4)); g.addColorStop(0.45,mixCol(col,eye,0.5)); g.addColorStop(1,eye);
+  ctx.fillStyle=g; ctx.fill();
+  // sepals flaring out and down from round the middle of the tube
+  ctx.beginPath();
+  for (let p=0;p<4;p++){
+    const a=Math.PI*(0.12+p*0.25)+(side*0.06), cx=x+Math.cos(a)*r*0.62, cy=y+r*0.42+Math.sin(a)*r*0.42;
+    ctx.moveTo(cx+Math.cos(a)*r*0.62,cy+Math.sin(a)*r*0.62*0.7);
+    ctx.ellipse(cx,cy,r*0.62,r*0.2,Math.atan2(Math.sin(a)*0.7,Math.cos(a)),0,Math.PI*2);
+  }
+  ctx.fillStyle=shade(col,8); ctx.fill();
+  // the stamens: a yellow tassel below the mouth
+  ctx.strokeStyle=shade(eye,6); ctx.lineWidth=r*0.07; ctx.beginPath();
+  for (let s=-2;s<=2;s++){ ctx.moveTo(x+s*r*0.05,y+r*1.08); ctx.lineTo(x+s*r*0.11,y+r*(1.62-Math.abs(s)*0.08)); }
+  ctx.stroke();
+  ctx.lineCap='butt';
+}
+function drawColumbineStar(ctx,x,y,r,col,eye,side){
+  ctx.lineCap='round';
+  // spurs: long, thin, sweeping back and up over the top of the flower
+  ctx.strokeStyle=shade(col,-16); ctx.lineWidth=r*0.16; ctx.beginPath();
+  for (let p=0;p<5;p++){
+    const u=(p-2)/2, sx=x+u*r*0.3, sy=y-r*0.2;
+    ctx.moveTo(sx,sy); ctx.quadraticCurveTo(sx+u*r*0.5+side*r*0.2,sy-r*1.2,x+u*r*1.1+side*r*0.5,sy-r*(1.9-Math.abs(u)*0.4));
+  }
+  ctx.stroke();
+  // a star of five sepals, the flower tipped a little toward the viewer
+  ctx.beginPath();
+  for (let p=0;p<5;p++){
+    const a=-Math.PI/2+p/5*Math.PI*2+side*0.15, cx=x+Math.cos(a)*r*0.72, cy=y+Math.sin(a)*r*0.6;
+    ctx.moveTo(cx+Math.cos(a)*r*0.72,cy+Math.sin(a)*r*0.6);
+    ctx.ellipse(cx,cy,r*0.74,r*0.28,Math.atan2(Math.sin(a)*0.83,Math.cos(a)),0,Math.PI*2);
+  }
+  ctx.fillStyle=col; ctx.fill();
+  // the cup of petal blades, its lower side toward you
+  ctx.beginPath();
+  for (let p=0;p<5;p++){
+    const a=-Math.PI/2+(p+0.5)/5*Math.PI*2+side*0.15, cx=x+Math.cos(a)*r*0.36, cy=y+Math.sin(a)*r*0.28+r*0.06;
+    ctx.moveTo(cx+r*0.34,cy); ctx.ellipse(cx,cy,r*0.34,r*0.26,a,0,Math.PI*2);
+  }
+  ctx.fillStyle=eye; ctx.fill();
+  ctx.strokeStyle=shade(eye,-26); ctx.lineWidth=r*0.05; ctx.beginPath();
+  for (let p=0;p<5;p++){ const a=-Math.PI/2+(p+0.5)/5*Math.PI*2+side*0.15;
+    ctx.moveTo(x+Math.cos(a)*r*0.1,y+Math.sin(a)*r*0.08); ctx.lineTo(x+Math.cos(a)*r*0.6,y+Math.sin(a)*r*0.48+r*0.06); }
+  ctx.stroke();
+  // the stamen boss
+  ctx.fillStyle='#e8c23a'; ctx.beginPath(); ctx.ellipse(x,y+r*0.04,r*0.2,r*0.16,0,0,Math.PI*2); ctx.fill();
+  ctx.lineCap='butt';
+}
+function drawColumbineFollicles(ctx,x,y,r,col,sc){
+  // five upright pods in a bundle, each with a fine spreading beak
+  ctx.beginPath();
+  for (let p=0;p<5;p++){
+    const u=(p-2)/2, cx=x+u*r*0.28, cy=y-Math.abs(u)*r*0.08;
+    ctx.moveTo(cx+r*0.17,cy); ctx.ellipse(cx,cy,r*0.17,r*0.62,u*0.18,0,Math.PI*2);
+  }
+  litFill(ctx,x,y,r*0.8,col,14,-22);
+  ctx.strokeStyle=shade(col,-20); ctx.lineWidth=0.4*sc; ctx.beginPath();
+  for (let p=0;p<5;p++){ const u=(p-2)/2, cx=x+u*r*0.28+u*r*0.12, cy=y-r*0.6;
+    ctx.moveTo(cx,cy); ctx.lineTo(cx+u*r*0.35,cy-r*0.42); }
+  ctx.stroke();
+}
 function drawParasolFoliage(ctx,P,L,S,H,fn,sway,rnd){
   const lr=H*(L.parasolR||0.2), flat=L.parasolFlat||0.46, pet=L.petioles||0.5, reach=H*(L.leafSpread||0.5);
   const stalk=P.stem||shade(S.fol,-24), under=S.edge, leaves=[];
@@ -715,6 +859,87 @@ function drawMallowFlower(ctx,x,y,r,col,eye,petalW,rot){
   ctx.fillStyle='#f0e2a0';ctx.beginPath();ctx.ellipse(tx,ty,r*0.1,r*0.13,0.6,0,7);ctx.fill();
 }
 
+/* A sunflower head on a mat's raised stem (beach sunflower, 0.9.207): rays all
+   round a dark disc, the head turned out and tipped toward the viewer so the
+   lower rays are longer on screen than the upper; green bracts show behind. It
+   was a flat squashed disc, a fried egg seen edge on. */
+function drawMatSunflower(ctx,cx,cy,L,col,eye,idx){
+  const n=Math.max(8,Math.min(20,Math.round(L.petals||13))), rl=L.petalLen||4.8, rw=L.petalW||1.4, er=L.eyeR||1.9;
+  const tilt=0.82, turn=((idx&1)?1:-1)*0.18;
+  for (let tone=0;tone<2;tone++){
+    ctx.beginPath();
+    for (let p=0;p<n;p++){
+      const a=p/n*Math.PI*2+idx*0.37, c=Math.cos(a), s=Math.sin(a);
+      if ((s<0?0:1)!==tone) continue;                     // the upper rays a shade darker, seen from below their tips
+      const r0=er*0.85, mx=cx+c*(r0+rl*0.5)+turn*s*rl*0.2, my=cy+s*(r0+rl*0.5)*tilt;
+      ctx.moveTo(mx+c*rl*0.5,my+s*rl*0.5*tilt);
+      ctx.ellipse(mx,my,rl*0.52,rw*0.5,Math.atan2(s*tilt,c),0,Math.PI*2);
+    }
+    ctx.fillStyle=shade(col,tone?6:-14); ctx.fill();
+  }
+  ctx.beginPath(); ctx.ellipse(cx,cy,er,er*tilt,0,0,Math.PI*2);
+  litFill(ctx,cx,cy,er,eye||'#5a3a24',12,-20);
+  ctx.fillStyle=shade(col,-8); ctx.beginPath();
+  for (let k=0;k<6;k++){ const a=k/6*Math.PI*2+idx; ctx.moveTo(cx+Math.cos(a)*er*0.7+er*0.12,cy+Math.sin(a)*er*0.56);
+    ctx.arc(cx+Math.cos(a)*er*0.7,cy+Math.sin(a)*er*0.56,er*0.12,0,Math.PI*2); }
+  ctx.fill();
+}
+/* ---------- globe mallow racemes (0.9.207) ----------
+   A globe mallow flowers up its leafy stems: along the top of each a raceme of
+   apricot or brick-orange cups, opening from the bottom for months, felted grey
+   buds above them and, below, the spent flowers' little wheels of fruit. It was
+   a few bare stalks with a dot cluster on top. Where along the raceme the open
+   cups stand is the plant's climb (bloomClimbAt, world.js), as with gaura. The
+   stems are the leafy-stem habit's (drawLeafyStems); every cup's petals go into
+   two paths, every bud and fruit into the floret batch. */
+const MR_MAX=240;
+const _mrF=new Float32Array(MR_MAX*3);
+function drawMallowRacemes(ctx,L,S,H,blooming,blv,spent,climb,fol){
+  if (!_stN) return;
+  const n=_stN, on=blooming?Math.max(1,Math.ceil(n*blv)):0, K=Math.max(3,Math.min(12,Math.round(L.raceme||7)));
+  const span=L.racemeSpan||0.42, fr=L.flowerR||1.7, band=L.bandW||0.14;
+  const bloom=S.bloom||S.seed, bud=L.budCol||mixCol(fol,'#d8d6c4',0.45), cap=S.seed||mixCol(fol,'#a08a62',0.5);
+  let nf=0;
+  for (let i=0;i<n;i++){
+    const cw=i<on ? climb+(hash01(i,2)-0.5)*0.2 : (!spent && climb<0.5 && (blooming||S.bloom)) ? -0.3 : 1.3;
+    for (let q=0;q<K;q++){
+      const u=(q+0.5)/K; stemPointAt(i,1-span+span*u);
+      const side=((q+i)&1)?1:-1, nx=-_spDY*side, ny=_spDX*side;
+      if (u<cw-band){
+        if (!S.seed && !blooming) continue;
+        if (hash01(i,q+5)<0.25) continue;
+        if (_fcN>=FC_MAX) fcDraw(ctx,cap,10,-18);
+        fcPush(_spX+nx*fr*0.55,_spY+ny*fr*0.55,fr*0.42,0.8);
+      } else if (u<=cw+band){
+        if (nf<MR_MAX){ const k=nf*3; _mrF[k]=_spX+nx*fr*0.75; _mrF[k+1]=_spY+ny*fr*0.75-fr*0.2; _mrF[k+2]=side; nf++; }
+      } else if (blooming || (S.bloom && !spent)){
+        const t=Math.min(1,(u-cw-band)/Math.max(0.15,1-cw-band));
+        if (_fcN>=FC_MAX) fcDraw(ctx,bud,14,-16);
+        fcPush(_spX+nx*fr*0.45,_spY+ny*fr*0.45,fr*(0.46-0.22*t),1.1);
+      }
+    }
+  }
+  fcDraw(ctx,bud,14,-16);
+  if (!nf) return;
+  // the cups: five broad petals fanned up and out, the middle ones paler, a darker throat
+  for (let tone=0;tone<2;tone++){
+    ctx.beginPath();
+    for (let f=0;f<nf;f++){
+      const k=f*3, x=_mrF[k], y=_mrF[k+1], side=_mrF[k+2], a0=-Math.PI/2+side*0.5;
+      for (let p=-2;p<=2;p++){
+        if ((Math.abs(p)<=1?1:0)!==tone) continue;
+        const a=a0+p*0.46, cx=x+Math.cos(a)*fr*0.5, cy=y+Math.sin(a)*fr*0.5;
+        ctx.moveTo(cx+Math.cos(a)*fr*0.55,cy+Math.sin(a)*fr*0.55);
+        ctx.ellipse(cx,cy,fr*0.55,fr*0.36,a,0,Math.PI*2);
+      }
+    }
+    ctx.fillStyle=shade(bloom,tone?8:-16); ctx.fill();
+  }
+  ctx.fillStyle=S.eye||shade(bloom,-34); ctx.beginPath();
+  for (let f=0;f<nf;f++){ const k=f*3, x=_mrF[k], y=_mrF[k+1]; ctx.moveTo(x+fr*0.18,y-fr*0.05); ctx.ellipse(x,y-fr*0.05,fr*0.18,fr*0.13,0,0,Math.PI*2); }
+  ctx.fill();
+}
+
 /* One purple pitcher plant leaf. It is a hollow tube, not a blade: it lies out from
    the crown, curves up, swells toward the mouth, and carries a flared hood behind
    the mouth. Red veins in `S.edge` run up the tube and over the hood. */
@@ -804,6 +1029,100 @@ function drawMilkweedPods(ctx,x,y,L,S,season,index,snowAnchors){
     ctx.restore();
   }
 }
+
+/* ---------- milkweed umbels (0.9.207) ----------
+   A milkweed flower is a crown on a skirt: five corolla lobes bent sharply
+   back and down, and above them five hoods standing up round the centre in a
+   paler cup (horns curving out of them on a showy milkweed). Each sits at the
+   end of its own pedicel, and the pedicels radiate from one point into a dome
+   (butterfly weed, swamp milkweed) or right round into a drooping ball (common,
+   purple and prairie milkweed). Butterfly weed and swamp milkweed carry several
+   umbels together into a flat-topped cluster (`umbels`). Drawn as five-pointed
+   stars scattered over a dome it read as sparkles. A green milkweed's lobes are
+   not reflexed but spread up round its purple hoods (`petalsUp`). Before it
+   opens each pedicel ends in a round bud.
+   Flowers are placed on the umbel in the round (`ball` is how far round the
+   pedicels go, in radians from straight up), painted far to near; every lobe,
+   crown and pedicel goes into one path of its kind. */
+const MW_MAX=200;
+const _mwF=new Float32Array(MW_MAX*4);
+function drawAsclepiasHead(ctx,hx,hy,L,S,phase,idx,sc,stemCol){
+  const nu=Math.max(1,Math.min(5,Math.round(L.umbels||1))), per=Math.max(6,Math.min(40,Math.round(L.florets||14)));
+  const R=(L.head||6)*sc, ball=L.ball===undefined?1.2:L.ball, fr=(L.floretR||1.6)*sc;
+  const bloom=S.bloom, crown=S.eye||mixCol(bloom,'#ffffff',0.42), bud=L.budCol||mixCol(S.fol||'#6f8f5a',bloom,0.45);
+  let n=0;
+  // umbel centres: one on the stem tip, the rest round it a little lower
+  for (let u=0;u<nu;u++){
+    const ua=u===0?0:(u-1)/(nu-1||1)*Math.PI*2+idx*1.7, ur=u===0?0:R*(L.umbelSpread||1.15);
+    const ux=hx+Math.cos(ua)*ur, uy=hy+Math.abs(Math.sin(ua))*ur*0.18+(u?R*0.22:0)-Math.sin(ua)*ur*0.22;
+    const m=u===0?per:Math.round(per*0.8);
+    for (let f=0;f<m&&n<MW_MAX;f++){
+      const az=f*2.39996+u*1.3+idx*0.7, th=ball*Math.sqrt((f+0.5)/m);
+      const vx=Math.sin(th)*Math.cos(az), vy=Math.cos(th), vz=Math.sin(th)*Math.sin(az);
+      const q=n*4; _mwF[q]=ux+vx*R; _mwF[q+1]=uy-vy*R*0.8+vz*R*0.32; _mwF[q+2]=vz; _mwF[q+3]=u; n++;
+    }
+  }
+  // the pedicels, from each umbel's centre (one stroke)
+  ctx.strokeStyle=stemCol; ctx.lineWidth=0.38*sc; ctx.lineCap='round'; ctx.beginPath();
+  for (let f=0;f<n;f++){
+    const q=f*4, u=_mwF[q+3], ua=u===0?0:(u-1)/(nu-1||1)*Math.PI*2+idx*1.7, ur=u===0?0:R*(L.umbelSpread||1.15);
+    const ux=hx+Math.cos(ua)*ur, uy=hy+Math.abs(Math.sin(ua))*ur*0.18+(u?R*0.22:0)-Math.sin(ua)*ur*0.22;
+    if (u && f>0 && _mwF[q-1]!==u){ ctx.moveTo(hx,hy+R*0.3); ctx.lineTo(ux,uy+R*0.15); }
+    ctx.moveTo(ux,uy+R*0.15); ctx.lineTo(_mwF[q],_mwF[q+1]);
+  }
+  ctx.stroke(); ctx.lineCap='butt';
+  // far to near: sort by depth (a tiny insertion sort over at most MW_MAX)
+  const ord=_mwOrd; for (let f=0;f<n;f++) ord[f]=f;
+  for (let a=1;a<n;a++){ const v=ord[a], z=_mwF[v*4+2]; let b=a-1; while (b>=0 && _mwF[ord[b]*4+2]>z){ ord[b+1]=ord[b]; b--; } ord[b+1]=v; }
+  if (phase<1){                               // buds: round, on their pedicels
+    for (let k=0;k<n;k++){ const q=ord[k]*4; if (_fcN>=FC_MAX) fcDraw(ctx,bud,22,-14); fcPush(_mwF[q],_mwF[q+1],fr*0.62,1); }
+    fcDraw(ctx,bud,22,-14); return;
+  }
+  // in depth bands, so a near flower lies over a far one: lobes, then crowns
+  const up=!!L.petalsUp, horn=L.hornLen||0;
+  const bands=3;
+  for (let band=0;band<bands;band++){
+    const lo=-1+band*2/bands, hi=lo+2/bands;
+    for (let tone=0;tone<2;tone++){
+      ctx.beginPath();
+      for (let k=0;k<n;k++){
+        const q=ord[k]*4, z=_mwF[q+2]; if (z<lo||z>=hi+(band===bands-1?1e-6:0)) continue;
+        const x=_mwF[q], y=_mwF[q+1];
+        for (let p=0;p<5;p++){
+          const a=(up?-1:1)*Math.PI*(0.5+(p-2)*0.21);
+          if ((p===1||p===2||p===3?0:1)!==tone) continue;   // the side lobes darker, seen edge on
+          const cx=x+Math.cos(a)*fr*0.62, cy=y+Math.sin(a)*fr*0.62+(up?-fr*0.1:fr*0.15);
+          ctx.moveTo(cx+Math.cos(a)*fr*0.62,cy+Math.sin(a)*fr*0.62);
+          ctx.ellipse(cx,cy,fr*0.62,fr*0.26,a,0,Math.PI*2);
+        }
+      }
+      ctx.fillStyle=shade(bloom,tone?-30:-8); ctx.fill();
+    }
+    ctx.beginPath();
+    for (let k=0;k<n;k++){
+      const q=ord[k]*4, z=_mwF[q+2]; if (z<lo||z>=hi+(band===bands-1?1e-6:0)) continue;
+      const x=_mwF[q], y=_mwF[q+1]-fr*(up?0.05:0.3);
+      ctx.moveTo(x+fr*0.5,y); ctx.ellipse(x,y,fr*0.5,fr*0.36,0,0,Math.PI*2);
+    }
+    ctx.fillStyle=crown; ctx.fill();
+    if (horn){
+      // a showy milkweed's horns: long hoods curving out of the crown
+      ctx.strokeStyle=crown; ctx.lineWidth=fr*0.22; ctx.lineCap='round'; ctx.beginPath();
+      for (let k=0;k<n;k++){
+        const q=ord[k]*4, z=_mwF[q+2]; if (z<lo||z>=hi+(band===bands-1?1e-6:0)) continue;
+        const x=_mwF[q], y=_mwF[q+1]-fr*0.3;
+        for (let p=-1;p<=1;p+=2){ ctx.moveTo(x+p*fr*0.25,y); ctx.quadraticCurveTo(x+p*fr*0.5,y-fr*horn*0.9,x+p*fr*(0.35+horn*0.6),y-fr*horn); }
+      }
+      ctx.stroke(); ctx.lineCap='butt';
+    }
+  }
+  // the bright centres of the crowns
+  ctx.fillStyle=shade(crown,24); ctx.beginPath();
+  for (let k=0;k<n;k++){ const q=ord[k]*4; if (_mwF[q+2]<-0.2) continue; const x=_mwF[q], y=_mwF[q+1]-fr*(up?0.12:0.38);
+    ctx.moveTo(x+fr*0.2,y); ctx.ellipse(x,y,fr*0.2,fr*0.14,0,0,Math.PI*2); }
+  ctx.fill();
+}
+const _mwOrd=new Int16Array(MW_MAX);
 
 function drawHoodedFlower(ctx,x,y,r,col,side){
   ctx.save();ctx.translate(x,y);ctx.scale(side,1);
@@ -2926,6 +3245,74 @@ function drawJoePyeHead(ctx,hx,hy,L,S,phase,blv,stem,rec,stemCol){
    cup turns straw and holds a short brush of dry florets. `rays` the outer
    florets, `headR` how far they reach.
    phase: 1 in flower, 0 a stem still in bud, -1 in seed. */
+/* ---------- Oriental poppy (0.9.207) ----------
+   A bowl, not four flat rays: four to six broad petals like crumpled crepe
+   paper, the back ones standing up behind and the front ones cupping in front,
+   a black blotch at the foot of each, and in the middle a fat seed capsule with
+   a flat purple disc of stigmas on top, ringed by a fringe of dark stamens. The
+   bud before it hangs on a crooked neck, hairy and green with the colour
+   showing at its seam; after, the capsule stands as a pepper pot with a flat
+   ribbed lid. The stems are bristly. */
+function drawPoppyBowl(ctx,x,y,sc,L,S,phase,stem){
+  const R=(L.bowlR||5)*sc, col=S.bloom||S.seed, eye=S.eye||'#2b2628';
+  const side=(stem&1)?1:-1;
+  if (phase===0){                                       // nodding hairy bud on a crook
+    const bx=x+side*R*0.55, by=y+R*0.55;
+    ctx.strokeStyle=shade(S.fol||'#71805a',-16); ctx.lineWidth=0.9*sc; ctx.beginPath();
+    ctx.moveTo(x,y+R*0.3); ctx.quadraticCurveTo(x+side*R*0.1,y-R*0.5,bx,by-R*0.55); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(bx,by,R*0.34,R*0.5,side*0.3,0,Math.PI*2);
+    litFill(ctx,bx,by,R*0.55,mixCol(S.fol||'#71805a','#9aa080',0.35),18,-20);
+    ctx.strokeStyle=shade(col,-10); ctx.lineWidth=0.45*sc; ctx.beginPath();
+    ctx.moveTo(bx-side*R*0.06,by-R*0.42); ctx.quadraticCurveTo(bx+side*R*0.08,by,bx-side*R*0.04,by+R*0.44); ctx.stroke();
+    ctx.strokeStyle=mixCol(S.fol||'#71805a','#e8ecd8',0.5); ctx.lineWidth=0.25*sc; ctx.beginPath();
+    for (let h=0;h<9;h++){ const a=h/9*Math.PI*2, px=bx+Math.cos(a)*R*0.34, py=by+Math.sin(a)*R*0.5;
+      ctx.moveTo(px,py); ctx.lineTo(px+Math.cos(a)*R*0.14,py+Math.sin(a)*R*0.14); }
+    ctx.stroke();
+    return;
+  }
+  if (phase<0){                                         // the pepper pot
+    const cx=x, cy=y-R*0.28;
+    ctx.beginPath(); ctx.moveTo(cx-R*0.16,cy+R*0.34);
+    ctx.bezierCurveTo(cx-R*0.42,cy+R*0.2,cx-R*0.38,cy-R*0.3,cx-R*0.26,cy-R*0.36);
+    ctx.lineTo(cx+R*0.26,cy-R*0.36);
+    ctx.bezierCurveTo(cx+R*0.38,cy-R*0.3,cx+R*0.42,cy+R*0.2,cx+R*0.16,cy+R*0.34); ctx.closePath();
+    litFill(ctx,cx,cy,R*0.5,col,16,-22);
+    ctx.beginPath(); ctx.ellipse(cx,cy-R*0.38,R*0.33,R*0.1,0,0,Math.PI*2); ctx.fillStyle=shade(col,-26); ctx.fill();
+    ctx.strokeStyle=shade(col,16); ctx.lineWidth=0.3*sc; ctx.beginPath();
+    for (let r=0;r<8;r++){ const a=r/8*Math.PI*2; ctx.moveTo(cx,cy-R*0.38); ctx.lineTo(cx+Math.cos(a)*R*0.3,cy-R*0.38+Math.sin(a)*R*0.09); }
+    ctx.stroke();
+    return;
+  }
+  const petal=(px,py,rx,ry,rot,tone)=>{
+    ctx.beginPath(); ctx.ellipse(px,py,rx,ry,rot,0,Math.PI*2);
+    litFill(ctx,px,py,Math.max(rx,ry),shade(col,tone),20,-16);
+  };
+  // the back petals, standing up behind the cup
+  petal(x-R*0.42,y-R*0.42,R*0.6,R*0.56,-0.35,-14);
+  petal(x+R*0.42,y-R*0.42,R*0.6,R*0.56,0.35,-10);
+  petal(x+side*R*0.05,y-R*0.62,R*0.55,R*0.42,0,-18);
+  // the inside of the bowl, darker, with the black blotches at the petal bases
+  ctx.beginPath(); ctx.ellipse(x,y-R*0.12,R*0.72,R*0.3,0,0,Math.PI*2); ctx.fillStyle=shade(col,-30); ctx.fill();
+  ctx.fillStyle=eye; ctx.beginPath();
+  for (let b=0;b<3;b++){ const bx=x+(b-1)*R*0.38, by=y-R*(b===1?0.34:0.24);
+    ctx.moveTo(bx+R*0.22,by); ctx.ellipse(bx,by,R*0.22,R*0.14,(b-1)*0.4,0,Math.PI*2); }
+  ctx.fill();
+  // the fringe of stamens round the capsule, then the capsule and its disc
+  ctx.strokeStyle=mixCol(eye,'#4a2a48',0.5); ctx.lineWidth=0.32*sc; ctx.beginPath();
+  for (let s=0;s<22;s++){ const a=s/22*Math.PI*2, cx=x, cy=y-R*0.16;
+    ctx.moveTo(cx+Math.cos(a)*R*0.14,cy+Math.sin(a)*R*0.06); ctx.lineTo(cx+Math.cos(a)*R*0.36,cy+Math.sin(a)*R*0.15-R*0.06); }
+  ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x,y-R*0.24,R*0.15,R*0.17,0,0,Math.PI*2); ctx.fillStyle='#a3a685'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x,y-R*0.38,R*0.19,R*0.065,0,0,Math.PI*2); ctx.fillStyle='#4a2a4a'; ctx.fill();
+  // the front petals cupping the bowl, a crinkle or two across them
+  petal(x-R*0.36,y+R*0.22,R*0.6,R*0.34,0.16,2);
+  petal(x+R*0.36,y+R*0.22,R*0.6,R*0.34,-0.16,6);
+  ctx.strokeStyle=shade(col,-22); ctx.lineWidth=0.3*sc; ctx.beginPath();
+  for (let c=-1;c<=1;c+=2){ ctx.moveTo(x+c*R*0.66,y+R*0.12); ctx.quadraticCurveTo(x+c*R*0.44,y+R*0.3,x+c*R*0.16,y+R*0.4);
+    ctx.moveTo(x+c*R*0.86,y-R*0.5); ctx.quadraticCurveTo(x+c*R*0.62,y-R*0.62,x+c*R*0.34,y-R*0.86);
+    ctx.moveTo(x+c*R*0.62,y-R*0.28); ctx.quadraticCurveTo(x+c*R*0.5,y-R*0.62,x+c*R*0.62,y-R*0.92); }
+  ctx.stroke();
+}
 function drawCornflowerHead(ctx,x,y,sc,L,S,phase,stem){
   const R=(L.headR||4.4)*sc, fol=S.fol||'#7e8a76', fringe=L.fringe||'#2c2a22';
   const cupCol=phase<0?(S.seed||'#8a7a5a'):mixHex(fol,'#8fa06a',0.25);
@@ -3555,6 +3942,168 @@ function drawLavenderSpikes(ctx,L,col,m,H,rnd,blooming,fol){
     }
     fcDraw(ctx,tones[tn],10,-6);
   }
+}
+
+/* ---------- gaura (0.9.207) ----------
+   A gaura is a vase of wiry, reddish stems, leafy below, each branching above
+   into long slender wands (racemes). A wand flowers from the bottom up a few
+   at a time from August to frost: the open flowers are a short band on each
+   wand, white butterflies of four spoon petals all held to one side over long
+   arching stamens, ageing pink as they go over; above the band the wand is a
+   run of slender pink-tipped buds, below it small hard capsules. Where along
+   the wands the band stands is the plant's climb (bloomClimbAt, world.js), so
+   through the season the flowers move up the stems and the wands lengthen
+   behind them. Drawn as bare stalks with a cluster of butterflies near the
+   top, it read as the same plant from August to October, with no buds and no
+   capsules. In spring it is a low rosette with short leafy shoots and no
+   wands; in winter the stems stand brown with their capsules.
+   Geometry first (stems, then wand nodes into three buffers), then everything
+   of one kind in one path: stems and wands, two tones of leaves, capsules,
+   buds and their tips, four tones of petals, stamens and anthers. */
+const GA_STEMS=16, GA_NODES=520;
+const _gaS=new Float32Array(GA_STEMS*8), _gaC=new Float32Array(GA_NODES*4), _gaB=new Float32Array(GA_NODES*5), _gaF=new Float32Array(GA_NODES*4);
+function gaQuad(i,t){                      // a point on stem i's curve, and its unit tangent
+  const b=i*8, bx=_gaS[b], cx=_gaS[b+1], cy=_gaS[b+2], tx=_gaS[b+3], ty=_gaS[b+4], u=1-t;
+  _spX=u*u*bx+2*u*t*cx+t*t*tx; _spY=2*u*t*cy+t*t*ty;
+  const dx=2*(u*(cx-bx)+t*(tx-cx)), dy=2*(u*cy+t*(ty-cy)), l=Math.hypot(dx,dy)||1;
+  _spDX=dx/l; _spDY=dy/l;
+}
+function drawGauraWands(ctx,P,L,S,H,rnd,sway,stems,blooming,blv,climb){
+  const fol=S.fol, dead=!fol;
+  const bloom=S.bloom||'#f0d8e0', eye=S.eye||shade(bloom,-40);
+  // spring: a rosette with short leafy shoots, the wands not yet formed
+  const wandsOn=!!S.bloom || dead || climb>=1;
+  // the stems redden as they mature; a spring shoot is green
+  const stemC=fol ? (wandsOn ? (P.stem||shade(fol,-20)) : mixCol(P.stem||shade(fol,-20),fol,0.65)) : shade(S.seed||'#7d6a58',-14);
+  const capC=S.seed||(fol?mixCol(fol,'#a0825e',0.55):'#7d6a58');
+  const n=Math.max(1,Math.min(GA_STEMS,stems)), bf=L.branchAt||0.52, nW=Math.max(1,Math.min(3,Math.round(L.wands||2)));
+  const K=Math.max(6,Math.min(20,Math.round(L.wandNodes||11))), hb=L.bandW||0.06, on=blooming?Math.max(1,Math.ceil(n*blv)):0;
+  const grow=0.74+0.26*Math.min(1,climb+0.15);       // a wand lengthens as it flowers
+  for (let i=0;i<n;i++){
+    const ox=(rnd()-0.5)*(L.stemSpread||24), len=H*((L.lenBase||0.84)+rnd()*(L.lenJitter||0.26))*(wandsOn?(1-(1-bf)*(1-grow)):0.5);
+    const b=i*8, lean=ox*(L.stemLean||0.9)+(rnd()-0.5)*7;
+    _gaS[b]=ox*0.22; _gaS[b+1]=ox*0.7; _gaS[b+2]=-len*0.56; _gaS[b+3]=ox+lean+sway*len*0.08; _gaS[b+4]=-len;
+    _gaS[b+5]=len;
+    // where this stem's band of open flowers stands: one in flower now follows the
+    // climb (each wand a little apart); one that has not started is all buds, one finished all capsules
+    _gaS[b+6]=i<on ? climb : climb<0.5 ? -0.3 : 1.3;
+    _gaS[b+7]=i;
+  }
+  // stems, and the side wands branching off their upper half
+  ctx.strokeStyle=stemC; ctx.lineCap='round'; ctx.lineWidth=L.stemW||0.85; ctx.beginPath();
+  for (let i=0;i<n;i++){ const b=i*8; ctx.moveTo(_gaS[b],0); ctx.quadraticCurveTo(_gaS[b+1],_gaS[b+2],_gaS[b+3],_gaS[b+4]); }
+  ctx.stroke();
+  const wandEnds=[];                        // side wands: start, control, end per stem and wand
+  if (wandsOn){
+    ctx.lineWidth=(L.stemW||0.85)*0.72; ctx.beginPath();
+    for (let i=0;i<n;i++){
+      const len=_gaS[i*8+5];
+      for (let w=1;w<nW;w++){
+        const t0=bf+(w-1)*0.13+(hash01(i,w)-0.5)*0.06; gaQuad(i,t0);
+        const side=((i+w)&1)?1:-1, a=side*(0.5+0.25*hash01(w,i+7)), c=Math.cos(a), s=Math.sin(a);
+        const dx=_spDX*c-_spDY*s, dy=_spDX*s+_spDY*c, l=len*(1-t0)*(0.86+0.2*hash01(i+3,w))*grow;
+        const x0=_spX, y0=_spY, x1=x0+dx*l*0.92+side*l*0.06, y1=y0+dy*l*0.92-l*0.1;
+        const qx=x0+dx*l*0.5, qy=y0+dy*l*0.5;
+        ctx.moveTo(x0,y0); ctx.quadraticCurveTo(qx,qy,x1,y1);
+        wandEnds.push(i,w,x0,y0,qx,qy,x1,y1);
+      }
+    }
+    ctx.stroke();
+  }
+  // small lance leaves up the lower stems, alternate, shortening upward (two tones)
+  if (fol){
+    const top=wandsOn?bf:0.92, nl=Math.max(2,Math.round(L.stemLeaves||4)), ll0=L.stemLeafLen||5, lw=L.stemLeafHW||0.8;
+    for (let tone=0;tone<2;tone++){
+      ctx.beginPath();
+      for (let i=0;i<n;i++) for (let j=0;j<nl;j++){
+        const side=((i+j)&1)?1:-1; if ((side>0)!==(tone===1)) continue;
+        const t=0.1+(top-0.12)*(j+0.4)/nl; gaQuad(i,t);
+        const a=side*0.75, c=Math.cos(a), s=Math.sin(a), l=ll0*(1-0.45*t)*(0.85+0.3*hash01(i,j+11));
+        const dx=_spDX*c-_spDY*s, dy=_spDX*s+_spDY*c, x1=_spX+dx*l, y1=_spY+dy*l, mx=(_spX+x1)/2, my=(_spY+y1)/2;
+        ctx.moveTo(_spX,_spY); ctx.quadraticCurveTo(mx-dy*lw,my+dx*lw,x1,y1); ctx.quadraticCurveTo(mx+dy*lw,my-dx*lw,_spX,_spY);
+      }
+      ctx.fillStyle=shade(fol,tone?4:-12); ctx.fill();
+    }
+  }
+  if (!wandsOn){ ctx.lineCap='butt'; return; }
+  // the nodes of every wand: the stem's own top from bf, then each side wand
+  let nc=0, nb=0, nf=0;
+  const node=(x,y,dx,dy,u,cw,i,w,k)=>{
+    const side=((k+w+i)&1)?1:-1, h=hash01(i*7+w,k);
+    // each node leans out from the wand on alternate sides
+    const ex=dx*0.72-dy*side*0.7, ey=dy*0.72+dx*side*0.7;
+    if (u<cw-hb){ if (h>0.3 && nc<GA_NODES){ const q=nc*4; _gaC[q]=x; _gaC[q+1]=y; _gaC[q+2]=ex; _gaC[q+3]=ey; nc++; } }
+    else if (u<=cw+hb){ if (nf<GA_NODES){ const q=nf*4; _gaF[q]=x+ex*1.1; _gaF[q+1]=y+ey*1.1; _gaF[q+2]=side; _gaF[q+3]=Math.max(0,Math.min(1,(cw-u)/hb*0.5+0.5)); nf++; } }
+    else if (h>0.22 && nb<GA_NODES){ const q=nb*5; _gaB[q]=x; _gaB[q+1]=y; _gaB[q+2]=ex; _gaB[q+3]=ey; _gaB[q+4]=1-0.6*(u-cw-hb)/Math.max(0.2,1-cw-hb); nb++; }
+  };
+  for (let i=0;i<n;i++){
+    const cw0=_gaS[i*8+6];
+    const cw=cw0+(cw0>=0&&cw0<=1 ? (hash01(i,0)-0.5)*0.24 : 0);
+    for (let k=0;k<K;k++){ const u=(k+0.5)/K; gaQuad(i,bf+(1-bf)*u); node(_spX,_spY,_spDX,_spDY,u,cw,i,0,k); }
+  }
+  for (let e=0;e<wandEnds.length;e+=8){
+    const i=wandEnds[e], w=wandEnds[e+1], x0=wandEnds[e+2], y0=wandEnds[e+3], qx=wandEnds[e+4], qy=wandEnds[e+5], x1=wandEnds[e+6], y1=wandEnds[e+7];
+    const cw0=_gaS[i*8+6], cw=cw0+(cw0>=0&&cw0<=1 ? (hash01(i,w)-0.5)*0.24 : 0);
+    for (let k=0;k<K-2;k++){
+      const u=(k+0.5)/(K-2), v=1-u, x=v*v*x0+2*v*u*qx+u*u*x1, y=v*v*y0+2*v*u*qy+u*u*y1;
+      const dx=2*(v*(qx-x0)+u*(x1-qx)), dy=2*(v*(qy-y0)+u*(y1-qy)), l=Math.hypot(dx,dy)||1;
+      node(x,y,dx/l,dy/l,u,cw,i,w,k);
+    }
+  }
+  const fs=L.flowerScale||1, cl=1.0*fs, bl=1.35*fs;
+  // capsules: small hard spindles held close
+  if (nc){
+    ctx.strokeStyle=capC; ctx.lineWidth=0.75*fs; ctx.beginPath();
+    for (let c=0;c<nc;c++){ const q=c*4; ctx.moveTo(_gaC[q],_gaC[q+1]); ctx.lineTo(_gaC[q]+_gaC[q+2]*cl,_gaC[q+1]+_gaC[q+3]*cl); }
+    ctx.stroke();
+  }
+  // buds: slender, green at the foot and pink toward the tip, shrinking up the wand
+  if (nb){
+    ctx.strokeStyle=fol?mixCol(fol,eye,0.35):capC; ctx.lineWidth=0.68*fs; ctx.beginPath();
+    for (let c=0;c<nb;c++){ const q=c*5, s=_gaB[q+4]; ctx.moveTo(_gaB[q],_gaB[q+1]); ctx.lineTo(_gaB[q]+_gaB[q+2]*bl*s,_gaB[q+1]+_gaB[q+3]*bl*s); }
+    ctx.stroke();
+    if (fol){
+      ctx.strokeStyle=eye; ctx.lineWidth=0.6*fs; ctx.beginPath();
+      for (let c=0;c<nb;c++){ const q=c*5, s=_gaB[q+4]; ctx.moveTo(_gaB[q]+_gaB[q+2]*bl*s*0.45,_gaB[q+1]+_gaB[q+3]*bl*s*0.45); ctx.lineTo(_gaB[q]+_gaB[q+2]*bl*s,_gaB[q+1]+_gaB[q+3]*bl*s); }
+      ctx.stroke();
+    }
+  }
+  if (nf){
+    // four spoon petals fanned upward, the flower facing out; fresh ones white, older pinker
+    const pl=(L.petalLen||2.5)*fs, pw=(L.petalW||1.25)*fs, old=mixCol(bloom,eye,0.42);
+    const cols=[shade(bloom,-14),shade(bloom,8),shade(old,-12),shade(old,6)];
+    for (let g=0;g<4;g++){
+      ctx.beginPath();
+      for (let f=0;f<nf;f++){
+        const q=f*4, x=_gaF[q], y=_gaF[q+1], side=_gaF[q+2], age=_gaF[q+3];
+        if ((age>0.55?2:0)!==(g&2)) continue;
+        for (let p=0;p<4;p++){
+          const a=-Math.PI*(0.86-p*0.24)+side*0.18;
+          if (((Math.cos(a)<0)?1:0)!==(g&1)) continue;      // the petals toward the light the paler
+          const cx=x+Math.cos(a)*pl*0.62, cy=y+Math.sin(a)*pl*0.62;
+          ctx.moveTo(cx+Math.cos(a)*pl*0.6,cy+Math.sin(a)*pl*0.6);
+          ctx.ellipse(cx,cy,pl*0.6,pw*0.42,a,0,Math.PI*2);
+        }
+      }
+      ctx.fillStyle=cols[g]; ctx.fill();
+    }
+    // the stamens and style arching down and out from the flower, anthers at their ends
+    ctx.strokeStyle=mixCol(bloom,'#ffffff',0.2); ctx.lineWidth=0.32*fs; ctx.beginPath();
+    for (let f=0;f<nf;f++){
+      const q=f*4, x=_gaF[q], y=_gaF[q+1], side=_gaF[q+2];
+      for (let s=0;s<3;s++){ const sx=side*(0.5+s*0.55)*fs, sy=(2.1+s*0.35)*fs*(1+pl*0.08);
+        ctx.moveTo(x,y); ctx.quadraticCurveTo(x+sx*0.9,y+sy*0.2,x+sx*1.25,y+sy); }
+    }
+    ctx.stroke();
+    ctx.fillStyle=shade(eye,-18); ctx.beginPath();
+    for (let f=0;f<nf;f++){
+      const q=f*4, x=_gaF[q], y=_gaF[q+1], side=_gaF[q+2];
+      for (let s=0;s<3;s+=2){ const ax=x+side*(0.5+s*0.55)*fs*1.25, ay=y+(2.1+s*0.35)*fs*(1+pl*0.08);
+        ctx.moveTo(ax+0.4*fs,ay); ctx.arc(ax,ay,0.4*fs,0,Math.PI*2); }
+    }
+    ctx.fill();
+  }
+  ctx.lineCap='butt';
 }
 
 /* ---------- salvia spikes (0.9.160) ----------
@@ -11510,6 +12059,11 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
     if (aft===2 && !S.seed) S=seedCarriedSlot(P,season,S);
     spent = !!aft && !!S.seed;
   }
+  // how far up its stems the flowering has climbed (look.bloomClimb, world.js): a
+  // sprite bake is told the step, the garden reads the clock, a picture with no
+  // clock shows the middle of the season's share of the bloom
+  const climb = P.look&&P.look.bloomClimb ? bloomClimbValue(detail&&detail.climb!==undefined ? detail.climb
+    : bloomClimbBucket(bloomLvl===undefined ? bloomClimbNow(P) : bloomClimbMid(P,season))) : 0;
   if ((P.type==='bulb'||(P.look&&P.look.dormantWhenBare))&&!S.fol&&!S.seed&&!blooming) return; // previews cannot invent organs during dormancy
   // trees: display-rescaled height (T10) — and a LOWER growth floor, because
   // 25% of a rescaled oak (~480px) reads as a 20-ft "sapling"; day-one trees
@@ -12625,6 +13179,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         }
       }
       else if (L.leafStyle==='parasol') drawParasolFoliage(ctx,P,L,S,H,fn,sway,rnd);
+      else if (L.leafStyle==='ternate') drawTernateFoliage(ctx,P,L,S,H,fn,sway,rnd);   // a columbine (0.9.207)
       else if (L.leafStyle==='pitcher'){
         // A rosette, so the leaves leave the crown in every direction, laid out on
         // the ground: those at the back run away up the screen, those in front come
@@ -12925,12 +13480,13 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       }
       // bloom staggering: only the leading fraction of stems flower
       const headOn = blooming && i < Math.max(1, Math.ceil(sn*blv));
-      if (P.form==='cone' && (L.flowerStyle==='cornflower'||L.flowerStyle==='spiderwort'||L.flowerStyle==='ratibida')){
+      if (P.form==='cone' && (L.flowerStyle==='cornflower'||L.flowerStyle==='spiderwort'||L.flowerStyle==='ratibida'||L.flowerStyle==='poppyBowl')){
         // (0.9.204) a stem whose turn to flower has not come carries its bud; one finished, its seed
         const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
         if (ph!==null){
           if (L.flowerStyle==='cornflower') drawCornflowerHead(ctx,hx,hy,(1+rec)/2,L,S,ph,i);
           else if (L.flowerStyle==='ratibida') drawRatibidaHead(ctx,hx,hy,(1+rec)/2,L,S,ph,i,blv);
+          else if (L.flowerStyle==='poppyBowl') drawPoppyBowl(ctx,hx,hy,(1+rec)/2,L,S,ph,i);
           else drawSpiderwortHead(ctx,hx,hy,(1+rec)/2,L,S,ph,i);
         }
       }
@@ -13116,6 +13672,11 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
           for(let h=0; h<seedCount; h++){ const o=headOffset(h,seedCount); drawSeedHead(hx+o.x,hy+o.y,o.s*hRec); }
         }
       }
+      else if (P.form==='globe' && L.globeStyle==='aquilegia'){
+        // a columbine's lanterns or stars, its buds, its follicles (0.9.207)
+        const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
+        if (ph!==null) drawColumbineHead(ctx,hx,hy,(1+rec)/2,L,S,ph,i,P.stem||shade(S.fol||S.seed||'#6b6248',-20));
+      }
       else if (P.form==='globe' && L.globeStyle==='monarda'){
         // a stem whose turn to flower has not come yet carries a bud; one that
         // has finished (spent) carries its seed ball
@@ -13299,6 +13860,10 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       else if (P.form==='umbel' && L.umbelStyle==='joepye'){ // a frothy domed corymb; a later stem is in bud
         const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
         if (ph!==null) drawJoePyeHead(ctx,hx,hy,L,S,ph,blv,i,rec,P.stem);
+      }
+      else if (P.form==='umbel' && L.flowerStyle==='asclepias' && (headOn || (blooming&&!spent))){
+        // a milkweed's umbel of crowned flowers, or its buds (0.9.207); its pods fall through below
+        drawAsclepiasHead(ctx,hx,hy,L,S,headOn?1:0,i,(1+rec)/2,P.stem||shade(S.fol||S.bloom,-20));
       }
       else if (P.form==='umbel'){ // flat-to-domed corymb of tiny florets
         const col=(headOn?S.bloom:null)||((L.bractN&&blooming&&!spent)?null:S.seed);
@@ -14319,7 +14884,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       for(let i=0;i<ln;i++){ const a=(i/(ln-1)-0.5)*1.65, len=H*(L.leafLen||0.28)*(0.75+rnd()*0.32);
         ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(Math.sin(a)*len*0.45,-len*0.45,Math.sin(a)*len,-len*0.62); ctx.stroke(); }
     }
-    for(let i=0;i<stems;i++){
+    // gaura's wands flower from the bottom up through the season (0.9.207)
+    if (L.wandStyle==='gaura') drawGauraWands(ctx,P,L,S,H,rnd,sway,stems,blooming,blv,climb);
+    else for(let i=0;i<stems;i++){
       const ox=(rnd()-0.5)*(L.stemSpread||24), len=H*((L.lenBase||0.84)+rnd()*(L.lenJitter||0.26));
       const tip=ox+(rnd()-0.5)*7+sway*len*0.08;
       ctx.strokeStyle=shade(S.fol||S.seed||'#6b6248',-20); ctx.lineWidth=0.85;
@@ -14872,7 +15439,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
               drawLeaf(ctx,jx,jy,jx+leaflet*ll*0.85,jy-ll*(leaflet===0?1:0.3),
                 L.leafHW||1.5,fol,{shape:L.leafShape||'ovate',teeth:L.leafTeeth,
                   teethN:L.leafTeethN,rib:false,flat:!a2});
-          } else leafDot(px+side*(1+rnd()*1.4),py,1.6,0.8,side*0.32,fol); }
+          } else leafDot(px+side*(1+rnd()*1.4),py,L.runnerLeafL||1.6,(L.runnerLeafL||1.6)*0.5,side*0.32,fol); }
       }
       ctx.lineCap='butt';
     } else if (S.fol){
@@ -14895,7 +15462,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         for (let i=0;i<_stN;i++) if (Math.abs(_stA[i])<0.75)
           snowAnchors.push([_stX[i]*0.92,_stY[i]*0.88,Math.max(2.2,H*0.05)]);
       }
-      if (mature && L.flowerStyle==='peony' && ((blooming&&S.bloom)||S.seed))
+      if (mature && L.headStyle==='mallow' && (S.bloom||S.seed))
+        drawMallowRacemes(ctx,L,S,H,blooming&&!!S.bloom,blv,spent,climb,fol);   // (0.9.207)
+      else if (mature && L.flowerStyle==='peony' && ((blooming&&S.bloom)||S.seed))
         drawPeonyHeads(ctx,L,S,stemFor(L.flowerStems||8),blooming&&!!S.bloom,blv,spent,fol,P.stem);
       else if (mature && ((blooming&&S.bloom)||S.seed) && (L.flowerStems===undefined||L.flowerStems>0)){
         const col=(blooming?S.bloom:null)||S.seed, m0=stemFor(L.flowerStems||8);
@@ -14924,8 +15493,10 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         // ending nowhere near its flower, which was placed down in the mat
         // beside it: a stand of bare sticks poking out of every mat in flower.
         if (habit!=='mossphlox'){
-          ctx.strokeStyle=shade(fol,-25); ctx.lineWidth=1.1;
-          ctx.beginPath(); ctx.moveTo(ox*0.5,0); ctx.lineTo(ox+sway*2,-len); ctx.stroke();
+          // a beach sunflower's heads rise off its runners, out across the mat, not from the crown (0.9.207)
+          const sf=L.matHeadStyle==='sunflower';
+          ctx.strokeStyle=shade(fol,-25); ctx.lineWidth=sf?0.85:1.1;
+          ctx.beginPath(); ctx.moveTo(ox*(sf?0.85:0.5),sf?-H*(L.foliageH||0.18)*0.45:0); ctx.lineTo(ox+sway*2,-len); ctx.stroke();
         }
         ctx.fillStyle=col;
         if (habit==='mossphlox'){
@@ -14993,6 +15564,10 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
             }
             fcDraw(ctx,col,24,-16);
             if (S.eye) drawFloret(ctx,cx,cy,Math.max(0.75,headR*0.3),S.eye);
+          } else if (L.matHeadStyle==='sunflower'){
+            // (0.9.207) a beach sunflower's head held up and turned out: a ring of
+            // broad yellow rays round a dark disc, the head tipped toward you
+            drawMatSunflower(ctx,cx,cy,L,col,S.eye,i);
           } else if (L.matHeadStyle==='puff'){
             const rays=Math.max(8,Math.min(24,Math.round(L.puffRays||16)));
             const puffR=Math.max(2.5,Math.min(8,L.puffR||5.2));

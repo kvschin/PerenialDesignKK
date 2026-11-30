@@ -1588,7 +1588,9 @@ test('rudbeckia group keeps species distinct and trims redundant cultivars', () 
   assertEqual(PLANTS.rudbeckiatriloba.group, 'rudbeckia', 'brown-eyed susan should share the rudbeckia picker');
   assertEqual(PLANTS.rudbeckiamaxima.group, 'rudbeckia', 'great coneflower should share the rudbeckia picker');
   assert(PLANTS.rudbeckiatriloba.look.heads >= 3, 'brown-eyed susan needs many small flower heads');
-  assert(PLANTS.rudbeckiamaxima.look.seedH >= 9, 'great coneflower needs long winter seedheads');
+  // 0.9.207: a tall column of a cone over hanging rays, which stands into winter as a dark column
+  assertEqual(PLANTS.rudbeckiamaxima.look.flowerStyle, 'ratibida', 'great coneflower is a column of a cone over hanging rays');
+  assert(PLANTS.rudbeckiamaxima.look.coneH >= 8, 'great coneflower needs a long cone, its winter seedhead');
   assert(PLANTS.rudbeckia.cv.americangoldrush.look.heads >= 2, 'american gold rush stays as a dense flowered cultivar');
   assert(!PLANTS.rudbeckia.cv.goldsturm, 'goldsturm is intentionally omitted as redundant');
   assert(!PLANTS.rudbeckia.cv.littlegoldstar, 'little goldstar is intentionally omitted as redundant');
@@ -2117,8 +2119,7 @@ test('second-wave perennial staples keep exact lineages, origins, and morphology
   assertEqual(PLANTS.delphinium.cv.bluebird.latin,"Delphinium 'Blue Bird'",
     'Blue Bird does not inherit the wrong Elatum Group identity');
   assertEqual(PLANTS.peachbellflower.look.spikeStyle,'bell','Campanula keeps pendant open bells');
-  assertEqual(PLANTS.orientalpoppy.look.rays,4,'Oriental poppy keeps four broad petals');
-  assertEqual(PLANTS.orientalpoppy.look.rayShape,'poppy','Oriental poppy keeps basal blotches instead of daisy rays');
+  assertEqual(PLANTS.orientalpoppy.look.flowerStyle,'poppyBowl','Oriental poppy is a bowl of crinkled petals with basal blotches, not daisy rays');
   assertEqual(PLANTS.lambsear.cv.silvercarpet.look.scapes,0,'Silver Carpet stays effectively non-flowering');
   assert(PLANTS.dianaclarelungwort.look.spots>0&&PLANTS.sissinghurstlungwort.look.spots>0,
     'spotted lungwort foliage stays visually distinct');
