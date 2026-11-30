@@ -2045,7 +2045,7 @@ test('high-priority perennial gaps keep exact taxa, origins, and starter cultiva
   assertEqual(PLANTS.russiansage.cv.littlespire.provenance,'selection','Little Spire remains a Salvia yangii selection');
   assertEqual(PLANTS.grayheadedconeflower.group,'ratibida','gray-headed coneflower shares the Ratibida picker');
   assertEqual(PLANTS.mexicanhat.group,'ratibida','Mexican hat shares the Ratibida picker');
-  assertEqual(PLANTS.peony.look.flowerStyle,'double','peony keeps its large double-flower silhouette');
+  assertEqual(PLANTS.peony.look.flowerStyle,'peony','peony keeps its large double flowers, a ball of petals in a cup of guard petals (0.9.204)');
   assertEqual(PLANTS.daylily.look.flowerStyle,'daylily','daylily keeps open six-tepal flowers instead of yucca bells');
   assert(PLANTS.lentenrose.look.floretR>2.5,'hellebore flowers stay visible above the evergreen leaf mound');
   assert(PLANTS.creepingphlox.roles.includes('groundcover')&&PLANTS.creepingphlox.roles.includes('matrix'),

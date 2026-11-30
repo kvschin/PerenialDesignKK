@@ -2024,6 +2024,139 @@ function drawDoubleBloom(ctx,cx,cy,rad,petals,col,a2){
   }
   ctx.fillStyle=shade(col,-10); ctx.beginPath(); ctx.arc(cx,cy,rad*0.28,0,7); ctx.fill();
 }
+/* ---------- garden peonies (0.9.204) ----------
+   A double garden peony is a ball of crumpled petals sitting in a cup of broad
+   guard petals, five to seven inches across and heavy enough to nod. It was two
+   rings of flat petals round a dot, face up, which read as a pink saucer laid on
+   the leaves. Now, seen from a little above and to the side: the far guard
+   petals, the ball (a lumpy dome lit from the upper left, its petal edges
+   scalloped in rings that close toward the top), the centre's own tint where a
+   double has one ('Duchesse de Nemours' is cream round a butter-yellow heart),
+   then the near guard petals curling out in front of the ball. Before it opens
+   a stem carries a round bud, green with its colour showing at the top, and
+   after the petals drop a doubled peony's few fertile carpels splay into a star
+   of fat beaked pods, green in summer and brown by fall. A flower's own size
+   and tilt come from a hash of its stem, so a rising bloom adds flowers
+   without moving the open ones. */
+function drawPeonyBloom(ctx,cx,cy,r,col,eye,j){
+  const tilt=(hash01(j,5)-0.5)*0.24, ph=hash01(j,3)*6.283;
+  // a soft shadow under the flower, on the leaves
+  ctx.fillStyle='rgba(16,28,12,0.24)'; ctx.beginPath();
+  ctx.ellipse(cx+r*0.08,cy+r*0.4,r*0.92,r*0.3,0,0,7); ctx.fill();
+  // the guard petals: broad, rounded, radiating from the centre and flaring out
+  // and down, so the near ones' tips make the scalloped lower edge of the flower.
+  // The far ones are in shadow; the ball covers all their bases.
+  const G=8;
+  for (let pass=0;pass<2;pass++){
+    ctx.beginPath();
+    for (let g=0;g<G;g++){
+      const a=ph+g/G*Math.PI*2+(hash01(j,g)-0.5)*0.3, s=Math.sin(a);
+      if ((s<0)!==(pass===0)) continue;
+      const l=r*(0.86+0.12*hash01(j,g+40)), px=cx+Math.cos(a)*l*0.56, py=cy+s*l*0.36+l*0.1;
+      const pw=r*0.42, pl=l*0.52, ang=Math.atan2(s*0.62+0.25,Math.cos(a));
+      ctx.moveTo(px+Math.cos(ang)*pl,py+Math.sin(ang)*pl); ctx.ellipse(px,py,pl,pw,ang,0,7);
+    }
+    if (pass) litFill(ctx,cx,cy+r*0.2,r,shade(col,-6),22,-26);
+    else { ctx.fillStyle=shade(col,-30); ctx.fill(); }
+    // each petal's own edge, so the cup reads as separate petals
+    if (r>=3){ ctx.strokeStyle=shade(col,-46); ctx.lineWidth=Math.max(0.4,r*0.03); ctx.globalAlpha=0.5; ctx.stroke(); ctx.globalAlpha=1; }
+  }
+  // the crease where the ball sits down in its cup
+  ctx.fillStyle=shade(col,-52); ctx.globalAlpha=0.45; ctx.beginPath();
+  ctx.ellipse(cx+tilt*r*0.4,cy-r*0.12,r*0.68,r*0.52,tilt*0.4,0,7); ctx.fill(); ctx.globalAlpha=1;
+  // the ball of crumpled petals over them, lit from the upper left, lumpy on top
+  const bx=cx+tilt*r*0.4, by=cy-r*0.18, bw=r*0.62, bh=r*0.54;
+  ctx.beginPath(); ctx.moveTo(bx+bw,by); ctx.ellipse(bx,by,bw,bh,tilt*0.4,0,7);
+  for (let k=0;k<6;k++){
+    const a=Math.PI*(1.06+k*0.176), px=bx+Math.cos(a)*bw*0.84, py=by+Math.sin(a)*bh*0.84, pr=r*(0.19+0.06*hash01(j,k+9));
+    ctx.moveTo(px+pr,py); ctx.ellipse(px,py,pr,pr*0.8,0,0,7);
+  }
+  litFill(ctx,bx,by,r*0.66,col,22,-32);
+  // a double's heart in its own colour: deeper on a pink, butter on a white
+  if (eye){
+    ctx.fillStyle=eye; ctx.globalAlpha=0.7; ctx.beginPath();
+    ctx.ellipse(bx-r*0.05,by-bh*0.16,r*0.28,r*0.19,0,0,7); ctx.fill(); ctx.globalAlpha=1;
+  }
+  if (r<3) return;
+  // the crumpled petal edges, scattered over the ball on a spiral, bigger toward
+  // its rim: a dark gap under each and its own lit edge over that
+  const n=r<7?7:16, gap=shade(eye||col,-42), edge=shade(col,34), lw=Math.max(0.45,r*0.045);
+  for (let pass=0;pass<2;pass++){
+    ctx.strokeStyle=pass?edge:gap; ctx.lineWidth=lw; ctx.globalAlpha=pass?0.7:0.6; ctx.beginPath();
+    for (let k=0;k<n;k++){
+      const t=Math.sqrt((k+0.5)/n), a=k*2.39996+ph, px=bx+Math.cos(a)*t*bw*0.86, py=by+Math.sin(a)*t*bh*0.8+bh*0.06;
+      const sr=r*(0.1+0.14*t)*(0.8+0.4*hash01(j,k+60)), tw=(hash01(k,j+3)-0.5)*0.5, y=py-(pass?lw*0.9:0);
+      // the light catches the upper left of the ball and misses its lower right
+      if (pass && Math.cos(a)*t>0.35 && Math.sin(a)*t>0.1) continue;
+      ctx.moveTo(px+Math.cos(0.3+tw)*sr,y+Math.sin(0.3+tw)*sr*0.55);
+      ctx.ellipse(px,y,sr,sr*0.55,tw,0.3,Math.PI-0.3);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+}
+function drawPeonyBud(ctx,x,y,r,col,fol){
+  // a round bud in its green sepals, the colour showing at the top as it swells
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.ellipse(x,y,r,r*0.94,0,0,7);
+  litFill(ctx,x,y,r,mixHex(fol,'#9ab06a',0.3),26,-24);
+  ctx.beginPath(); ctx.ellipse(x-r*0.08,y-r*0.36,r*0.62,r*0.46,0,0,7);
+  ctx.fillStyle=col; ctx.fill();
+  if (r<2) return;
+  ctx.strokeStyle=shade(fol,-30); ctx.lineWidth=Math.max(0.4,r*0.12); ctx.beginPath();
+  ctx.moveTo(x-r*0.92,y+r*0.2); ctx.quadraticCurveTo(x-r*0.7,y-r*0.6,x-r*0.12,y-r*0.86);
+  ctx.moveTo(x+r*0.9,y+r*0.3); ctx.quadraticCurveTo(x+r*0.8,y-r*0.4,x+r*0.32,y-r*0.8);
+  ctx.stroke();
+}
+function drawPeonyPods(ctx,x,y,r,col,j){
+  // three to five fat follicles splayed level from one point, each with a hooked beak
+  const n=3+Math.floor(hash01(j,13)*3), a0=hash01(j,17)*6.283;
+  ctx.beginPath();
+  for (let p=0;p<n;p++){
+    const a=a0+p/n*Math.PI*2, c=Math.cos(a), s=Math.sin(a), l=r*(0.85+0.2*hash01(j,p));
+    const px=x+c*l*0.5, py=y+s*l*0.5*0.5-l*0.18, ang=Math.atan2(s*0.5-0.36,c);
+    ctx.moveTo(px+l*0.5*Math.cos(ang),py+l*0.5*Math.sin(ang));
+    ctx.ellipse(px,py,l*0.5,l*0.24,ang,0,7);
+  }
+  litFill(ctx,x,y,r,col,20,-22);
+  if (r<2.2) return;
+  ctx.strokeStyle=shade(col,-32); ctx.lineWidth=Math.max(0.4,r*0.09); ctx.beginPath();
+  for (let p=0;p<n;p++){
+    const a=a0+p/n*Math.PI*2, c=Math.cos(a), s=Math.sin(a), l=r*(0.85+0.2*hash01(j,p));
+    const tx=x+c*l*0.98, ty=y+s*l*0.49-l*0.36;
+    ctx.moveTo(tx,ty); ctx.quadraticCurveTo(tx+c*l*0.18,ty-l*0.2,tx+c*l*0.08,ty-l*0.32);
+  }
+  ctx.stroke();
+}
+/* The peony's heads on the recorded stem tips: open doubles on the share of
+   stems the bloom has reached, a bud on each of the rest while it is still to
+   come, pods where a flower has finished. Far heads first. */
+const _pkO=new Int32Array(STEM_MAX), _pkY=new Float64Array(STEM_MAX);
+function drawPeonyHeads(ctx,L,S,m0,blooming,blv,spent,fol,stemCol){
+  if (!_stN) return;
+  const n=Math.max(1,Math.min(_stN,m0)), step=_stN/n, rad=L.flowerR||6;
+  const openN=blooming?Math.max(1,Math.ceil(n*Math.min(1,blv))):0;
+  for (let k=0;k<n;k++){ _pkO[k]=k; _pkY[k]=_stY[Math.min(_stN-1,Math.floor((k+0.5)*step))]; }
+  for (let a=1;a<n;a++){ const o=_pkO[a]; let b=a-1; while (b>=0 && _pkY[_pkO[b]]>_pkY[o]){ _pkO[b+1]=_pkO[b]; b--; } _pkO[b+1]=o; }
+  for (let q=0;q<n;q++){
+    const k=_pkO[q], i=Math.min(_stN-1,Math.floor((k+0.5)*step));
+    // which stems open first is a hash of the stem, so the open ones are spread over the clump
+    let rank=0; const h=hash01(k,29); for (let o=0;o<n;o++) if (hash01(o,29)<h) rank++;
+    const open=rank<openN;
+    const cx=_stX[i]+Math.sin(_stA[i])*rad*0.2, cy=_stY[i]-rad*0.25;
+    if (blooming && open){
+      // a side bud below one flower in three, on its own short stalk
+      if (hash01(i,11)<0.34){
+        const d=hash01(i,12)<0.5?-1:1, bx=cx+d*rad*0.95, by2=cy+rad*0.7;
+        ctx.strokeStyle=stemCol||shade(fol,-22); ctx.lineWidth=0.8; ctx.beginPath();
+        ctx.moveTo(cx,cy+rad*1.3); ctx.quadraticCurveTo(cx+d*rad*0.5,cy+rad*1.1,bx,by2); ctx.stroke();
+        drawPeonyBud(ctx,bx,by2,rad*0.24,S.bloom,fol);
+      }
+      drawPeonyBloom(ctx,cx,cy,rad*(0.86+0.24*hash01(i,3)),S.bloom,S.eye,i);
+    } else if (blooming && !spent && S.bloom) drawPeonyBud(ctx,cx,cy+rad*0.2,rad*(0.34+0.06*hash01(i,7)),S.bloom,fol);
+    else if (S.seed && hash01(i,19)<0.62) drawPeonyPods(ctx,cx,cy+rad*0.3,rad*0.5,S.seed,i);
+  }
+}
+
 /* The heads that sit on the recorded stems.
    star     a bluestar's terminal cluster of pale stars, on a flattened
             golden-angle spiral so a cluster reads as a posy, not a ring
@@ -2781,6 +2914,227 @@ function drawJoePyeHead(ctx,hx,hy,L,S,phase,blv,stem,rec,stemCol){
       jpDome(ctx,hx+d*R*(0.95+s*0.25),hy+R*0.45+s*R*0.55,R*(0.62-s*0.1),L,col,phase,stem+s+5,rayCol); }
   }
   jpDome(ctx,hx,hy,R,L,col,phase,stem,rayCol);
+}
+
+/* ---------- perennial cornflower (0.9.204) ----------
+   Centaurea montana's head is not a pincushion: it is a lacy ring of a dozen
+   long, widely spaced outer florets, each a thin tube that flares into a funnel
+   split into narrow finger-like lobes, round a raised tuft of red-purple disc
+   florets, all sitting in a scaly green cup whose bracts are fringed in black.
+   The bud is that cup alone, an egg of black-edged scales; after the bloom the
+   cup turns straw and holds a short brush of dry florets. `rays` the outer
+   florets, `headR` how far they reach.
+   phase: 1 in flower, 0 a stem still in bud, -1 in seed. */
+function drawCornflowerHead(ctx,x,y,sc,L,S,phase,stem){
+  const R=(L.headR||4.4)*sc, fol=S.fol||'#7e8a76', fringe=L.fringe||'#2c2a22';
+  const cupCol=phase<0?(S.seed||'#8a7a5a'):mixHex(fol,'#8fa06a',0.25);
+  // the involucre: an egg of overlapping bracts, each tipped with a dark fringe
+  const cw=R*(phase===0?0.3:0.27), ch=R*(phase===0?0.42:0.36), cyy=y+(phase===0?0:R*0.3);
+  ctx.beginPath(); ctx.moveTo(x+cw,cyy); ctx.ellipse(x,cyy,cw,ch,0,0,7);
+  litFill(ctx,x,cyy,ch,cupCol,22,-24);
+  if (R>=3.4){
+    ctx.strokeStyle=phase<0?shade(cupCol,-38):fringe; ctx.lineWidth=Math.max(0.35,R*0.05); ctx.globalAlpha=0.8; ctx.beginPath();
+    for (let row=0;row<3;row++) for (let b=0;b<3;b++){
+      const bx=x+(b-1+(row&1)*0.5-0.25)*cw*0.62, by=cyy+ch*(0.45-row*0.42), br=cw*0.24;
+      ctx.moveTo(bx-br,by+br*0.3); ctx.lineTo(bx,by-br*0.5); ctx.lineTo(bx+br,by+br*0.3);
+    }
+    ctx.stroke(); ctx.globalAlpha=1;
+  }
+  if (phase===0){
+    // a bud about to open shows a tip of its colour
+    if (S.bloom && stem%3===0){ ctx.fillStyle=S.bloom; ctx.beginPath(); ctx.ellipse(x,cyy-ch*0.86,cw*0.5,ch*0.26,0,0,7); ctx.fill(); }
+    return;
+  }
+  if (phase<0){
+    // the dry florets: a short pale brush standing out of the open cup
+    ctx.strokeStyle=shade(S.seed||'#8a7a5a',30); ctx.lineWidth=Math.max(0.35,R*0.05); ctx.lineCap='round'; ctx.beginPath();
+    for (let f=0;f<9;f++){ const a=-Math.PI/2+(f/8-0.5)*1.9; ctx.moveTo(x,cyy-ch*0.7); ctx.lineTo(x+Math.cos(a)*R*0.34,cyy-ch*0.7+Math.sin(a)*R*0.3); }
+    ctx.stroke(); ctx.lineCap='butt';
+    return;
+  }
+  const col=S.bloom, n=Math.max(6,Math.min(16,Math.round(L.rays||11))), cy0=y-R*0.04;
+  const ph=hash01(stem,3)*6.283, sq=0.58;
+  // each outer floret: a thin tube, then a narrow funnel, then its fingers
+  const flo=(pass,fn)=>{
+    for (let p=0;p<n;p++){
+      const a=ph+p/n*Math.PI*2+(hash01(stem,p)-0.5)*0.45, s=Math.sin(a);
+      if ((s<0)!==(pass===0)) continue;
+      fn(p,a,Math.cos(a),s,R*(0.8+0.2*hash01(p,stem+7)));
+    }
+  };
+  ctx.lineCap='round';
+  // the far florets first and darker, then the disc, then the near ones over it
+  for (let pass=0;pass<2;pass++){
+    const tone=pass?col:shade(col,-24);
+    ctx.strokeStyle=tone; ctx.lineWidth=Math.max(0.3,R*0.045); ctx.beginPath();
+    flo(pass,(p,a,c,s,len)=>{ ctx.moveTo(x+c*R*0.2,cy0+s*R*0.12); ctx.lineTo(x+c*len*0.55,cy0+s*len*0.55*sq-len*0.06); });
+    ctx.stroke();
+    ctx.fillStyle=tone; ctx.beginPath();
+    flo(pass,(p,a,c,s,len)=>{
+      const bx=x+c*len*0.5, by=cy0+s*len*0.5*sq-len*0.06, tx=x+c*len*0.74, ty=cy0+s*len*0.74*sq-len*0.1;
+      const nl=Math.hypot(s*sq,c)||1, nx=-s*sq/nl, ny=c/nl, w=len*0.11;
+      ctx.moveTo(bx,by); ctx.lineTo(tx+nx*w,ty+ny*w); ctx.lineTo(tx-nx*w,ty-ny*w); ctx.closePath();
+    });
+    ctx.fill();
+    ctx.lineWidth=Math.max(0.28,R*0.04); ctx.beginPath();
+    flo(pass,(p,a,c,s,len)=>{
+      const fx=x+c*len*0.72, fy=cy0+s*len*0.72*sq-len*0.1;
+      for (let l=0;l<4;l++){
+        const la=a+(l-1.5)*0.27, ll=len*(0.26+0.1*hash01(p+l,stem));
+        ctx.moveTo(fx,fy); ctx.lineTo(fx+Math.cos(la)*ll,fy+Math.sin(la)*ll*sq-ll*0.14);
+      }
+    });
+    ctx.stroke();
+    if (pass===0){
+      // the disc: a raised tuft of red-purple florets, spiky on top
+      const eye=S.eye||shade(col,-40), dr=R*0.27, dy=cy0-R*0.05;
+      ctx.beginPath(); ctx.moveTo(x+dr,dy); ctx.ellipse(x,dy,dr,dr*0.62,0,0,7);
+      litFill(ctx,x,dy,dr,eye,18,-24);
+      if (R>=3.4){
+        ctx.strokeStyle=shade(eye,26); ctx.lineWidth=Math.max(0.28,R*0.04); ctx.beginPath();
+        for (let f=0;f<11;f++){
+          const a=-Math.PI/2+(f/10-0.5)*2.7, l=dr*(0.9+0.4*hash01(f,stem));
+          ctx.moveTo(x+Math.cos(a)*dr*0.25,dy-dr*0.1); ctx.lineTo(x+Math.cos(a)*l,dy-dr*0.1+Math.sin(a)*l*0.95);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.lineCap='butt';
+}
+
+/* ---------- spiderwort (0.9.204) ----------
+   Tradescantia flowers a few at a time out of a tight umbel of nodding buds at
+   the top of the stem, the umbel held in two long leaf-like bracts that sweep
+   out like the leaves below them. Each flower has three broad, rounded petals,
+   a puff of violet hairs in the middle and six bright yellow anthers, and lasts
+   a morning. It was a three-rayed daisy with a yellow disc on a bare stalk.
+   After flowering the umbel is a knot of small round capsules on bent stalks.
+   `open` how many flowers are out on a stem at once, `petalLen`, `bractLen`.
+   phase: 1 in flower, 0 a stem still in bud, -1 in seed. */
+function drawSpiderwortHead(ctx,x,y,sc,L,S,phase,stem){
+  const R=(L.petalLen||2.6)*sc, fol=S.fol||'#6a8a66';
+  const bractCol=phase<0?mixHex(S.seed||'#8a7a5a',fol,0.3):shade(fol,6), bl=(L.bractLen||7)*sc;
+  // the two bracts, sweeping out and down from under the umbel
+  for (const side of [-1,1]){
+    const d=side*(stem&1?1:-1);
+    drawLeaf(ctx,x,y+R*0.25,x+d*bl*0.86,y+bl*(L.bractDroop===undefined?0.2:L.bractDroop),
+      Math.max(0.6,(L.bractW||0.9)*sc),bractCol,{shape:'linear',bow:-d*0.32,rib:false,flat:!art2On(L)});
+  }
+  // the umbel: buds (or capsules) nodding on short bent stalks round the stem tip
+  const nb=Math.max(3,Math.min(12,Math.round(L.buds||8)*(phase<0?0.6:1)));
+  const budCol=phase<0?(S.seed||'#8a7a5a'):mixHex(fol,'#a6b88a',0.4);
+  ctx.strokeStyle=phase<0?shade(S.seed||'#8a7a5a',-14):shade(fol,-10); ctx.lineWidth=Math.max(0.35,R*0.12); ctx.beginPath();
+  for (let b=0;b<nb;b++){
+    const az=b/nb*Math.PI*2+stem*0.9, c=Math.cos(az), s=Math.sin(az), bx=x+c*R*0.62, by=y+R*0.36+s*R*0.2;
+    ctx.moveTo(x,y-R*0.08); ctx.quadraticCurveTo(x+c*R*0.5,y-R*0.34,bx,by-R*0.08);
+  }
+  ctx.stroke();
+  // the buds hang from their stalks; one in three is showing its colour, the next to open
+  for (let pass=0;pass<(phase===1||phase===0?2:1);pass++){
+    for (let b=0;b<nb;b++){
+      if (pass!==((phase>=0&&S.bloom&&(b+stem)%3===0)?1:0)) continue;
+      const az=b/nb*Math.PI*2+stem*0.9, c=Math.cos(az), s=Math.sin(az);
+      fcPush(x+c*R*0.62,y+R*0.44+s*R*0.2,R*(phase<0?0.22:0.24),phase<0?0.95:1.25);
+    }
+    fcDraw(ctx,pass?mixCol(budCol,S.bloom,0.55):budCol,18,-14);
+  }
+  if (phase!==1) return;
+  // the open flowers, out above the buds: three broad petals, a violet puff, yellow anthers
+  // one to `open` flowers out on a stem this morning; the rest of the umbel is buds
+  const no=1+Math.floor(hash01(stem,21)*Math.max(1,Math.min(3,Math.round(L.open||2)))), col=S.bloom, eye=S.eye||'#e8c23a';
+  for (let f=0;f<no;f++){
+    const off=no>1?(f/(no-1)-0.5)*2:0, side=(stem&1?1:-1);
+    const fx=x+off*R*0.95*side+(hash01(stem,f)-0.5)*R*0.3, fy=y-R*(0.32+0.28*(1-Math.abs(off)))+Math.abs(off)*R*0.2;
+    const rot=hash01(stem,f+5)*2.1+off*0.5;
+    ctx.beginPath();
+    for (let p=0;p<3;p++){
+      const a=rot+p/3*Math.PI*2, c=Math.cos(a), s=Math.sin(a)*0.78;
+      const px=fx+c*R*0.5, py=fy+s*R*0.5;
+      ctx.moveTo(px+R*0.56,py); ctx.ellipse(px,py,R*0.56,R*0.48,Math.atan2(s,c),0,7);
+    }
+    litFill(ctx,fx,fy,R,col,22,-22);
+    ctx.fillStyle=shade(col,-34); ctx.beginPath(); ctx.ellipse(fx,fy,R*0.24,R*0.2,0,0,7); ctx.fill();
+    if (R>=1.8){
+      ctx.fillStyle=eye; ctx.beginPath();
+      for (let a=0;a<6;a++){ const t=a/6*Math.PI*2+rot, ax=fx+Math.cos(t)*R*0.22, ay=fy+Math.sin(t)*R*0.17-R*0.06;
+        ctx.moveTo(ax+R*0.09,ay); ctx.ellipse(ax,ay,R*0.09,R*0.07,0,0,7); }
+      ctx.fill();
+    } else drawFloret(ctx,fx,fy-R*0.05,Math.max(0.4,R*0.16),eye);
+  }
+}
+
+/* ---------- queen of the prairie (0.9.204) ----------
+   Filipendula rubra's flowers are a big, branched, cloud-like panicle, six to
+   nine inches across: a few stiff branches leave the top of the stem and fork
+   again, each fork ending in a knot of tiny five-petalled flowers with long
+   stamens, so the whole head is a lumpy pink froth with the branches showing
+   through underneath. The knots at the tips and the top are still deep rose
+   buds while the lower ones are open and pale, and after flowering the same
+   branches hold rosy-tan clusters of seed that brown into winter. It was a
+   small dome of dots on a stalk. `head` the half-width, `branches`.
+   phase: 1 in flower, 0 a stem still in bud, -1 in seed. */
+const FIL_MAX=40, _flC=new Float64Array(FIL_MAX*4);
+function drawFilipendulaHead(ctx,hx,hy,L,S,phase,blv,stem,rec,stemCol){
+  const bud=L.budCol||S.eye||(S.bloom?shade(S.bloom,-40):null);
+  const col=phase===1?S.bloom:phase<0?S.seed:bud; if (!col) return;
+  const W=(L.head||10)*rec*(phase===0?0.62:phase<0?0.9:1), nb=Math.max(3,Math.min(8,Math.round(L.branches||6)));
+  const brCol=phase<0?shade(S.seed,-26):(L.branchCol||shade(bud||col,-18));
+  let nc=0;
+  ctx.strokeStyle=brCol; ctx.lineWidth=Math.max(0.5,W*0.05); ctx.lineCap='round'; ctx.beginPath();
+  // the axis runs on up into the head
+  ctx.moveTo(hx,hy); ctx.lineTo(hx,hy-W*0.55);
+  for (let b=0;b<nb;b++){
+    const t=b/(nb-1), side=((b+stem)&1)?1:-1, h=hash01(stem,b);
+    const ny=hy-W*0.58*t, reach=W*(0.95-0.5*t)*(0.85+0.3*h);
+    const ex=hx+side*reach, ey=ny-W*(0.3+0.32*t)-W*0.12*h;
+    ctx.moveTo(hx,ny); ctx.quadraticCurveTo(hx+side*reach*0.3,ny-W*0.28,ex,ey);
+    // each branch forks near its end into two or three short twigs
+    const tw=t>0.7?1:2;
+    for (let k=0;k<tw&&nc<FIL_MAX;k++){
+      const ta=-Math.PI/2+side*(0.25+k*0.42)+(hash01(b,k+stem)-0.5)*0.3, tl=W*(0.22+0.1*hash01(k,b));
+      const bx=hx+side*reach*(0.62+0.12*k), by=ny-W*(0.18+0.22*t)-W*0.1*k;
+      const cx=bx+Math.cos(ta)*tl, cy=by+Math.sin(ta)*tl;
+      ctx.moveTo(bx,by); ctx.lineTo(cx,cy);
+      // outer and upper knots are the last to open
+      const outer=0.45*t+0.35*k/(tw-1||1)+0.2*hash01(k+3,b+stem);
+      _flC[nc*4]=cx; _flC[nc*4+1]=cy; _flC[nc*4+2]=W*(0.2+0.06*hash01(b,k+9))*(1-0.25*t); _flC[nc*4+3]=outer; nc++;
+    }
+    if (nc<FIL_MAX){ _flC[nc*4]=ex; _flC[nc*4+1]=ey; _flC[nc*4+2]=W*0.17*(1-0.2*t); _flC[nc*4+3]=0.6+0.4*t; nc++; }
+  }
+  if (nc<FIL_MAX){ _flC[nc*4]=hx; _flC[nc*4+1]=hy-W*0.72; _flC[nc*4+2]=W*0.24; _flC[nc*4+3]=1; nc++; }
+  ctx.stroke(); ctx.lineCap='butt';
+  // the open share of the knots grows with the bloom; buds at the top and tips
+  const openTo=phase===1?0.3+0.6*Math.min(1,blv):-1;
+  // a soft froth of stamens round each open knot
+  if (phase===1){
+    ctx.fillStyle=shade(col,18); ctx.globalAlpha=0.42; ctx.beginPath();
+    for (let c=0;c<nc;c++){ if (_flC[c*4+3]>openTo) continue;
+      const x=_flC[c*4], y=_flC[c*4+1], r=_flC[c*4+2]*1.28; ctx.moveTo(x+r,y); ctx.ellipse(x,y,r,r*0.82,0,0,7); }
+    ctx.fill(); ctx.globalAlpha=1;
+  }
+  // the florets: a knot of tiny flowers on each twig, in three lights
+  const per=phase<0?4:6;
+  for (let pass=0;pass<2;pass++){
+    const isBud=pass===1;
+    if (isBud && phase!==1) break;
+    const tc=phase===1?(isBud?bud:col):col;
+    const tones=[shade(tc,-22),tc,shade(tc,18)];
+    for (let tn=0;tn<3;tn++){
+      for (let c=0;c<nc;c++){
+        if (phase===1 && ((_flC[c*4+3]>openTo)!==isBud)) continue;
+        const x=_flC[c*4], y=_flC[c*4+1], r=_flC[c*4+2]*(isBud||phase===0?0.72:phase<0?0.8:1), fr=r*(isBud?0.38:phase<0?0.36:0.32);
+        for (let f=0;f<per;f++){
+          const a=f*2.39996+c*1.3+stem, rr=r*Math.sqrt((f+0.5)/per), px=x+Math.cos(a)*rr, py=y+Math.sin(a)*rr*0.8;
+          const lit=(px-x)/r*LIT.x+(py-y)/r*LIT.y+(hash01(f,c)-0.5)*0.6;
+          if ((lit>0.35?2:lit<-0.25?0:1)!==tn) continue;
+          if (_fcN>=FC_MAX) fcDraw(ctx,tones[tn],10,-6);
+          fcPush(px,py,fr*(0.85+0.3*hash01(c,f)),0.9);
+        }
+      }
+      fcDraw(ctx,tones[tn],10,-6);
+    }
+  }
 }
 
 /* ---------- salvia spikes (0.9.160) ----------
@@ -12056,6 +12410,21 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         }
         }
       }
+      else if (S.fol && L.stemLeaves && L.stemLeafStyle==='arch'){
+        // Long grassy leaves clasping the stem at each node, alternate, rising
+        // and then arching over so the tip hangs (0.9.204, spiderwort): a stem
+        // is leafy all the way up, not a bare stalk out of a basal tuft. Placed
+        // by a hash, so the random stream after the stem is unchanged by them.
+        const nodes=Math.max(1,Math.min(5,Math.round(L.stemLeaves))), x0=ox*sb;
+        for (let node=0;node<nodes;node++){
+          const t=0.14+0.62*node/Math.max(1,nodes-1)+(hash01(i,node)-0.5)*0.06, u=1-t;
+          const px=u*u*x0+2*u*t*ox+t*t*tx, py=by0-len*(1.1*u*t+t*t);
+          const side=((node+i)&1)?1:-1, ll=(L.stemLeafLen||12)*rec*(1-0.42*t)*(0.85+0.3*hash01(node,i+3));
+          drawLeaf(ctx,px,py,px+side*ll*0.84,py+ll*(L.stemLeafDroop===undefined?0.12:L.stemLeafDroop),
+            (L.stemLeafHW||1.4)*rec,shade(S.fol,side<0?-8:4),{shape:L.leafShape||'linear',bow:-side*(L.stemLeafArch||0.34),
+              rib:ll>=9,flat:!art2On(L)});
+        }
+      }
       else if (S.fol && L.stemLeaves && L.stemLeafStyle==='spiral'){
         // Narrow leaves set close up the stem in a spiral, longest at the foot
         // and shortening into the spike, all pointing up: a blazing star's stem
@@ -12128,11 +12497,21 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         const pod=L.seedStyle==='milkweedPods'&&S.seed;
         // a Joe Pye dome carries its cap on top, not at the stem tip under it
         if (L.umbelStyle==='joepye') snowAnchors.push([hx,hy-(L.head||10)*rec*(L.dome===undefined?0.42:L.dome),3]);
+        // queen of the prairie's seed panicle stands above the stem tip it grows from
+        else if (L.umbelStyle==='filipendula') snowAnchors.push([hx,hy-(L.head||10)*rec*0.62,2.6]);
         else if(!pod && !L.snowOnLeaves)snowAnchors.push([hx,hy,2.2]);
       }
       // bloom staggering: only the leading fraction of stems flower
       const headOn = blooming && i < Math.max(1, Math.ceil(sn*blv));
-      if (P.form==='cone'){
+      if (P.form==='cone' && (L.flowerStyle==='cornflower'||L.flowerStyle==='spiderwort')){
+        // (0.9.204) a stem whose turn to flower has not come carries its bud; one finished, its seed
+        const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
+        if (ph!==null){
+          if (L.flowerStyle==='cornflower') drawCornflowerHead(ctx,hx,hy,(1+rec)/2,L,S,ph,i);
+          else drawSpiderwortHead(ctx,hx,hy,(1+rec)/2,L,S,ph,i);
+        }
+      }
+      else if (P.form==='cone'){
         const headCount = Math.max(1, Math.round(L.heads||1));
         const headOffset = (n,total)=>{
           if (total<=1) return {x:0,y:0,s:1};
@@ -12485,6 +12864,10 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
             ctx.fillStyle=L.topknot;
             ctx.beginPath(); ctx.ellipse(ghx, ghy-hr*1.15, hr*0.42, hr*0.28, 0, 0, 7); ctx.fill();
           } } }
+      }
+      else if (P.form==='umbel' && L.umbelStyle==='filipendula'){ // a branched cloud of florets; a later stem is in bud
+        const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
+        if (ph!==null) drawFilipendulaHead(ctx,hx,hy,L,S,ph,blv,i,rec,P.stem);
       }
       else if (P.form==='umbel' && L.umbelStyle==='joepye'){ // a frothy domed corymb; a later stem is in bud
         const ph=headOn&&S.bloom?1:(blooming&&!spent)?0:S.seed?-1:null;
@@ -14059,7 +14442,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         for (let i=0;i<_stN;i++) if (Math.abs(_stA[i])<0.75)
           snowAnchors.push([_stX[i]*0.92,_stY[i]*0.88,Math.max(2.2,H*0.05)]);
       }
-      if (mature && ((blooming&&S.bloom)||S.seed) && (L.flowerStems===undefined||L.flowerStems>0)){
+      if (mature && L.flowerStyle==='peony' && ((blooming&&S.bloom)||S.seed))
+        drawPeonyHeads(ctx,L,S,stemFor(L.flowerStems||8),blooming&&!!S.bloom,blv,spent,fol,P.stem);
+      else if (mature && ((blooming&&S.bloom)||S.seed) && (L.flowerStems===undefined||L.flowerStems>0)){
         const col=(blooming?S.bloom:null)||S.seed, m0=stemFor(L.flowerStems||8);
         drawStemTipHeads(ctx,L,col,S.bloom&&!S.seed?Math.max(1,Math.ceil(m0*blv)):m0,H,sway,rnd,fol,blooming&&!!S.bloom,a2,P.stem,S.eye);
       }

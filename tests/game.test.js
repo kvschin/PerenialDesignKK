@@ -1460,11 +1460,14 @@ test('baptisia racemes stand clear above the foliage, and turn to pods in fall',
 });
 
 test('a peony carries its doubles on the mound, and is gone in winter', () => {
-  const P=plantDef('peony'), H=plantVisualH(P), petals=florets('peony','Summer',-18);
-  assert(petals.length>=P.look.flowerStems*16, `each bloom is a double (${petals.length})`);
+  // 0.9.204: each double is its own painter (drawPeonyBloom), so count the calls
+  const P=plantDef('peony'), H=plantVisualH(P);
+  const blooms=spyCalls('drawPeonyBloom',()=>stemMoundOps('peony','Summer'));
+  assertEqual(blooms.length,P.look.flowerStems,'every flowering stem carries a double in full bloom');
   // blooms ride the top of the foliage rather than lollipop stalks above it
-  assert(Math.min(...petals.map(o=>o.a[1]))>-H*1.15, 'no bloom floats above the plant');
-  assert(spanX(petals)>=H*0.9, 'the blooms spread across the mound');
+  assert(Math.min(...blooms.map(a=>a[2]))>-H*1.15, 'no bloom floats above the plant');
+  const xs=blooms.map(a=>a[1]);
+  assert(Math.max(...xs)-Math.min(...xs)>=H*0.9, 'the blooms spread across the mound');
   assertEqual(stemMoundOps('peony','Winter').length, 0, 'a herbaceous peony is cut to the ground: nothing, not even a shadow');
 });
 
@@ -3398,6 +3401,85 @@ test('the lupines, pinks, blanket flowers and Baptisias added in 0.9.163 are in 
   for (const v of ['whitewild','yellowwild','dwarfblue']) assertEqual(plantDef('baptisia',v).nativeTo.join(),'north-america',`baptisia ${v}: a native species`);
   for (const k of ['cheddarpink','maidenpink','cottagepink','sweetwilliam','fringedpink']) assert(PLANTS[k].nativeTo.includes('europe'),`${k}: a European pink`);
   for (const k of ['russelllupine','borderpink','gaillardiagrand']) assertEqual(PLANTS[k].provenance,'hybrid',`${k}: a garden hybrid`);
+});
+/* The 0.9.204 redraw of four plants that drew as other plants: the garden peony,
+   the perennial cornflower, the spiderworts and queen of the prairie. Each head is
+   a painter of its own, so these spy on the painter and read what it was asked
+   to draw: how many, in which phase (1 flower, 0 bud, -1 seed), and where. */
+function spyCalls(name,fn){
+  const saved=globalThis[name], calls=[];
+  globalThis[name]=function(){ calls.push([...arguments]); return saved.apply(this,arguments); };
+  try { fn(); } finally { globalThis[name]=saved; }
+  return calls;
+}
+const QUIET_CTX=new Proxy({},{
+  get(o,p){ if (p in o) return o[p];
+    if (p==='createLinearGradient'||p==='createRadialGradient') return ()=>({addColorStop(){}});
+    return ()=>{}; },
+  set(o,p,v){ o[p]=v; return true; }
+});
+const quietDraw=(k,season,v,bl,seed=101)=>drawPlant(QUIET_CTX,0,0,k,1,season,seed,0,v||null,bl);
+test('a peony opens a few doubles at a time among round buds, and sets pods after', () => {
+  const P=plantDef('peony'), n=P.look.flowerStems;
+  const early=spyCalls('drawPeonyBloom',()=>quietDraw('peony','Summer',null,0.3));
+  const buds=spyCalls('drawPeonyBud',()=>quietDraw('peony','Summer',null,0.3));
+  assertEqual(early.length,Math.ceil(n*0.3),'early in the bloom only a few are open');
+  assert(buds.length>=n-early.length,`the rest are still buds (${buds.length})`);
+  // a rising bloom adds flowers and never moves one already open
+  const full=spyCalls('drawPeonyBloom',()=>quietDraw('peony','Summer',null,1));
+  for (const a of early) assert(full.some(b=>b[1]===a[1]&&b[2]===a[2]&&b[3]===a[3]),'an open flower stays where it was');
+  // after the bloom no flower and no bud; fall's rusty mound carries the pods
+  assertEqual(spyCalls('drawPeonyBloom',()=>quietDraw('peony','Fall',null,1)).length,0,'no flower in fall');
+  assert(spyCalls('drawPeonyPods',()=>quietDraw('peony','Fall',null,1)).length>=2,'a few pods in fall');
+  // a double's heart in its own colour: 'Duchesse de Nemours' is butter at the centre
+  const D=plantDef('peony','duchessedenemours');
+  assert(spyCalls('drawPeonyBloom',()=>quietDraw('peony','Summer','duchessedenemours',1)).every(a=>a[5]===D.sea.Summer.eye),'its heart colour reaches every flower');
+});
+test('a perennial cornflower is a leafy stem to each fringed head, in a black-edged cup', () => {
+  const P=plantDef('perennialcornflower'), sn=P.look.stems;
+  assertEqual(P.form,'cone','it stands on leafy stems, not wiry pincushion stalks');
+  const heads=spyCalls('drawCornflowerHead',()=>quietDraw('perennialcornflower','Summer',null,1));
+  assertEqual(heads.length,sn,'one head to a stem');
+  assert(heads.every(a=>a[6]===1),'all in flower at full bloom');
+  // before the bloom the stems are not up: a spring rosette of grey leaves
+  assertEqual(spyCalls('drawCornflowerHead',()=>quietDraw('perennialcornflower','Spring',null,0)).length,0,'no stems in early spring');
+  assert(spyCalls('drawLeaf',()=>quietDraw('perennialcornflower','Spring',null,0)).length>=P.look.leaves,'but the rosette is there');
+  // the cup alone in bud, a straw cup and a brush of dry florets in seed
+  const half=spyCalls('drawCornflowerHead',()=>quietDraw('perennialcornflower','Summer',null,0.4));
+  assert(half.some(a=>a[6]===1)&&half.some(a=>a[6]===0),'part way through the bloom, flowers and buds');
+  assert(spyCalls('drawCornflowerHead',()=>quietDraw('perennialcornflower','Fall',null,1)).every(a=>a[6]===-1),'seed heads in fall');
+  assertEqual(spyCalls('drawCornflowerHead',()=>quietDraw('perennialcornflower','Winter',null,1)).length,0,'only the low rosette in winter');
+  // the stems are leafy
+  const leaves=spyCalls('drawLeaf',()=>quietDraw('perennialcornflower','Summer',null,1));
+  assert(leaves.length>=P.look.leaves+sn*P.look.stemLeaves,`leaves up the stems (${leaves.length})`);
+});
+test('a spiderwort is leafy stems ending in an umbel of buds, a few three-petalled flowers out at once', () => {
+  for (const k of ['spiderwort','prairiespiderwort']){
+    const P=plantDef(k), L=P.look;
+    const heads=spyCalls('drawSpiderwortHead',()=>quietDraw(k,'Summer',null,1));
+    assertEqual(heads.length,L.stems,`${k}: an umbel on every stem`);
+    assert(heads.every(a=>a[6]===1),`${k}: all flowering at full bloom`);
+    // the long leaves clasp the stem and arch over (drawLeaf's bow is the arch)
+    const arches=spyCalls('drawLeaf',()=>quietDraw(k,'Summer',null,1)).filter(a=>a[7]&&Math.abs(a[7].bow)===0.34);
+    assertEqual(arches.length,L.stems*L.stemLeaves,`${k}: arching leaves up every stem`);
+    assert(arches.every(a=>a[4]>a[2]-1),`${k}: each leaf's tip hangs no higher than where it leaves the stem`);
+    assert(spyCalls('drawSpiderwortHead',()=>quietDraw(k,'Fall',null,1)).every(a=>a[6]===-1),`${k}: capsules in fall`);
+    assertEqual(spyCalls('drawLeaf',()=>quietDraw(k,'Winter',null,1)).length,0,`${k}: gone below ground in winter`);
+  }
+});
+test('queen of the prairie is a mound of jagged leaves under leafy stems and branched plumes', () => {
+  const P=plantDef('filipendula'), L=P.look;
+  assertEqual(spyCalls('drawParasolLeaf',()=>quietDraw('filipendula','Summer',null,1)).length,L.leaves,'big lobed basal leaves');
+  assert(L.lobes>=7 && L.lobeDepth>=0.5,'cut deep into seven or more lobes');
+  const heads=spyCalls('drawFilipendulaHead',()=>quietDraw('filipendula','Summer',null,1));
+  assertEqual(heads.length,L.stems,'a plume on every stem');
+  assert(heads.every(a=>a[5]===1),'all in flower at full bloom');
+  // spring is leaves and growing stems; seed from late summer, brown in winter
+  assertEqual(spyCalls('drawFilipendulaHead',()=>quietDraw('filipendula','Spring',null,0)).length,0,'no plumes in spring');
+  const fall=spyCalls('drawFilipendulaHead',()=>quietDraw('filipendula','Fall',null,1));
+  assert(fall.length===L.stems && fall.every(a=>a[5]===-1&&a[4].seed===P.sea.Fall.seed),'rosy-tan seed in fall');
+  assert(spyCalls('drawFilipendulaHead',()=>quietDraw('filipendula','Winter',null,1)).every(a=>a[4].seed===P.sea.Winter.seed),'brown seed in winter');
+  assert(P.sea.Summer.eye && P.sea.Summer.eye!==P.sea.Summer.bloom,'deep rose buds over the pale pink flowers');
 });
 /* The 0.9.164 smokebush audit: the smoke is a panicle of silky hairs at every
    shoot tip (drawSmokePlumes), and a coppiced smokebush is its own choice. A
@@ -28967,7 +29049,7 @@ test('a low rosette draws no stray highlight in the air above it', () => {
   assert(basalFoliageOnly(PLANTS.cuckooflower.look),'cuckoo flower opts in');
   assert(basalFoliageOnly(PLANTS.umbrellaplant.look),'a parasol does by its leaf style');
   assert(basalFoliageOnly(PLANTS.purplepitcherplant.look),'and a pitcher plant');
-  assert(!basalFoliageOnly(PLANTS.filipendula.look),'a leafy plant keeps them');
+  assert(!basalFoliageOnly(PLANTS.phlox.look),'a leafy plant keeps them');
   assert(!basalFoliageOnly(PLANTS.taro.look),'and so does the older bloomStemsOnly plant, which must not change');
   assert(!basalFoliageOnly(undefined),'nor does it throw on no look');
   const H=plantVisualH(PLANTS.cuckooflower);

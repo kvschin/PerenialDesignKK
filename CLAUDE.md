@@ -10099,6 +10099,39 @@ pinks 0.3-0.5, sweet William 0.84, blanket flowers 0.26-0.44, Baptisia unchanged
 Prairie Moon, RHS); `dev/lupine-pink-hydrangea-review.html` shows every choice in four seasons, its
 heads close up and at true scale, with `?check` and `?bench`.
 
+**Peonies, perennial cornflower, the spiderworts and queen of the prairie (0.9.204)**, four plants
+that drew as other plants, redrawn from photographs through the year (Wikimedia Commons) and MBG
+Plant Finder's descriptions. All opt-in: every other plant draws call for call as before (58,560
+drawings compared), and no size, zone or bloom month changed. *Peony* (`flowerStyle:'peony'` on the
+leafy-stem mound; `drawPeonyHeads`, `drawPeonyBloom`, `drawPeonyBud`, `drawPeonyPods`): each double
+is a ball of crumpled petals over a ring of broad guard petals flaring out and down, its petal edges a
+dark gap and a lit edge scattered on a spiral, its heart in the season's `eye` ('Duchesse de Nemours'
+butter-yellow). It was two rings of flat petals round a bead, face up, a pink saucer on the leaves.
+The share of stems the bloom has reached are open (which first is a hash of the stem, so a rising
+bloom adds flowers and never moves one), the rest carry round green buds showing their colour at the
+top, one flower in three has a side bud, and after the bloom about half the stems hold a star of
+beaked pods. Red-brown stems (`stem`), rusty-bronze fall leaves (MBG: "may turn rusty orange").
+*Perennial cornflower* left the pincushion form for `cone` with `flowerStyle:'cornflower'`
+(`drawCornflowerHead`): `rays` long thin tubes, each flaring into a narrow funnel split into four
+fingers, round a raised red-purple tuft (`eye`), in an egg of bracts fringed black (`fringe`); a bud is
+the cup alone, a seed head a straw cup with a pale brush. Leafy stems of alternate lance leaves, and
+`bloomStemsOnly:'seed'`, so before flowering and in winter it is a grey-green rosette. *Spiderwort*
+(both; `flowerStyle:'spiderwort'`, `drawSpiderwortHead`; `stemLeafStyle:'arch'` in the cone form's
+stem-leaf pass): long channelled blue-green leaves clasp the stem and arch over, placed by a hash so
+the random stream after a stem does not move, and each stem ends in an umbel of nodding buds held in
+two long bracts with one to `open` three-petalled flowers out, a violet puff and six yellow anthers
+in each; capsules in fall, `dormantWhenBare` in winter. It was a three-rayed daisy with a yellow disc on
+a bare stalk. *Queen of the prairie* (`umbelStyle:'filipendula'`, `drawFilipendulaHead`): a mound of
+big seven-lobed parasol leaves, palmate leaves up the stems, and on each stem a branched panicle whose
+twigs end in knots of tiny flowers in three lights over a froth of stamens, deep rose buds (`eye`) at
+the top and tips opening to pale pink as the bloom rises, rosy-tan seed in fall and brown in winter,
+the snow on top of the plume. It was a small dome of dots over a grassy tuft; its parasol leaves make
+`basalFoliageOnly` true, so it no longer draws the closing highlight strokes. Bake costs (headless
+Chrome, before -> after): peony 0.21-0.30 -> 0.30-0.39 ms in flower, cornflower 0.19-0.20 -> 0.35-0.39,
+Ohio spiderwort 0.19 -> 0.26, queen of the prairie 0.19 -> 0.87 in flower (Joe Pye is 0.75) and 0.70
+in seed. `dev/peony-cornflower-review.html` shows each in four seasons, its heads close up and at true
+scale, with `?check` and `?bench`. Meadowsweet, the other Filipendula, keeps its old drawing.
+
 **Smoke plumes and the coppiced smokebush (0.9.164).** *The smoke* (`look.smoke`;
 `drawSmokePlumes`, `smokeSite`, `smokeAim`, `shrubSmoke`, `treeSmoke`, draw.js) was four
 leaf-sized ovals per twig tip, which read as pink confetti on the leaves. A smokebush's smoke is
