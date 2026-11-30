@@ -894,7 +894,7 @@ function resetNewGardenState(){
   game.startHere=null;   // and with the start-here checklist fresh
   for (const L of GAME_LAYERS) game[L.k]=L.array?[]:{};
   game.schemes=[]; game.schemeActive=null;
-  game.freePlanting=false;
+  game.freePlanting=false; game.closePlanting=false;
   game.buildingDraft=null; game.buildingStyleDraft=normalizeBuildingStyle();
   game.houseDraft=defaultDraft();
   game.layerVis=defaultLayerVis(); game.underlay=null; game.photoEditing=false;
@@ -2973,7 +2973,7 @@ function quitToMenu(){
   show('menuScreen');
 }
 function openGardenMenu(){
-  syncSchemeLabel();
+  syncSchemeLabel(); syncClosePlantingRow();
   // the first row on show: View brief in a daily garden, the planting list otherwise
   const gm=openOverlay('gardenMenu','.gm-body .gm-row:not(.hidden)');
   // anchor the dropdown right under the menu button, right-aligned to the action
@@ -3343,6 +3343,15 @@ if ($('settingsScreen')) $('settingsScreen').onclick=e=>{
    beside Plant filters and Design plan); switching lives on the top-bar chip,
    which only exists once there is something to switch between. */
 function syncSchemeLabel(){ hudText('schemeLbl',String(schemeCount())); }
+// the garden menu's Close planting row: what it is set to, in words and to a screen reader
+function syncClosePlantingRow(){
+  const b=$('btnClosePlanting'); if (!b) return;
+  const on=!!game.closePlanting;
+  hudText('closeLbl', on ? 'On: twice the perennials' : 'Off');
+  b.setAttribute('aria-pressed', on?'true':'false');
+  b.title = on ? 'Close planting is on: perennials stand two or three to a tile and are ordered at twice the catalog\'s density'
+               : 'Plant perennials closer: two or three to a tile, and twice as many on the planting list';
+}
 function renderSchemeManager(){
   const list=$('schemeList'); if (!list) return;
   list.innerHTML='';
@@ -3396,6 +3405,8 @@ function openSchemeManager(){
   openOverlay('schemeScreen','.scheme-pick');
 }
 if ($('btnSchemes')) $('btnSchemes').onclick=openSchemeManager;
+// a switch, so the menu stays open and the row says what it is now; the garden behind it changes
+if ($('btnClosePlanting')) $('btnClosePlanting').onclick=()=>{ setClosePlanting(!game.closePlanting); syncClosePlantingRow(); };
 if ($('btnSchemeClose')) $('btnSchemeClose').onclick=()=>closeOverlay('schemeScreen');
 if ($('btnSchemeNewEmpty')) $('btnSchemeNewEmpty').onclick=()=>{ if (createScheme(false)) renderSchemeManager(); };
 if ($('btnSchemeNewCopy')) $('btnSchemeNewCopy').onclick=()=>{ if (createScheme(true)) renderSchemeManager(); };

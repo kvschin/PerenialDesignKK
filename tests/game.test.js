@@ -8486,7 +8486,7 @@ test('the garden menu is grouped rows with a pinned footer, and the photo row is
   // every row leads with an icon the sprite really has
   const sprite = html.slice(html.indexOf('class="ui-icon-sprite"'), html.indexOf('</svg>', html.indexOf('class="ui-icon-sprite"')));
   const rows = [...menu.matchAll(/<button class="gm-row[^"]*"[^>]*>(.*?)<\/button>/g)];
-  assert(rows.length === 12, `twelve rows, found ${rows.length}`);
+  assert(rows.length === 13, `thirteen rows, found ${rows.length}`);
   for (const [, inner] of rows) {
     const use = inner.match(/^<svg class="ui-icon" aria-hidden="true"><use href="#(ui-[a-z-]+)">/);
     assert(use && sprite.includes(`id="${use[1]}"`), `a row leads with a sprite icon: ${inner.slice(0, 80)}`);
@@ -33229,6 +33229,151 @@ test('water put under a perennial, or taken away, is a change to its scene recor
   assert(terrainRecWater({k:'water'}) && !terrainRecWater({k:'water',removed:true}) && !terrainRecWater(undefined) && !terrainRecWater({k:'bed'}));
   // and an undo that restores it
   assert(/terrainRecWater\(before\.terrain\[k\]\)!==terrainRecWater\(game\.terrain\[k\]\)/.test(String(applySnapshot)), 'an undo asks the same of the tiles it moved');
+});
+
+/* Close planting (0.9.199): a garden's own choice to plant its perennials at
+   twice the catalog's density. Its tiles draw two or three clumps and every
+   document counts to match. */
+function withClosePlanting(fn){ const was=game.closePlanting; game.closePlanting=true; try{ return fn(); } finally { game.closePlanting=was; } }
+
+test('a garden planted close counts its perennials at twice the density, and nothing else', () => {
+  setup(21,21);
+  assertEqual(game.closePlanting, false, 'a garden is not planted close unless its gardener says so');
+  const cone=plantDef('echinacea'), oak=plantDef('whiteoak'), crocus=plantDef('crocus'), grass=plantDef('bluestem'), sedge=plantDef('pennsedge');
+  const lily=PLANT_KEYS.map(k=>plantDef(k)).find(P=>P.type==='water'), shrub=PLANT_KEYS.map(k=>plantDef(k)).find(P=>P.type==='shrub'), vine=PLANT_KEYS.map(k=>plantDef(k)).find(P=>P.type==='vine');
+  const all=[cone,oak,crocus,grass,sedge,lily,shrub,vine];
+  const open=all.map(P=>plantsForStand(P,9));
+  for (const P of all){ assertEqual(plantingDensity(P), 1, P.name+': the catalog\'s density'); assertEqual(closeClumps(P), 1); assertEqual(plantingSpaceShown(P), P.space); }
+  withClosePlanting(()=>{
+    for (const P of [cone,grass,sedge]){
+      assertEqual(plantingDensity(P), CLOSE_PLANTING.DENSITY, P.name+': a grass, sedge or perennial is planted close');
+      for (const n of [1,4,9,40,333]) assertEqual(plantsForStand(P,n), Math.ceil(n*TILE_IN*TILE_IN*2/(P.space*P.space)), P.name+': exactly twice the density over '+n+' tiles');
+      assertEqual(plantingSpaceShown(P), Math.max(1,Math.round(P.space/Math.SQRT2)), 'and its spacing prints as that density\'s, to the inch');
+      assert(plantingSpaceShown(P)<P.space, 'closer than the catalog\'s');
+    }
+    [oak,crocus,lily,shrub,vine].forEach(P=>{
+      assertEqual(plantingDensity(P), 1, P.name+' ('+P.type+') is not planted closer');
+      assertEqual(plantsForStand(P,9), open[all.indexOf(P)], P.name+': counted as before');
+      assertEqual(plantingSpaceShown(P), P.space); assertEqual(closeClumps(P), 1);
+    });
+    // the clumps a tile draws follow the spacing: a plant set two feet apart or more is still one to a tile
+    const f=sp=>closeClumps({type:'forb',space:sp});
+    assertEqual([6,10,12].map(f).join(), '3,3,3', 'a foot apart or closer: three');
+    assertEqual([13,15,18,23].map(f).join(), '2,2,2,2', 'the usual eighteen inches: two');
+    assertEqual([24,30,36].map(f).join(), '1,1,1', 'two feet or more: one');
+    assertEqual(closeClumps({type:'grass',space:18}), 2); assertEqual(closeClumps({type:'bulb',space:4}), 1);
+  });
+  // the density is what is kept whole: 2 x 324 / 18^2 is exactly 2 a tile, never 3
+  assertEqual(plantsForTiles(1,18,2), 2); assertEqual(plantsForTiles(7,18,2), 14); assertEqual(plantsForTiles(7,18), 7); assertEqual(plantsForTiles(7,18,0), 7);
+});
+
+test('the planting list, the plan and the estimate count a close garden the same way', () => {
+  setup(21,21);
+  for (let dy=0;dy<3;dy++) for (let dx=0;dx<3;dx++) setTile('plants',(4+dx)+','+(4+dy),{s:'echinacea',d:-400,t:1});
+  setTile('plants','15,15',{s:'whiteoak',d:-4000,t:1});
+  for (let dx=0;dx<3;dx++) setTile('bulbs',(10+dx)+',4',{s:'crocus',d:-400,t:1});
+  const P=plantDef('echinacea'), open=plantingQuantities(), openRow=exportRows().find(r=>r.name===P.name);
+  assertEqual(open['echinacea|'], plantsForTiles(9,P.space)); assertEqual(openRow.space, P.space);
+  withClosePlanting(()=>{
+    const q=plantingQuantities(), row=exportRows().find(r=>r.name===P.name);
+    assertEqual(q['echinacea|'], plantsForTiles(9,P.space,2), 'the plan\'s own numbers double');
+    assertEqual(q['whiteoak|'], open['whiteoak|'], 'the tree is still one tree');
+    assertEqual(q['crocus|'], open['crocus|'], 'and the bulbs what they were');
+    assertEqual(row.order, q['echinacea|'], 'the planting list orders what the plan counts');
+    assertEqual(row.space, plantingSpaceShown(P), 'at the spacing it prints');
+    assertEqual(row.count, 9, 'over the same nine tiles');
+  });
+  assertEqual(JSON.stringify(plantingQuantities()), JSON.stringify(open), 'off again, it is as it was');
+  // every document that prints a count or a spacing asks the one question
+  const io=readRepoFile('js/io.js');
+  assert(/plantMeasure\(plantingSpaceShown\(def\)\)\} o\.c\./.test(io), 'the plan\'s schedule prints the spacing the garden is planted at');
+  assert(/plantsForTiles\(n,P\.space,plantingDensity\(P\)\)/.test(String(existingRows)), 'what is already there is counted the same way');
+  assert(/plantsForTiles\(bedKeys\.size,armed\.space,plantingDensity\(armed\)\)/.test(readRepoFile('js/commands.js')), 'and so is a selection\'s estimate');
+  assert(/Close planting is on/.test(String(openExport)), 'and the list says why its numbers are what they are');
+  assert(!/plantsForTiles\([^)]*\.space\)/.test(io+readRepoFile('js/commands.js')+readRepoFile('js/tray.js')), 'no document counts at the bare catalog spacing');
+});
+
+test('a tile of a garden planted close draws two or three clumps, and the scene is rebuilt when that changes', () => {
+  setup(21,21);
+  forgetSharedLooks();
+  const base=herbChoices().filter(c=>!c.v && groundLeafOf(c.P));
+  const tight=base.find(c=>c.P.space<=12), usual=base.find(c=>c.P.space===18), wide=base.find(c=>c.P.space>=24);
+  assert(tight && usual && wide, 'the catalog has all three spacings');
+  const lay=(x,y,c)=>{ setTile('terrain',x+','+y,{k:'bed',c:'soil',t:1}); setTile('plants',x+','+y,{s:c.key,d:-400,t:1}); };
+  lay(3,3,tight); lay(6,3,usual); lay(9,3,wide);
+  setTile('pots','12,10',{style:'terracotta',size:'p18',t:1}); setTile('plants','12,10',{s:usual.key,d:-400,t:1});
+  setTile('plants','15,15',{s:'whiteoak',d:-4000,t:1}); setTile('bulbs','6,3',{s:'crocus',d:-400,t:1});
+  const at=(x,y,k)=>scene.ents.find(e=>e.kind===(k||SCENE_K.PLANT) && e.x===x && e.y===y);
+  try{
+    buildScene(800,600);
+    assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '1,1,1', 'one plant a tile until it is turned on');
+    const r0=game.sceneRev, rev0=game.rev;
+    assertEqual(setClosePlanting(true), true); assertEqual(game.closePlanting, true);
+    assert(game.sceneRev>r0, 'turning it on moves the scene'); assert(game.rev>rev0 && game.dirty, 'and is a change to save');
+    assertEqual(setClosePlanting(true), false, 'turning it on twice is nothing');
+    buildScene(800,600);
+    assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '3,2,1', 'three, two and one, by spacing');
+    assertEqual(at(12,10).gnd, 0, 'a pot is still one plant'); assertEqual(at(15,15).gnd, 0, 'a tree is still a tree');
+    assertEqual(at(6,3,SCENE_K.BULB).gnd, 7, 'and the bulbs under them keep their own clumps');
+    assertEqual(plantTileGnd(6,3,game.plants['6,3']), 2, 'a selection\'s ghost asks the same');
+    // the key and the box
+    const e=at(6,3);
+    assert(/#2~$/.test(e.kTail), 'its key says two clumps on leafy ground: '+e.kTail);
+    const one=plantDrawBox(usual.P,usual.key,1), two=plantTileBox(usual.P,usual.key,1,2);
+    assert(two.halfW>one.halfW && two.top>one.top && two.bot>one.bot && two.halfW>=GROUND_LEAF.HALF && two.bot>=GROUND_LEAF.BOT, 'and its sprite is the tile\'s box, which holds the leafy ground too');
+    assertEqual(JSON.stringify(clumpDetail(undefined,2)), '{"clumps":2}');
+    const r1=game.sceneRev;
+    assertEqual(setClosePlanting(false), true); assert(game.sceneRev>r1);
+    buildScene(800,600);
+    assertEqual([at(3,3).gnd,at(6,3).gnd,at(9,3).gnd].join(), '1,1,1', 'and off again is one a tile');
+  } finally { game.closePlanting=false; forgetSharedLooks(); }
+});
+
+test('the clumps of a close tile stay inside the box its sprite is baked into', () => {
+  const bad=[]; let checked=0;
+  withClosePlanting(()=>{
+    const all=herbChoices().filter(c=>closeClumps(c.P)>1);
+    assert(all.length>500, 'most perennials draw more than one clump: '+all.length);
+    for (let i=0;i<all.length;i+=9){
+      const {key,v,P}=all[i], n=closeClumps(P), box=plantTileBox(P,key,1,n);
+      const season=SEASONS.find(sn=>!AMBIENCE[sn].snow && P.sea[sn] && P.sea[sn].fol); if (!season) continue;
+      for (const seed of [7122,90001]){
+        const e=plantDrawExtent(key,v||undefined,season,seed,1,undefined,{clumps:n});
+        if (!(e.x1>e.x0)) continue;
+        checked++;
+        const over=Math.max(e.x1-box.halfW, -box.halfW-e.x0, -box.top-e.y0, e.y1-box.bot);
+        if (over>0) bad.push(key+(v?'.'+v:'')+' '+season+' over by '+over.toFixed(1));
+      }
+    }
+  });
+  assert(checked>100, 'the check drew something: '+checked+' tiles');
+  assertEqual(bad.slice(0,6).join(' | '), '', 'every close tile fits the box its sprite is baked into');
+});
+
+test('close planting is saved with its garden, travels in its file, and a new garden starts without it', () => {
+  setup(15,15);
+  try{
+    const b0=buildSaveBlob();
+    assert(!Object.prototype.hasOwnProperty.call(b0,'close'), 'an ordinary garden saves no such field');
+    game.closePlanting=true;
+    const b1=buildSaveBlob();
+    assertEqual(b1.close, true, 'a close garden says so');
+    assertEqual(gardenFileProblem({pocketPrairie:1,v:1,world:b1}), null, 'and its file imports');
+    assert(/invalid planting data/.test(String(gardenFileProblem({pocketPrairie:1,v:1,world:Object.assign({},b1,{close:'yes'})}))), 'a file that says it some other way is refused');
+    assert(/game\.closePlanting=s\.close===true;/.test(String(loadSolo)), 'a loaded garden takes its own answer, and an older one is not close');
+    resetNewGardenState();
+    assertEqual(game.closePlanting, false, 'a new garden is planted at the catalog\'s spacing');
+  } finally { game.closePlanting=false; }
+});
+
+test('the garden menu has a Close planting switch that says what it is set to', () => {
+  const html=readRepoFile('index.html');
+  assert(/<button class="gm-row gm-two" id="btnClosePlanting" type="button" aria-pressed="false">/.test(html) && /<span class="gm-val" id="closeLbl">Off<\/span>/.test(html), 'a row of its own under This garden');
+  assert(html.indexOf('id="btnClosePlanting"')>html.indexOf('id="btnSchemes"') && html.indexOf('id="btnClosePlanting"')<html.indexOf('id="btnGardenGuide"'), 'after Planting schemes, before Help');
+  const src=readRepoFile('js/screens.js');
+  assert(/\$\('btnClosePlanting'\)\.onclick=\(\)=>\{ setClosePlanting\(!game\.closePlanting\); syncClosePlantingRow\(\); \};/.test(src), 'a press flips it and the row says so');
+  assert(/function openGardenMenu\(\)\{\s*syncSchemeLabel\(\); syncClosePlantingRow\(\);/.test(src), 'and the menu opens on the truth');
+  assert(/aria-pressed/.test(String(syncClosePlantingRow)) && /hudText\('closeLbl'/.test(String(syncClosePlantingRow)), 'in words and to a screen reader');
 });
 
 test('a bulb tile baked small is one sprig set down at every spot', () => {

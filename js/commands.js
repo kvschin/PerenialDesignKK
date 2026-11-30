@@ -3216,7 +3216,7 @@ function selectionEstimate(r=game.sel,depthIn=3,items=game.selItems){
     w,h,widthFt:w*TILE_IN/12,heightFt:h*TILE_IN/12,areaSqFt:tileAreaSqFt(w*h),
     bedTiles:bedKeys.size,bedAreaSqFt:bedArea,edgeFt:materialPerimeterFt(bedKeys),
     mulchCuYd:mulchYards(bedArea,depthIn),soilCuYd:soil.cuYd,raisedTiles:soil.tiles,plants,bulbs,
-    armedName:armed&&armed.name,approxPlants:armed&&bedKeys.size?plantsForTiles(bedKeys.size,armed.space):null,
+    armedName:armed&&armed.name,approxPlants:armed&&bedKeys.size?plantsForTiles(bedKeys.size,armed.space,plantingDensity(armed)):null,
   };
 }
 function replacementGroup(D){
@@ -3767,6 +3767,20 @@ function locatedGroundDiff(prev,next,out){
    null where a house or footprint moved (no tiles say where), or false past
    GROUND_DAMAGE_CAP, which is far too much to point at. */
 let snapshotGroundTiles=null;
+/* Close planting on or off for this garden (CLOSE_PLANTING, world.js). A
+   setting, like the edge style: not an undo step. Every perennial's tile
+   changes what it draws, so the scene is rebuilt, and the change crossfades as
+   a layer toggle does. */
+function setClosePlanting(on){
+  on=!!on;
+  if (!!game.closePlanting===on) return false;
+  if (typeof requestViewFade==='function' && game.inGarden) requestViewFade('layer');
+  game.closePlanting=on;
+  markModelChanged(); game.sceneRev++;
+  toast(on ? 'Close planting on. Perennials stand two or three to a tile, and the planting list orders twice as many.'
+           : 'Close planting off. One plant a tile, and the planting list is back to catalog spacing.');
+  return true;
+}
 function applySnapshotGround(before){
   snapshotGroundTiles=null;
   /* Houses and building footprints are UNLOCATED. A footprint joins the organic

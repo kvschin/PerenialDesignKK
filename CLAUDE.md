@@ -9184,6 +9184,32 @@ garden opens in the same 2.85 s, pans the same at 120% (script 3.1 -> 3.3ms, 66 
 the tile's; most plants' boxes already held the patch. Firefox stayed accelerated (6,640 frames), `webkit-check` is clean,
 `test:skips` stale 0, the release checks pass. Not measured on a phone or tablet. Seven tests, 33 deliberate breaks caught.
 
+**Close planting (0.9.199;** `CLOSE_PLANTING`, `closePlantedDef`, `plantingDensity`, `plantingSpaceShown`, `closeClumps`,
+world.js; `setClosePlanting`, commands.js; `syncClosePlantingRow`, screens.js; `#btnClosePlanting`**).** A garden's own
+choice, off unless its gardener turns it on (the garden menu's **Close planting** row under This garden: a switch, so the
+menu stays open and the row says what it is set to). The catalog's spacing is a nursery's, each plant given room to reach its
+spread; a naturalistic border is planted closer, and the Detroit recreation held half the real garden's plants (finding 8).
+In a garden planted close a grass, sedge or perennial is counted at TWICE the density on every document, and its tile draws
+two or three clumps. Kevin picked this as an option, with leafy ground for every garden, so existing lists do not change.
+*Counting.* `plantsForTiles` takes a density and `plantsForStand` passes `plantingDensity(def)`, so the stand labels, the
+schedule, the planting list, what is already there and a selection's estimate all double together. It is the density that is
+kept whole (2 x 324 / 18^2 is exactly 2 a tile; a spacing divided by root 2 and squared again is not), and the spacing a
+document prints is that density's to the nearest inch (`plantingSpaceShown`: 18 in reads 13). Bulbs already draw and bill
+the clump they are; trees, shrubs and climbers are counted one by one; water plants are left. The list's note says it is on.
+*Drawing.* `plantTileGnd` returns `closeClumps(P)`: three for a plant set a foot apart or closer, two up to two feet, one from
+two feet. That count is the record's `gnd`, so the tile is drawn by the machinery a bulb tile's clumps use (one leafy ground,
+then each sprig from a seed of its own; a small bake stamps one sprig), keyed `#n~`, boxed by `plantTileBox`, shared as a
+look far out. Turning it on or off moves `sceneRev` and crossfades like a layer toggle; it is a setting, not an undo step.
+*Saved* as `close:true` only where it is on, so an ordinary garden's file is what it was; an import refuses a `close` that is
+not a boolean; a new garden starts without it.
+Measured on the 16,000-plant garden against leafy ground alone (headless Chrome, 1440x900): the list orders 25,512
+perennials where it ordered 12,920 (the real garden holds 26,737) and the garden draws 23,971 clumps for 13,618; it opens in
+the same time; at 120% frames are level and sprite memory is 97MB against 67; at 50% the median frame is level, one in twenty
+drops a refresh, sharp after a zoom is 1.4 s against 0.9, memory 55MB against 48; the whole view is unchanged. **The memory is
+the cost**: a tile of clumps is baked into the tile's box, and on an iPad that is a risk nobody has measured, which is one
+reason it is a choice. Firefox stays accelerated on a close garden (6,450 frames, pans 150-165 fps) and `webkit-check` is
+clean on one. Six tests, 24 deliberate breaks caught.
+
 **Bamboo names three species (0.9.127, audit D08).** It was one record, latin
 'Fargesia / Phyllostachys selections', whose choices ('Clumping bamboo', 'Golden
 groove', 'Black bamboo') named no plant. Now: `bamboo` is yellow groove bamboo

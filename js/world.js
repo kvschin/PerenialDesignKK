@@ -79,9 +79,35 @@ function calibrateUnderlayDistance(u,a,b,knownFt){
 function markUnderlayChanged(){ game.dirty=true; game.underlayRev=(game.underlayRev||0)+1; }
 function tileAreaSqFt(n){ return Math.max(0,+n||0)*TILE_IN*TILE_IN/144; }
 function mulchYards(areaSqFt,depthIn){ return Math.max(0,+areaSqFt||0)*(Math.max(0,+depthIn||0)/12)/27; }
-function plantsForTiles(n,spaceIn){
+function plantsForTiles(n,spaceIn,density){
   const cells=Math.max(0,+n||0), spacing=Math.max(1,+spaceIn||TILE_IN);
-  return Math.ceil(cells*TILE_IN*TILE_IN/(spacing*spacing));
+  return Math.ceil(cells*TILE_IN*TILE_IN*(density>0?density:1)/(spacing*spacing));
+}
+/* Close planting (0.9.199): a garden's own choice, off unless its gardener
+   turns it on (game.closePlanting, saved as `close`). The catalog's spacing is
+   a nursery's: each plant given room to reach its full spread. A naturalistic
+   border is planted closer than that so it knits in a season or two, and the
+   one this was measured against holds about twice what the catalog's spacing
+   gives for its area. So in a garden planted close, a grass, sedge or
+   perennial is counted at TWICE the density (seven tenths of the spacing) on
+   every document, and its tile draws two or three clumps (closeClumps; the
+   renderer's plantTileGnd). Bulbs already draw and bill the clump they are;
+   trees, shrubs and climbers are counted one by one; water plants are left.
+   It is the DENSITY that is kept whole, so quantities are exact; the spacing a
+   document prints is that density's spacing to the nearest inch. */
+const CLOSE_PLANTING={DENSITY:2};
+function closePlantedDef(P){ return !!game.closePlanting && !!P && (P.type==='grass'||P.type==='sedge'||P.type==='forb'); }
+function plantingDensity(P){ return closePlantedDef(P) ? CLOSE_PLANTING.DENSITY : 1; }
+// the spacing a plant is set at in this garden, in whole inches, as a document prints it
+function plantingSpaceShown(P){
+  const sp=P && P.space;
+  return closePlantedDef(P) && sp>0 ? Math.max(1,Math.round(sp/Math.sqrt(CLOSE_PLANTING.DENSITY))) : sp;
+}
+// the clumps one tile of it draws: a plant set two feet apart or more is still one to a tile
+function closeClumps(P){
+  if (!closePlantedDef(P)) return 1;
+  const sp=+P.space||TILE_IN;
+  return sp>=24 ? 1 : sp>12 ? 2 : 3;
 }
 /* How many plants ONE stand takes — the number the plan's own label carries,
    and therefore the unit every quantity on every document is summed from
@@ -90,7 +116,7 @@ function plantsForTiles(n,spaceIn){
    stand, because you plant a stand at a time and cannot buy four tenths of a
    plant twelve times over. */
 function plantsForStand(def,tiles){
-  return isIndividualDef(def) ? Math.max(0,+tiles||0) : plantsForTiles(tiles,def&&def.space);
+  return isIndividualDef(def) ? Math.max(0,+tiles||0) : plantsForTiles(tiles,def&&def.space,plantingDensity(def));
 }
 /* Is this tile plain LAWN — the one thing a bed or path edge is free to wander
    into? Everything else is a line the design has to run up to exactly: the
@@ -501,6 +527,7 @@ const game = {
   matrix:false,                                      // scatter at real spacing across a painted region (flows around what's there)
   woodyAge:'new',                                    // age trees/shrubs plant at: new | young | mature (design defaults mature)
   freePlanting:false,                                // herbaceous plants can sit off the tile center
+  closePlanting:false,                               // perennials at twice the catalog's density (CLOSE_PLANTING)
   edgeStyle:'organic',                               // terrain edge look: organic (smoothed) | formal (crisp tiles)
   eraseMode:'all',                                   // erase: all | plant | bulb | terrain
   buildingEditMode:'add',                            // footprint editor: add | remove | rename

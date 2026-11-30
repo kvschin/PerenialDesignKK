@@ -655,6 +655,7 @@ function buildSaveBlob(){
      filter load applies, one step earlier; the live maps keep their tombstones
      and their identity (undo snapshots and sceneStale read those). */
   for (const L of GAME_LAYERS) blob[L.k]=L.array ? game[L.k] : compactSoloMap(game[L.k]);   // plants/bulbs/terrain/elevation/fences/lights/firepits/boulders/houses
+  if (game.closePlanting) blob.close=true;   // only where it is on: an ordinary garden saves as it always did
   const challenge=normalizeDailyChallenge(game.challenge); if(challenge)blob.challenge=challenge;
   // where the garden was being looked at (view.js): reopened there, not re-centred
   const view=typeof gardenViewNow==='function' ? gardenViewNow() : null; if (view) blob.view=view;
@@ -892,6 +893,7 @@ function gardenFileProblem(env){
   const string=(o,k)=>o[k]===undefined || typeof o[k]==='string';
   const number=(o,k)=>o[k]===undefined || (typeof o[k]==='number' && Number.isFinite(o[k]));
   if (!string(w,'name') || !string(w,'app') || !string(w,'mode')) return 'This garden has invalid name or version data.';
+  if (w.close!==undefined && typeof w.close!=='boolean') return 'This garden has invalid planting data.';
   if (['rot','siteNorthDeg','startTs','elapsedMs','savedAt','dayOffset','wv'].some(k=>!number(w,k)) ||
       (has('rot') && (!Number.isInteger(w.rot) || w.rot<0 || w.rot>3))) return 'This garden has invalid view or time data.';
   // Off-plot integer records are retained for legacy saves; enormous or
@@ -1040,6 +1042,7 @@ async function loadSolo(id){
   // row, which would silently arm the eraser, so name the default explicitly.
   game.lawnStyle=lawnStyleId(s.lawnStyle||'meadow');
   game.freePlanting=!!s.freePlanting;
+  game.closePlanting=s.close===true;
   game.fenceDraft=normalizeFenceDraft(s.fenceDraft);
   game.lightDraft=normalizeLightDraft(s.lightDraft);
   game.firepitDraft=normalizeFirepitDraft(s.firepitDraft);
@@ -1099,7 +1102,7 @@ function exportRows(){
       nativeStatus:nativeStatusText(P,region), provenance:provenanceLabel(P), count:n,
       localNative:LOCAL_NATIVE_UNKNOWN,
       areaFt:Math.round(n*(TILE_IN/12)*(TILE_IN/12)*10)/10,
-      space:P.space,
+      space:plantingSpaceShown(P),   // the spacing it is set at in THIS garden (closer where planted close)
       // one definition of "how many plants does this planting take", shared
       // with the plan's per-stand labels and its schedule
       order:order[ck]||0};
@@ -1733,7 +1736,7 @@ function existingRows(){
     if (p && !p.removed && p.s && p.ex){ const id=p.s+'|'+(p.v||''); plants[id]=(plants[id]||0)+1; } } });
   for (const id in plants){
     const [sp,v]=id.split('|'), P=plantDef(sp,v||null), n=plants[id];
-    const q=isIndividualDef(P) ? n : Math.max(1,plantsForTiles(n,P.space));
+    const q=isIndividualDef(P) ? n : Math.max(1,plantsForTiles(n,P.space,plantingDensity(P)));
     rows.push({kind:'Plant', name:P.name, count:`${q} plant${q>1?'s':''}`, n:q, detail:''});
   }
   rows.sort((a,b)=>b.n-a.n);
@@ -1778,8 +1781,9 @@ function openExport(){
       <th>Species</th><th>Planted</th><th>${areaUnit()}</th><th>Spacing</th><th>To order</th></tr></thead>
       <tbody>${tr}</tbody>
       <tfoot><tr><td>Total</td><td>${tot.c}</td><td>${areaNumberText(tot.f)}</td><td></td><td>${tot.o}</td></tr></tfoot></table></div>
-      <p class="note">"To order" converts planted ground to plants at each species' recommended
-      spacing. Native status is compared with ${nativeRegionLabel(activeFilters().nativeRegion)}; origin and horticultural provenance remain separate facts.</p>${hardHtml}${exHtml}`;
+      <p class="note">"To order" converts planted ground to plants at ${game.closePlanting
+        ? 'the spacing shown. Close planting is on, so grasses, sedges and perennials are set at about seven tenths of their recommended spacing, twice as many plants'
+        : 'each species\' recommended\n      spacing'}. Native status is compared with ${nativeRegionLabel(activeFilters().nativeRegion)}; origin and horticultural provenance remain separate facts.</p>${hardHtml}${exHtml}`;
   }
   openOverlay('exportScreen','#btnPrint');
 }
@@ -3739,7 +3743,7 @@ function drawPlanSchedule(ctx,g,y0,sched,shared){
     ctx.fillStyle='#2c241c'; ctx.textAlign='right';
     ctx.fillText(String(shared.qty[id]||0),xQty+wQty,cy);
     ctx.textAlign='left'; ctx.fillStyle='#6e5f48';
-    ctx.fillText(planFitText(ctx,`${plantMeasure(def.space)} o.c.`,wSpace),xSpace,cy);
+    ctx.fillText(planFitText(ctx,`${plantMeasure(plantingSpaceShown(def))} o.c.`,wSpace),xSpace,cy);
     cy+=row.h-PLAN_ROW_H;
   });
 }

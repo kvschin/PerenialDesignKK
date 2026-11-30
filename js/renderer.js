@@ -2968,13 +2968,15 @@ function bulbTileClumps(x,y,p){ return potAt(x,y) ? 0 : bulbClumps(plantDef(p.s,
 /* A perennial's tile as the garden draws it: 0 the plant's own picture and
    nothing else (a pot, a water tile, a woody plant or a climber), else the
    number of clumps standing in the ground there, which is what lays leafy
-   ground under them (tileCovers, draw.js). One today. The scene's record and a
-   selection's ghost both ask, so the two ask for one sprite. */
+   ground under them (tileCovers, draw.js). One, or in a garden planted close
+   two or three (closeClumps, world.js), drawn through the machinery a bulb
+   tile's clumps use. The scene's record and a selection's ghost both ask, so
+   the two ask for one sprite. */
 function plantTileGnd(x,y,p){
   const P=p && plantDef(p.s,p.v);
   if (!P || !(P.type==='grass'||P.type==='sedge'||P.type==='forb')) return 0;
   if (potAt(x,y) || tileTerrain(x,y)==='water') return 0;
-  return 1;
+  return closeClumps(P);   // one, or the two or three of a garden planted close (world.js)
 }
 /* A bulb tile baked small: ONE sprig drawn, then set down at each of the tile's
    spots, every other one mirrored. Seven sprigs drawn one by one tripled what a
