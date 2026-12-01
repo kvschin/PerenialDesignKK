@@ -7595,6 +7595,278 @@ function treeCrownHW(hb, v){
   const f=Math.pow(Math.max(0, 1-Math.pow(d,e)), 1/e), lo=lower ? hb.lo : 0;
   return lo+(1-lo)*f;
 }
+/* ---------- tree leaves (0.9.210) ----------
+   A habit tree's crown was a pile of smooth ovals, one fill each, so an oak, a
+   maple and a willow were the same balloons in different greens. Now each of
+   those masses is a CLUMP OF THE TREE'S OWN LEAVES: the old oval, smaller and
+   darker, as the shade inside the clump, and over it leaves scattered through
+   the clump, lit by where they sit in it (lighter toward the light), the ones
+   near its edge reaching past it so the clump's outline is leafy. A willow's
+   masses are strands of narrow leaves hanging from them instead.
+   Which leaf is a fact about the plant, read from TREE_LEAF_GENUS and
+   TREE_LEAF_SPECIES (plants.js) or a record's look.treeLeaf: a FORM from
+   TREE_LEAF_FORMS and optional words after it (gloss, flutter, droop, size=,
+   under:#hex). treeLeafOf resolves and keeps it per definition object.
+   Three rules keep it a drawing of the same tree:
+   - The masses are where they were: drawTreeHabit's streams, positions,
+     colours and the fall palette are untouched; blob() hands each mass here
+     (tlPush) instead of filling it, and drawTreeLeaves draws them once the
+     crown's masses are known.
+   - A mass's leaves come from a stream of its own, seeded by its place, and
+     how many a mass gets is worked out from the crown's whole budget of masses
+     (nLeaf), not from how many are drawn. So a mass keeps its leaves as the
+     crown fills in through spring and thins through fall.
+   - Each leaf's tip stays within REACH of its mass's oval, the oval every box
+     and test was built round.
+   Cost is held three ways. A form has a leaf BUDGET for the whole tree (the
+   leaves grow when a big crown spreads it thin), the leaves fill a path per
+   tone and colour (layered in three, so a clump in front still covers the one
+   behind), and the detail follows the size the leaf is drawn at on the device:
+   under LOD_PX a lobed leaf is drawn as its plain outline, and under MIN_PX
+   (a library thumbnail, a far zoom) the masses are the old ovals, which is all
+   a pixel or two can show. `?treeleaf=0` (TREE_LEAF.on) draws the old crown. */
+const TREE_LEAF={ on: typeof location==='undefined' || !/[?&]treeleaf=0(&|$)/.test(location.search||''),
+  LOD_PX:10, MIN_PX:2, REACH:1.2, BODY:11, LIT:16, JIT:10 };
+// the shaded middle of a clump, as a share of its oval, by the crown's texture
+const TL_BASE={fine:0.55, medfine:0.6, medium:0.62, coarse:0.7};
+// one side of a leaf, base (0,0) to tip (1,0), mirrored into a closed outline (u along, v across, in leaf lengths)
+function tlMirror(side){ const out=side.slice(); for (let i=side.length-4;i>=2;i-=2) out.push(side[i],-side[i+1]); return out; }
+/* A palmate leaf: n lobes spread over `span` radians round a centre 0.44 along
+   it, the side lobes shorter by `taper`, the cuts between them `sinus` of the
+   way in, and the notch where the stalk joins behind the centre. */
+function tlStar(n,sinus,span,taper,w){
+  const cu=0.44, R=0.56, pts=[], rad=a=>R*(1-taper*Math.abs(a)/(span/2));
+  const P=(a,r)=>pts.push(cu+Math.cos(a)*r, Math.sin(a)*r);
+  P(Math.PI, R*sinus*0.5);
+  for (let i=0;i<n;i++){
+    const a=-span/2+span*i/Math.max(1,n-1);
+    if (i) { const am=a-span/Math.max(1,n-1)/2; P(am, (rad(am))*sinus); }
+    // w: a leaflet's half-width in radians, so a compound leaf's leaflets are broad, not points
+    if (w){ P(a-w, rad(a)*0.62); P(a, rad(a)); P(a+w, rad(a)*0.62); }
+    else P(a, rad(a));
+  }
+  return pts;
+}
+/* type q2: two curves, widest at wAt. quad: one side as quadratic curves
+   [cu,cv,u,v] (v in half-widths), mirrored. poly: a closed outline in leaf
+   lengths, scaled across by wid. lo: the plain form drawn in its place when the
+   lobes would be under LOD_PX. */
+const TREE_LEAF_FORMS={
+  oval:     {type:'q2', wAt:0.48, wid:0.52, len:0.50, n:16, budget:1200},
+  ovate:    {type:'q2', wAt:0.34, wid:0.62, len:0.44, n:18, budget:1300},
+  obovate:  {type:'q2', wAt:0.64, wid:0.50, len:0.58, n:13, budget:1000},
+  round:    {type:'q2', wAt:0.46, wid:0.80, len:0.46, n:15, budget:1100},
+  lance:    {type:'q2', wAt:0.40, wid:0.26, len:0.56, n:16, budget:1200},
+  heart:    {type:'quad', wid:0.90, len:0.50, n:15, budget:900, lo:'round',
+             seg:[-0.18,0.55,0.12,0.95, 0.45,1.25,0.72,0.60, 0.90,0.25,1.00,0.00]},
+  oak:      {type:'quad', wid:0.64, len:0.56, n:20, budget:800, lo:'oval',
+             seg:[0.03,0.40,0.14,0.34, 0.18,1.00,0.32,0.52, 0.42,1.10,0.54,0.56, 0.66,1.00,0.77,0.46, 0.93,0.76,1.00,0.00]},
+  oakpoint: {type:'poly', wid:1, len:0.56, n:18, budget:800, lo:'oval',
+             pts:tlMirror([0,0, 0.10,0.05, 0.16,0.26, 0.26,0.12, 0.38,0.34, 0.50,0.13, 0.64,0.32, 0.76,0.12, 0.88,0.20, 1,0])},
+  oaktooth: {type:'poly', wid:1, len:0.54, n:18, budget:800, lo:'oval',
+             pts:tlMirror([0,0, 0.10,0.12, 0.18,0.20, 0.24,0.16, 0.32,0.28, 0.38,0.22, 0.46,0.30, 0.52,0.24, 0.60,0.30, 0.66,0.22, 0.74,0.26, 0.80,0.17, 0.88,0.16, 1,0])},
+  star:     {type:'poly', wid:1, len:0.50, n:18, budget:800, lo:'round', pts:tlStar(5,0.42,4.4,0.22)},
+  starcut:  {type:'poly', wid:1, len:0.48, n:18, budget:800, lo:'round', pts:tlStar(7,0.20,4.9,0.30)},
+  starsilver:{type:'poly', wid:1, len:0.52, n:18, budget:800, lo:'round', pts:tlStar(5,0.26,4.4,0.25)},
+  starred:  {type:'poly', wid:1, len:0.46, n:18, budget:850, lo:'round', pts:tlStar(5,0.55,3.6,0.45)},
+  starvine: {type:'poly', wid:1, len:0.46, n:18, budget:800, lo:'round', pts:tlStar(9,0.74,5.0,0.20)},
+  stargum:  {type:'poly', wid:1, len:0.48, n:18, budget:800, lo:'round', pts:tlStar(5,0.30,4.5,0.12)},
+  starfig:  {type:'poly', wid:1, len:0.56, n:14, budget:800, lo:'round', pts:tlStar(5,0.50,4.0,0.30)},
+  starhaw:  {type:'poly', wid:0.9, len:0.44, n:18, budget:900, lo:'ovate', pts:tlStar(5,0.66,3.2,0.35)},
+  hand:     {type:'poly', wid:1, len:0.62, n:14, budget:800, lo:'round', pts:tlStar(5,0.12,4.2,0.30,0.3)},
+  saddle:   {type:'poly', wid:1, len:0.52, n:15, budget:800, lo:'round',
+             pts:tlMirror([0,0, 0.04,0.18, 0.25,0.36, 0.42,0.26, 0.62,0.40, 0.82,0.30, 0.96,0.16, 0.86,0])},
+  fan:      {type:'poly', wid:1, len:0.48, n:18, budget:900, lo:'obovate',
+             pts:tlMirror([0,0, 0.45,0.04, 0.62,0.30, 0.82,0.48, 0.98,0.36, 1.02,0.12, 0.90,0])},
+  pinnate:  {type:'poly', wid:1, len:0.70, n:14, budget:800, lo:'lance',
+             pts:tlMirror([0,0, 0.08,0.03, 0.14,0.20, 0.24,0.06, 0.32,0.24, 0.42,0.07, 0.52,0.25, 0.62,0.08, 0.72,0.23, 0.82,0.08, 0.95,0.12, 1,0])},
+  frond:    {type:'poly', wid:1, len:0.62, n:22, budget:1000, lo:'lance', droop:0.4,
+             pts:tlMirror([0,0, 0.15,0.10, 0.27,0.05, 0.43,0.14, 0.56,0.06, 0.73,0.115, 1,0])},
+  spiny:    {type:'poly', wid:1, len:0.50, n:16, budget:850, lo:'oval',
+             pts:tlMirror([0,0, 0.10,0.12, 0.18,0.10, 0.28,0.26, 0.38,0.17, 0.50,0.29, 0.62,0.18, 0.74,0.26, 0.85,0.12, 1,0])},
+  willow:   {type:'q2', wAt:0.40, wid:0.16, strands:4, per:10, budget:1500, droop:1},
+};
+const _tlForm=new WeakMap();
+// the leaf form a tree draws: look.treeLeaf, its binomial, its genus, else by texture
+function treeLeafSpec(P){
+  const L=P.look||{};
+  if (L.treeLeaf) return L.treeLeaf;
+  // hybrid marks dropped, so Acer × freemanii is 'Acer freemanii'
+  const w=String(P.latin||'').split(/\s+/).filter(t=>t && t!=='x' && t!=='×');
+  if (typeof TREE_LEAF_SPECIES!=='undefined'){
+    const sp=TREE_LEAF_SPECIES[w[0]+' '+(w[1]||'')]; if (sp) return sp;
+    const g=TREE_LEAF_GENUS[w[0]]; if (g) return g;
+  }
+  return L.texture==='fine' ? 'ovate' : L.texture==='coarse' ? 'obovate' : 'oval';
+}
+function treeLeafParse(spec, texture){
+  const words=String(spec).trim().split(/\s+/), base=TREE_LEAF_FORMS[words[0]];
+  if (!base) return null;
+  const F=Object.assign({id:words[0], size:1, base:TL_BASE[texture]||0.62}, base);
+  for (const w of words.slice(1)){
+    if (w==='gloss') F.gloss=true;
+    else if (w==='flutter') F.flutter=true;
+    else if (w.startsWith('droop')) F.droop=w.includes('=') ? +w.split('=')[1] : 0.4;
+    else if (w.startsWith('size=')) F.size=+w.slice(5);
+    else if (w.startsWith('under:')) F.under=w.slice(6);
+    else if (w.startsWith('silver:')) F.silver=w.slice(7);
+  }
+  if (F.lo) F.loForm=TREE_LEAF_FORMS[F.lo];
+  return F;
+}
+function treeLeafOf(P){
+  if (!P) return null;
+  let F=_tlForm.get(P);
+  if (F===undefined){ F=treeLeafParse(treeLeafSpec(P), (P.look||{}).texture); _tlForm.set(P,F); }
+  return F;
+}
+// the masses drawTreeHabit asked for, in its order: x, y, turn, tone, size, colour, layer
+const TL_MASS=420;
+const _tlX=new Float64Array(TL_MASS), _tlY=new Float64Array(TL_MASS), _tlRot=new Float64Array(TL_MASS),
+  _tlT=new Float64Array(TL_MASS), _tlE=new Float64Array(TL_MASS), _tlC=new Uint8Array(TL_MASS), _tlG=new Uint8Array(TL_MASS);
+let _tlN=0;
+const _tlCols=[];
+function tlReset(){ _tlN=0; _tlCols.length=0; }
+function tlPush(x,y,rot,tone,e,col,layer){
+  if (_tlN>=TL_MASS) return;
+  let ci=_tlCols.indexOf(col); if (ci<0){ if (_tlCols.length>=60) ci=0; else { ci=_tlCols.length; _tlCols.push(col); } }
+  const n=_tlN++; _tlX[n]=x; _tlY[n]=y; _tlRot[n]=rot; _tlT[n]=tone; _tlE[n]=e; _tlC[n]=ci; _tlG[n]=layer;
+}
+// a mass's own stream, seeded by its place (mulberry32, without a closure per mass)
+let _tlS=0;
+function tlRnd(){ _tlS=(_tlS+0x6D2B79F5)|0; let t=Math.imul(_tlS^(_tlS>>>15),1|_tlS); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }
+// item scratch: kind (0 leaf, 1 gloss, 2 body oval, 3 strand), x, y, a, b, len, hw, bucket
+const TL_ITEMS=6000;
+const _tiK=new Uint8Array(TL_ITEMS), _tiX=new Float64Array(TL_ITEMS), _tiY=new Float64Array(TL_ITEMS), _tiA=new Float64Array(TL_ITEMS),
+  _tiB=new Float64Array(TL_ITEMS), _tiL=new Float64Array(TL_ITEMS), _tiW=new Float64Array(TL_ITEMS), _tiQ=new Uint16Array(TL_ITEMS), _tiO=new Uint16Array(TL_ITEMS);
+let _tiN=0, _tlLeaves=0;
+const _tlCnt=new Uint32Array(3*4096), _tlStart=new Uint32Array(3*4096), _tlUsed=new Uint16Array(3*4096);
+// bucket: pass (0 bodies and strands, 1 leaves, 2 gloss) x colour x tone in steps of 4
+function tlBucket(pass,ci,tone){ const t=Math.round(tone/4)+32; return pass*4096+ci*64+(t<0?0:t>63?63:t); }
+function tlAdd(k,x,y,a,b,len,hw,q){ if (_tiN>=TL_ITEMS) return; const n=_tiN++; _tiK[n]=k; _tiX[n]=x; _tiY[n]=y; _tiA[n]=a; _tiB[n]=b; _tiL[n]=len; _tiW[n]=hw; _tiQ[n]=q; }
+function tlLeafPath(ctx,F,x0,y0,c,s,len,hw){
+  if (F.type==='q2'){
+    const m=F.wAt, mx=x0+c*m*len, my=y0+s*m*len, nx=-s*hw*2, ny=c*hw*2;
+    ctx.moveTo(x0,y0); ctx.quadraticCurveTo(mx+nx,my+ny,x0+c*len,y0+s*len); ctx.quadraticCurveTo(mx-nx,my-ny,x0,y0);
+  } else if (F.type==='quad'){
+    const S=F.seg;
+    ctx.moveTo(x0,y0);
+    for (let j=0;j<S.length;j+=4) ctx.quadraticCurveTo(x0+c*S[j]*len-s*S[j+1]*hw, y0+s*S[j]*len+c*S[j+1]*hw, x0+c*S[j+2]*len-s*S[j+3]*hw, y0+s*S[j+2]*len+c*S[j+3]*hw);
+    for (let j=S.length-4;j>=0;j-=4){
+      const eu=j ? S[j-2] : 0, ev=j ? S[j-1] : 0;
+      ctx.quadraticCurveTo(x0+c*S[j]*len+s*S[j+1]*hw, y0+s*S[j]*len-c*S[j+1]*hw, x0+c*eu*len+s*ev*hw, y0+s*eu*len-c*ev*hw);
+    }
+    ctx.closePath();
+  } else {
+    const p=F.pts, w=hw;
+    for (let j=0;j<p.length;j+=2){
+      const px=x0+c*p[j]*len-s*p[j+1]*w, py=y0+s*p[j]*len+c*p[j+1]*w;
+      j ? ctx.lineTo(px,py) : ctx.moveTo(px,py);
+    }
+    ctx.closePath();
+  }
+}
+/* Draw the masses tlPush collected. nAll: every mass the crown could carry
+   (drawTreeHabit's nLeaf), which the budget is shared by, so a mass keeps its
+   leaves whatever else is drawn; bw, bh: a mass's half-size; tops: the crown's
+   own lit direction is already in each mass's tone. */
+function drawTreeLeaves(ctx, F, nAll, bw, bh, contrast, seed){
+  const n=_tlN;
+  if (!n) return;
+  const m=typeof ctx.getTransform==='function' ? ctx.getTransform() : null;
+  const dev=m && typeof m.a==='number' ? Math.hypot(m.a,m.b) : 1;
+  const leafPx=bw*(F.len||0.5)*(F.size||1)*dev*0.85;
+  if (leafPx<TREE_LEAF.MIN_PX){
+    // a pixel or two: the old ovals, which is all that shows
+    for (let i=0;i<n;i++){ ctx.fillStyle=shade(_tlCols[_tlC[i]],_tlT[i]); ctx.beginPath(); ctx.ellipse(_tlX[i],_tlY[i],bw*_tlE[i],bh*_tlE[i],_tlRot[i],0,7); ctx.fill(); }
+    return;
+  }
+  const lod=leafPx<TREE_LEAF.LOD_PX && F.loForm, LF=lod ? F.loForm : F;
+  const per=F.strands ? F.strands*(F.per+1) : F.n;
+  const k=Math.min(1, F.budget/(Math.max(n,nAll)*per)), sk=Math.sqrt(Math.max(k,0.25));
+  const nL=F.strands ? 0 : Math.max(5,Math.round(F.n*k)), grow=F.strands ? 1 : 1/sk;
+  const nS=F.strands ? Math.max(2,Math.round(F.strands*Math.sqrt(k))) : 0, nPer=F.strands ? Math.max(5,Math.round(F.per*Math.sqrt(k))) : 0;
+  const C=contrast, cols=_tlCols, nCol=cols.length;
+  let under=-1, silver=-1;
+  if (F.under){ under=cols.indexOf(F.under); if (under<0 && cols.length<62){ under=cols.length; cols.push(F.under); } }
+  if (F.silver && cols.length+nCol<=63){ silver=cols.length; for (let i=0;i<nCol;i++) cols.push(mixCol(cols[i],F.silver,0.5)); }
+  const reach=TREE_LEAF.REACH, droop=F.droop||0, size=F.size||1, base=F.base||0.62;
+  _tlLeaves=0;
+  for (let g=0;g<3;g++){
+    _tiN=0;
+    for (let i=0;i<n;i++){
+      if (_tlG[i]!==g) continue;
+      const mx=_tlX[i], my=_tlY[i], rx=bw*_tlE[i], ry=bh*_tlE[i], rot=_tlRot[i], cr=Math.cos(rot), sr=Math.sin(rot), tone=_tlT[i], ci=_tlC[i];
+      _tlS=(seed ^ Math.imul(Math.round(mx*4),73856093) ^ Math.imul(Math.round(my*4),19349663))|0;
+      if (F.strands){
+        // a willow's curtain: strands falling from the mass, narrow leaves down them
+        const vert=Math.abs(sr)>0.7, top=vert ? my-rx*0.9 : my-ry*0.6, fall=vert ? rx*2.6 : ry*2.2, sp=(vert ? ry : rx)*0.7;
+        for (let sN=0;sN<nS;sN++){
+          const sx=mx+(nS>1 ? (sN-(nS-1)/2)/((nS-1)/2) : 0)*sp+(tlRnd()-0.5)*bw*0.1, sw=(tlRnd()-0.5)*0.5, Ls=fall*(0.75+0.4*tlRnd());
+          const ex=sx+sw*Ls*0.3, ey=top+Ls;
+          tlAdd(3,sx,top,ex,ey,0,0,tlBucket(0,ci,tone-16*C));
+          const ll=Ls*0.22/Math.sqrt(Math.max(k,0.3));
+          for (let j=0;j<nPer;j++){
+            const t=0.12+0.88*(j/nPer)+(tlRnd()-0.5)*0.05, px=sx+(ex-sx)*t, py=top+(ey-top)*t;
+            const side=j%2 ? 1 : -1, ang=Math.PI/2+side*(0.35+tlRnd()*0.25)-sw*0.3;
+            const ul=(side<0 ? 0.5 : -0.4)+(t<0.5 ? 0.3 : -0.2), sv=silver>=0 && tlRnd()<0.28;
+            const len=ll*(0.8+0.4*tlRnd());
+            tlAdd(0,px,py,Math.cos(ang),Math.sin(ang),len,len*LF.wid*0.5,tlBucket(1,sv ? silver+ci : ci,tone+(ul*12+(tlRnd()-0.5)*10)*C));
+            _tlLeaves++;
+          }
+        }
+        continue;
+      }
+      // 1. the clump's shade: its oval, smaller and darker
+      tlAdd(2,mx,my,rx*base,ry*base,rot,0,tlBucket(0,ci,tone-TREE_LEAF.BODY*C));
+      // 2. leaves through it, hanging from their twigs every which way, lit by where they sit
+      for (let j=0;j<nL;j++){
+        const a=tlRnd()*6.2832, rr=Math.sqrt(tlRnd())*0.95, ca=Math.cos(a), sa=Math.sin(a);
+        const ox=ca*rx*rr, oy=sa*ry*rr, wx=ox*cr-oy*sr, wy=ox*sr+oy*cr, wl=Math.hypot(wx,wy)||1, ra=tlRnd()*6.2832;
+        let ang=Math.atan2(wy/wl*0.55+0.35+Math.sin(ra)*0.75, wx/wl*0.55+Math.cos(ra)*0.75)+(tlRnd()-0.5)*(F.flutter ? 1.0 : 0.4);
+        if (droop){ const d=Math.PI/2; ang+=Math.atan2(Math.sin(d-ang),Math.cos(d-ang))*droop; }
+        const len=(rx+ry)*0.5*F.len*size*grow*(0.8+0.4*tlRnd()), hw=len*LF.wid*(LF.type==='poly' ? 1 : 0.5);
+        const c=Math.cos(ang), s=Math.sin(ang);
+        let bx=mx+wx-c*len*0.4, by=my+wy-s*len*0.4;
+        // the tip stays within REACH of the mass's oval
+        const tx=bx+c*len-mx, ty=by+s*len-my, lx=tx*cr+ty*sr, ly=-tx*sr+ty*cr, q=Math.hypot(lx/(rx*reach),ly/(ry*reach));
+        if (q>1){ const f=1-1/q; bx-=tx*f; by-=ty*f; }
+        const ul=(wx/Math.max(rx,ry))*LIT.x+(wy/Math.max(rx,ry))*LIT.y;
+        let t=tone+(ul*TREE_LEAF.LIT+(tlRnd()-0.5)*TREE_LEAF.JIT)*C, cc=ci;
+        if (under>=0 && wy>0.45*ry && rr>0.65 && tlRnd()<0.2){ cc=under; t=-8; }
+        tlAdd(0,bx,by,c,s,len,hw,tlBucket(1,cc,t)); _tlLeaves++;
+        if (F.gloss && ul>0.25 && cc===ci) tlAdd(1,bx+c*len*0.2,by+s*len*0.2,c,s,len*0.55,len*0.05,tlBucket(2,ci,t+26));
+      }
+    }
+    if (!_tiN) continue;
+    // the layer by bucket: shade and strands, then leaves, then gloss; darker tones first
+    _tlCnt.fill(0); for (let q=0;q<_tiN;q++) _tlCnt[_tiQ[q]]++;
+    let acc=0, nu=0;
+    for (let p=0;p<3;p++) for (let t=0;t<64;t++) for (let c=0;c<64;c++){ const b=p*4096+c*64+t; if (_tlCnt[b]){ _tlStart[b]=acc; acc+=_tlCnt[b]; _tlUsed[nu++]=b; } }
+    for (let q=0;q<_tiN;q++) _tiO[_tlStart[_tiQ[q]]++]=q;
+    let o=0;
+    for (let u=0;u<nu;u++){
+      const b=_tlUsed[u], o1=o+_tlCnt[b], col=shade(cols[((b%4096)/64)|0], ((b%64)-32)*4);
+      let strokes=false;
+      ctx.fillStyle=col; ctx.beginPath();
+      for (let q=o;q<o1;q++){
+        const it=_tiO[q], kd=_tiK[it];
+        if (kd===2){ ctx.moveTo(_tiX[it]+_tiA[it]*Math.cos(_tiL[it]),_tiY[it]+_tiA[it]*Math.sin(_tiL[it])); ctx.ellipse(_tiX[it],_tiY[it],_tiA[it],_tiB[it],_tiL[it],0,7); }
+        else if (kd===3) strokes=true;
+        else tlLeafPath(ctx, kd===1 ? TREE_LEAF_FORMS.oval : LF, _tiX[it],_tiY[it],_tiA[it],_tiB[it],_tiL[it],_tiW[it]);
+      }
+      ctx.fill();
+      if (strokes){
+        ctx.beginPath();
+        for (let q=o;q<o1;q++){ const it=_tiO[q]; if (_tiK[it]!==3) continue;
+          ctx.moveTo(_tiX[it],_tiY[it]); ctx.quadraticCurveTo(_tiX[it]+(_tiA[it]-_tiX[it])*0.2,_tiY[it]+(_tiB[it]-_tiY[it])*0.5,_tiA[it],_tiB[it]); }
+        ctx.strokeStyle=col; ctx.lineWidth=Math.max(0.6,bw*0.025); ctx.stroke();
+      }
+      o=o1;
+    }
+  }
+  cols.length=nCol;
+}
 /* Segment scratch: x0,y0,cx,cy,x1,y1,width,depth. drawPlant runs per frame on
    the procedural path, so the limbs are staged here rather than as arrays. */
 const TH_STRIDE=8, TH_MAX=720;
@@ -7602,7 +7874,7 @@ const _thSeg=new Float64Array(TH_STRIDE*TH_MAX);
 /* Draw a habit tree's limbs and (in leaf) its crown. Returns the twig tips as
    [x,y,parentX,parentY] in a spread-out order, for the flower and fruit passes,
    and snow anchors along the limbs. `nLeaf` is the blob budget. */
-function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix, leafAmt, dropping){
+function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix, leafAmt, dropping, leafForm){
   // leafAmt < 1: leaves coming out in spring. The crown is see-through, so the
   // limbs and the twig fringe draw as in winter, and the leaves are small
   // tufts at the twig tips that grow into clumps; the inner mass and the
@@ -7941,9 +8213,13 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
       litFill(ctx, 0, yMid, Math.max(W,half)*0.85, shade(S.fol,-30), 24, -22);
       ctx.restore();
     }
-    const blob=(x,y,rot,tone,e,col)=>{
+    // a crown of leaves (drawTreeLeaves): each mass is handed over and drawn once all are known
+    const TLF=leafForm && TREE_LEAF.on ? leafForm : null;
+    if (TLF) tlReset();
+    const blob=(x,y,rot,tone,e,col,layer)=>{
       const hw=hwAt(y)-bw*0.35;
       if (Math.abs(x)>hw) x=hw>0 ? Math.sign(x)*hw : 0;
+      if (TLF){ tlPush(x,y,rot,tone,e,col||S.fol,layer||0); return; }
       ctx.fillStyle=shade(col||S.fol,tone);
       ctx.beginPath(); ctx.ellipse(x,y,bw*e,bh*e,rot,0,7); ctx.fill();
     };
@@ -7960,7 +8236,7 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
       // of its own, and skipping it would recolour every mass after this one
       const rot=droop ? (leaf()-0.5)*droop*2 : leaf()*Math.PI, tone=(glob(x,y)*20-10)*contrast+(leaf()-0.5)*10, col=colAt(x,y);
       // the inner mass fills in last (and is half gone by mid-drop), a share at each stage
-      if (la>=1 || (i*0.6180339887)%1<(dropping ? la : la*la)) blob(x,y,rot,tone,1,col);
+      if (la>=1 || (i*0.6180339887)%1<(dropping ? la : la*la)) blob(x,y,rot,tone,1,col,0);
     }
     // clumps drawn shadowed side first, so the lit ones overlap them
     const order=Array.from({length:N},(_, i)=>i).sort((a,b)=>glob(tx[a],ty[a])-glob(tx[b],ty[b]));
@@ -7973,7 +8249,7 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
       let cnt=Math.round(per*(r+1))-made; made+=cnt;
       if (cnt<=0) return;
       const cx=hb.weep ? tx[i] : tx[i]+(tx[i]-tpx[i])*0.12, cy=hb.weep ? ty[i] : ty[i]+(ty[i]-tpy[i])*0.12;
-      const rc=rc0*(0.8+leaf()*0.4), ct=(leaf()-0.5)*12, gl=glob(cx,cy)*20, cc=colAt(cx,cy), ph=(i*0.7548776662)%1;
+      const rc=rc0*(0.8+leaf()*0.4), ct=(leaf()-0.5)*12, gl=glob(cx,cy)*20, cc=colAt(cx,cy), ph=(i*0.7548776662)%1, lay=r*2<N ? 1 : 2;
       if (hb.weep && ty[i]>tpy[i]){
         // a hanging spray is longer than it is wide: the blob's long axis
         // turned to the vertical, laid down the strand from the arch to the tip
@@ -7983,7 +8259,7 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
           const t=0.3+0.7*leaf(), u=1-t;
           const px=u*u*x0+2*u*t*qx+t*t*tx[i]+(leaf()-0.5)*bw*0.8, py=u*u*y0+2*u*t*qy+t*t*ty[i];
           const rot=Math.PI/2+(leaf()-0.5)*0.6, tone=(glob(px,py)*20+ct)*contrast+(leaf()-0.5)*10, e=0.9+leaf()*0.2, col=colAt(px,py);
-          if (up(ph)) blob(px,py,rot,tone,e,col);
+          if (up(ph)) blob(px,py,rot,tone,e,col,lay);
         }
         cnt-=hangN; if (cnt<=0) return;
       }
@@ -7998,9 +8274,10 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
       tmp.sort((a,b)=>a[2]-b[2]);
       for (const [dx,dy,ul,rot,e] of tmp){
         const tone=(gl+ul*hb.clump*16+ct)*contrast+(leaf()-0.5)*8;
-        if (up(ph)) blob(cx+dx,cy+dy,rot,tone,e,cc);
+        if (up(ph)) blob(cx+dx,cy+dy,rot,tone,e,cc,lay);
       }
     });
+    if (TLF) drawTreeLeaves(ctx,TLF,nLeaf,bw,bh,contrast,seed);
     if (leafSnow.length) anchors.splice(0,anchors.length,...leafSnow);
   }
 
@@ -16277,7 +16554,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         if (leafAmt<1) drawFallenLeaves(ctx,S.fol,L.fallMix,shR,vs,1-leafAmt,seed);
       }
       const r=drawTreeHabit(ctx,L,LS,habit,H,cw,vs,growth,seed,n,mature&&!!AMBIENCE[season].snow,
-        season==='Fall' ? L.fallMix : null, leafAmt, dropping);
+        season==='Fall' ? L.fallMix : null, leafAmt, dropping, TREE_LEAF.on ? treeLeafOf(P) : null);
       tips=r.tips; snowAnchors=r.snow; crown=r.crown; trLa=leafAmt; trDrop=dropping;
       // how bare the wood the blossom sits on is: no leaves, or leaves coming out
       bare=(!LS.fol || L.twigCanopy) ? 1 : 1-leafAmt;

@@ -12319,4 +12319,36 @@ const GROUND_LEAF_SPECIES = {
   'Vernonia lettermannii':'narrow', 'Zizia aptera':'broad',
 };
 
+/* The leaf a broadleaf tree's crown is built of (draw.js, TREE_LEAF_FORMS and
+   drawTreeLeaves). Like the ground leaf above it is nearly always the genus's:
+   every oak but the red oaks has rounded lobes, every maple is palmate. A value
+   is a form and optional words: gloss (an evergreen's shine), flutter (leaves
+   at loose angles, as a birch's or poplar's move), droop[=x], size=x (leaf
+   length against the form's), under:#hex (a pale or rusty underside showing at
+   the clump's lower edge). A species that differs from its genus goes in
+   TREE_LEAF_SPECIES by its binomial; a record or cultivar may say look.treeLeaf.
+   A test holds every tree to a listed genus or species. */
+const TREE_LEAF_GENUS = {
+  Acer:'star', Aesculus:'hand size=1.45',Amelanchier:'oval size=0.8', Arbutus:'oval gloss', Asimina:'obovate droop size=1.15',
+  Betula:'ovate flutter', Carpinus:'oval size=0.85', Carya:'pinnate', Castanea:'oaktooth size=1.1', Celtis:'ovate',
+  Cercis:'heart', Chilopsis:'lance droop size=1.1', Chionanthus:'oval', Citrus:'oval gloss', Cladrastis:'pinnate',
+  Cornus:'oval', Cotinus:'round', Crataegus:'starhaw', Cydonia:'round', Diospyros:'oval', Eriobotrya:'obovate gloss size=1.25 under:#a3896a',
+  Fagus:'oval', Ficus:'starfig size=1.2', Ginkgo:'fan', Gleditsia:'frond', Gymnocladus:'pinnate', Ilex:'spiny gloss',
+  Juglans:'pinnate', Lagerstroemia:'oval size=0.8', Laurus:'lance gloss', Liquidambar:'stargum', Liriodendron:'saddle',
+  Macadamia:'oval gloss', Magnolia:'obovate', Malus:'oval', Morus:'heart', Nyssa:'obovate gloss',
+  Olea:'lance size=0.85 under:#b9bea6', Oxydendrum:'lance', Parkinsonia:'frond', Persea:'oval gloss size=1.1',
+  Pistacia:'pinnate', Populus:'heart flutter', Prunus:'oval', Punica:'lance gloss size=0.8', Pyrus:'oval gloss',
+  Quercus:'oak', Salix:'willow silver:#c3cbb0',Syringa:'ovate', Tilia:'heart', Ulmus:'oval', Umbellularia:'lance gloss',
+  Ziziphus:'oval gloss size=0.8',
+};
+const TREE_LEAF_SPECIES = {
+  'Acer palmatum':'starcut', 'Acer saccharinum':'starsilver under:#c9d0c6', 'Acer freemanii':'starsilver', 'Acer rubrum':'starred',
+  'Acer circinatum':'starvine', 'Diospyros kaki':'oval gloss size=1.15',
+  'Magnolia grandiflora':'oval gloss size=1.2 under:#7b5a3a', 'Magnolia virginiana':'oval under:#c7cec4',
+  'Prunus persica':'lance', 'Prunus dulcis':'lance', 'Prunus armeniaca':'round', 'Prunus caroliniana':'oval gloss',
+  'Quercus rubra':'oakpoint', 'Quercus muehlenbergii':'oaktooth', 'Quercus virginiana':'oval gloss size=0.7',
+  'Quercus ilex':'oval gloss size=0.7 under:#a9ad9c', 'Quercus suber':'oval size=0.7 under:#aeb0a0',
+  'Quercus agrifolia':'spiny gloss size=0.7',
+};
+
 const PLANT_KEYS = Object.keys(PLANTS);

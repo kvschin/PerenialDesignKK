@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tree leaf review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#221d18;color:#ede5d6;font:14px system-ui}
+header{padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}h1{font-size:18px;margin:0}
+button,select{font:inherit;background:#42372b;color:inherit;border:1px solid #73604a;padding:6px 8px}
+#status{padding:0 16px;font-size:12px;color:#d6c094;margin:0}
+#out{padding:8px 12px}#out canvas{display:block;max-width:none}
+.note{padding:0 16px;margin:0 0 8px;font-size:12px;color:#c7b9a2;max-width:80ch}
+pre{padding:0 16px;font-size:12px;color:#d6c094}
+</style><body>
+<script>
+// The app's modules expect their DOM; stub what the planner would touch, as
+// the other dev review pages do, so only the painters run here.
+(function(){
+  window.__reviewResizeObserver=window.ResizeObserver;
+  window.ResizeObserver=class { observe(){} unobserve(){} disconnect(){} };
+  function noopCtx(){ return new Proxy({}, { get:function(o,p){
+      if(p==='measureText') return function(){return {width:0};};
+      if(p==='createLinearGradient'||p==='createRadialGradient'||p==='createPattern')
+        return function(){return {addColorStop:function(){}};};
+      if(p==='getImageData') return function(){return {data:new Uint8ClampedArray(4)};};
+      if(p in o) return o[p]; return function(){};
+    }, set:function(o,p,v){o[p]=v;return true;} }); }
+  function stub(){
+    var el={ tagName:'DIV', nodeType:1,
+      classList:{add:function(){},remove:function(){},toggle:function(){return false;},contains:function(){return false;}},
+      style:{}, dataset:{}, children:[], width:300, height:150, value:'', textContent:'', innerHTML:'', checked:false,
+      appendChild:function(c){return c;}, append:function(){}, prepend:function(){}, remove:function(){},
+      removeChild:function(c){return c;}, insertBefore:function(c){return c;},
+      setAttribute:function(){}, removeAttribute:function(){}, getAttribute:function(){return null;},
+      querySelector:function(){return stub();}, querySelectorAll:function(){return [];},
+      getContext:function(){return noopCtx();},
+      getBoundingClientRect:function(){return {top:0,left:0,right:0,bottom:0,width:0,height:0};},
+      focus:function(){}, click:function(){}, setPointerCapture:function(){}, releasePointerCapture:function(){},
+      addEventListener:function(){}, removeEventListener:function(){} };
+    return new Proxy(el,{ get:function(o,p){ if(p in o) return o[p];
+        if(typeof p==='symbol') return undefined; return function(){}; },
+      set:function(o,p,v){o[p]=v;return true;} });
+  }
+  var realGet=document.getElementById.bind(document);
+  document.getElementById=function(id){ return realGet(id) || stub(); };
+  window.__realAdd=window.addEventListener; document.__realAdd=document.addEventListener;
+  window.addEventListener=function(){}; document.addEventListener=function(){};
+  window.__realRAF=window.requestAnimationFrame; window.requestAnimationFrame=function(){return 0;};
+})();
+</script>
+<script src="../js/plants.js?v=tl"></script>
+<script src="../js/core.js?v=tl"></script>
+<script src="../js/draw.js?v=tl"></script>
+<script src="../js/world.js?v=tl"></script>
+<script src="../js/view.js?v=tl"></script>
+<script src="../js/renderer.js?v=tl"></script>
+<script src="../js/commands.js?v=tl"></script>
+<script src="../js/input.js?v=tl"></script>
+<script src="../js/io.js?v=tl"></script>
+<script src="../js/collections.js?v=tl"></script>
+<script src="../js/ui.js?v=tl"></script>
+<script src="../js/tray.js?v=tl"></script>
+<script src="../js/photos.js?v=tl"></script>
+<script src="../js/library.js?v=tl"></script>
+<script src="../js/guide.js?v=tl"></script>
+<script src="../js/screens.js?v=tl"></script>
+<script>
+window.addEventListener=window.__realAdd; document.addEventListener=document.__realAdd;
+window.requestAnimationFrame=window.__realRAF; window.ResizeObserver=window.__reviewResizeObserver;
+</script>
+<header><h1>Tree leaves: before and after</h1>
+<label>Trees <select id="group"></select></label>
+<label>Season <select id="season"><option>Spring</option><option selected>Summer</option><option>Fall</option><option>Winter</option></select></label>
+<label>Zoom <select id="scale"><option value="0.4" selected>40% (opening)</option><option value="1">100%</option><option value="2">200%</option></select></label>
+<label><input type="checkbox" id="cmp" checked> before and after</label></header>
+<p id="status">Loading…</p>
+<p class="note">Each tree drawn by drawPlant at the device scale a sprite is baked at, on a lawn strip, so the leaf detail is what the garden would show at that zoom. Before is TREE_LEAF.on off (the old ovals). Query: <code>?group=&amp;season=&amp;scale=&amp;cmp=0|1&amp;per=&amp;only=key,key</code>; <code>?bench=1</code> times a sprite bake of every tree, before and after.</p>
+<section id="out"></section>
+<pre id="bench"></pre>
+<script>
+const Q=new URLSearchParams(location.search);
+const TL_REFS=[];
+for (const k of PLANT_KEYS){ const P=PLANTS[k]; if (P.form==='tree' && P.look && P.look.crown) TL_REFS.push(k); }
+const TL_GROUPS={ 'All':TL_REFS };
+const byForm={};
+for (const k of TL_REFS){ const F=treeLeafOf(plantDef(k)); (byForm[F.id]=byForm[F.id]||[]).push(k); }
+const FAMILY={ Oaks:['oak','oakpoint','oaktooth'], Maples:['star','starcut','starsilver','starred','starvine','stargum','starfig','starhaw','hand'],
+  'Plain leaves':['oval'], 'Ovate, round, heart':['ovate','round','heart'], 'Long leaves':['obovate','lance'],
+  'Compound and odd':['pinnate','frond','saddle','fan','spiny','willow'] };
+for (const [name,ids] of Object.entries(FAMILY)) TL_GROUPS[name]=ids.flatMap(id=>byForm[id]||[]);
+function nameOf(k){ return plantDef(k).name; }
+// one tree at a device scale, on its own canvas
+function shot(k,season,scale,on,seed){
+  const prev=TREE_LEAF.on; TREE_LEAF.on=on;
+  try {
+    const P=plantDef(k), b=plantDrawBox(P,k,1);
+    const w=Math.ceil(b.halfW*2*scale), h=Math.ceil((b.top+b.bot)*scale);
+    const c=document.createElement('canvas'); c.width=w; c.height=h;
+    const x=c.getContext('2d'); x.setTransform(scale,0,0,scale,0,0);
+    const ls=season==='Fall' ? LEAF_FULL : undefined;
+    drawPlant(x,b.halfW,b.top,k,1,season,seed||4242,0,null,1,undefined,ls);
+    return {c, ox:b.halfW*scale, oy:b.top*scale, w, h};
+  } finally { TREE_LEAF.on=prev; }
+}
+function build(){
+  const keysAll=Q.get('only') ? Q.get('only').split(',') : TL_GROUPS[document.getElementById('group').value];
+  const season=document.getElementById('season').value, scale=+document.getElementById('scale').value, cmp=document.getElementById('cmp').checked;
+  const per=+(Q.get('per')||(scale>=1 ? 4 : 10)), gap=14, lab=18, host=document.getElementById('out'); host.innerHTML='';
+  const shots=keysAll.map(k=>({k, after:shot(k,season,scale,true), before:cmp ? shot(k,season,scale,false) : null}));
+  const rows=[]; for (let i=0;i<shots.length;i+=per) rows.push(shots.slice(i,i+per));
+  const cellW=r=>Math.max(...r.map(s=>s.after.w))+gap, rowH=r=>Math.max(...r.map(s=>s.after.oy))+lab+gap;
+  const W=Math.max(...rows.map(r=>r.reduce((a,s)=>a+s.after.w+gap,gap)))+40;
+  const H=rows.reduce((a,r)=>a+rowH(r)*(cmp?2:1)+10,10);
+  const c=document.createElement('canvas'); c.width=Math.ceil(W); c.height=Math.ceil(H);
+  const o=c.getContext('2d'); o.fillStyle='#cdd6be'; o.fillRect(0,0,c.width,c.height);
+  let y=10;
+  for (const r of rows){
+    const rh=rowH(r);
+    for (const which of cmp ? ['before','after'] : ['after']){
+      const base=y+rh-lab-gap/2; let x=gap+40;
+      o.fillStyle='#b8c4a6'; o.fillRect(0,base-2,c.width,4);
+      o.fillStyle='#2a2620'; o.font='bold 11px system-ui'; o.textAlign='left'; o.fillText(which==='before'?'before':'after',4,base-6);
+      for (const s of r){
+        const sh=s[which]; o.drawImage(sh.c, 0, 0, sh.w, sh.oy, x, base-sh.oy, sh.w, sh.oy);
+        o.fillStyle='#2a2620'; o.font='11px system-ui'; o.textAlign='center';
+        o.fillText(nameOf(s.k).slice(0,26)+' · '+treeLeafOf(plantDef(s.k)).id, x+sh.w/2, base+14);
+        x+=s.after.w+gap;
+      }
+      y+=rh;
+    }
+    y+=10;
+  }
+  host.append(c);
+  document.getElementById('status').textContent=`${keysAll.length} trees, ${season}, ${Math.round(scale*100)}%.`;
+  window.ready=true;
+}
+// a sprite bake, before and after, the min of rounds, interleaved; flushed through a 1x1 CPU canvas
+window.benchTrees=function(keys,seasons,scale,rounds){
+  const sx=document.createElement('canvas'); sx.width=sx.height=1; const sc=sx.getContext('2d',{willReadFrequently:true});
+  const one=(k,season,on)=>{
+    const prev=TREE_LEAF.on; TREE_LEAF.on=on;
+    try {
+      const P=plantDef(k), b=plantDrawBox(P,k,1), w=Math.ceil(b.halfW*2*scale), h=Math.ceil((b.top+b.bot)*scale);
+      let best=1e9;
+      for (let r=0;r<rounds;r++){
+        const oc=new OffscreenCanvas(w,h), c=oc.getContext('2d'), t0=performance.now();
+        c.setTransform(scale,0,0,scale,0,0);
+        drawPlant(c,b.halfW,b.top,k,1,season,4242+r*17,0,null,1);
+        const bm=oc.transferToImageBitmap(); sc.drawImage(bm,0,0,1,1); sc.getImageData(0,0,1,1);
+        best=Math.min(best,performance.now()-t0); bm.close();
+      }
+      return best;
+    } finally { TREE_LEAF.on=prev; }
+  };
+  const out=[];
+  for (const k of keys) for (const s of seasons){
+    let a=1e9, b=1e9;
+    for (let p=0;p<3;p++){ a=Math.min(a,one(k,s,false)); b=Math.min(b,one(k,s,true)); }
+    out.push({k, s, before:+a.toFixed(2), after:+b.toFixed(2)});
+  }
+  return out;
+};
+(function init(){
+  const g=document.getElementById('group'); for (const name of Object.keys(TL_GROUPS)){ const op=document.createElement('option'); op.textContent=name; g.append(op); }
+  if (Q.get('group')) g.value=Q.get('group');
+  if (Q.get('season')) document.getElementById('season').value=Q.get('season');
+  if (Q.get('scale')) document.getElementById('scale').value=Q.get('scale');
+  if (Q.get('cmp')==='0') document.getElementById('cmp').checked=false;
+  for (const id of ['group','season','scale','cmp']) document.getElementById(id).onchange=build;
+  setTimeout(()=>{ try { build();
+    if (Q.get('bench')){ const sc=+(Q.get('scale')||1), res=benchTrees(TL_REFS,['Summer','Fall'],sc,5); window.benchResult=res;
+      const sb=res.reduce((a,r)=>a+r.before,0), sa=res.reduce((a,r)=>a+r.after,0);
+      document.getElementById('bench').textContent='bench at '+sc+': before '+sb.toFixed(1)+' ms, after '+sa.toFixed(1)+' ms over '+res.length+' bakes\n'+res.map(r=>r.k.padEnd(22)+r.s.padEnd(8)+String(r.before).padStart(6)+String(r.after).padStart(7)).join('\n'); }
+  } catch(e){ document.getElementById('status').textContent='Error: '+e.message; console.error(e); window.ready='error: '+e.message; } },20);
+})();
+</script>
+</body></html>

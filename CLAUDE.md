@@ -11095,6 +11095,56 @@ byte-identical to 0.9.57 (17,296). `dev/ff-bench.cjs` on the 36-tree garden:
 late-fall fast-forward 0 -> 1.2 bakes and ~4.3 -> 5.8ms a frame, other seasons
 unchanged. `dropSheet([...])` in `dev/tree-habit-review.html` draws a tree
 September to December. Shrubs do not leaf out or drop yet (see the backlog).
+**0.9.210: crowns built of each tree's own leaves (`TREE_LEAF`, `TREE_LEAF_FORMS`,
+`treeLeafOf`, `tlPush`, `drawTreeLeaves`, draw.js; `TREE_LEAF_GENUS`,
+`TREE_LEAF_SPECIES`, plants.js).** A habit tree's leaf masses were smooth ovals,
+one fill each, so an oak, a maple and a willow were the same balloons in
+different greens (Kevin, from a mock: "Build for all trees"). Each mass is now a
+clump of the tree's leaves: the old oval, smaller and darker (`TL_BASE` by
+texture, `BODY` tones down), and over it leaves scattered through the clump,
+hanging from their twigs every which way, lit by where they sit in it (`LIT`),
+the ones near its edge reaching past it so the outline is leafy. A willow's masses
+hang strands of narrow leaves instead (`willow`: strands, stroked, some leaves
+silver). 24 forms: plain outlines as two curves (`q2`: oval, ovate, obovate,
+round, lance), lobed ones as mirrored quadratic sides (`quad`: oak, heart) or
+closed polygons (`poly`: red oak's points, chinkapin's and the chestnuts' teeth,
+seven palmate variants from `tlStar` for the maples, sweetgum, fig, hawthorn and
+the buckeye's leaflets, tuliptree's saddle, ginkgo's fan, walnut and hickory's
+pinnate leaf, the honeylocust's frond, the hollies' spines). Which one is read
+from the GENUS (all 100 trees), with a species table for the exceptions and
+`look.treeLeaf` for a record; a value is a form and words (`gloss`, `flutter`,
+`droop`, `size=`, `under:#hex` for a pale or rusty underside at a clump's lower
+edge, `silver:#hex`). Hybrid marks are dropped before the lookup, so Acer ×
+freemanii is 'Acer freemanii'. A test holds every tree to a listed leaf.
+Three rules keep it a drawing of the same tree, each with a test that a
+deliberate break fails: **the masses are where they were** (drawTreeHabit's
+streams, positions, colours, fall palette and drop order are untouched;
+`blob()` hands each mass to `tlPush` with a layer, 0 for the inner fill, 1 and 2
+for the tip clumps by light rank, and `drawTreeLeaves` draws them after);
+**a mass keeps its leaves through spring and fall** (its stream, `tlRnd`, is
+seeded by its place, and how many leaves it gets comes from the crown's whole
+budget of masses, `nLeaf`, not the number drawn: a leaf still up at a drop stage
+is where it was in full colour); and **each tip stays within `REACH` (1.2) of its
+mass's oval**, the oval every sprite box was built round (the box test passes
+for every tree and cultivar). Cost is held three ways: a form's leaf `budget`
+for the whole tree (leaves grow by 1/sqrt of the share when a big crown spreads
+it thin), fills a path per colour and tone in three layers, and the detail
+follows the leaf's size on the device (`ctx.getTransform()`): under `LOD_PX`
+(10) a lobed leaf is its plain `lo` outline, and under `MIN_PX` (2), a library
+thumbnail or a far zoom, the masses are the old ovals, call for call (a test).
+`?treeleaf=0` (`TREE_LEAF.on`) draws the old crowns. Bake cost per tree on the
+sprite path (headless Chrome, software raster, 100 trees x summer and fall,
+interleaved min of rounds, before -> after): at 40% median 1.0 -> 1.7ms (total
+x1.53), at 100% 1.1 -> 2.2ms (x1.93, worst chinkapin oak 4.0ms), at 200% 1.2 ->
+2.3ms (x1.96, worst white oak 5.6ms). On the 131-tree estate test garden: opening
+2.2-2.5s either way, sprite memory unchanged (13.6MB), sharp after a zoom to 100%
+0.33-0.37 -> 0.41-0.42s, other zooms unchanged; Firefox stayed accelerated for
+all 1,946 frames at the same rates as the build before (pan 42.3 vs 41.8fps,
+fast-forward 35.5 vs 35.2); `webkit-check` clean. `dev/tree-leaf-review.html`
+draws every tree before and after at a sprite's device scale
+(`?group=Oaks|Maples|...|All&season=&scale=0.4|1|2&cmp=0&only=&per=`, `?bench=1`).
+Known: a sprite re-baked across `LOD_PX` swaps lobed outlines for plain ones,
+a change of detail a zoom can show. Nothing was checked on a device.
 **0.9.59: conifer trees built in the round (`drawConiferTree`, `CONIFER_FORMS`,
 `CONIFER_HABIT`, draw.js), and an evergreen catalog audit.** The first conifer
 renderer drew every tree flat -- lozenge plates left and right of a pole, the

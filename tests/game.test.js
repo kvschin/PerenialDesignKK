@@ -4947,6 +4947,110 @@ test('deciduous trees drop their leaves through late fall, and the litter lies u
     'and the fallen ones lie on the ground under it');
 });
 
+/* ---------- tree leaves (0.9.210): each crown mass is a clump of the tree's own leaves ---------- */
+const TL_TREES=PLANT_KEYS.filter(k=>PLANTS[k].form==='tree' && PLANTS[k].look && PLANTS[k].look.crown);
+// every canvas call, with getTransform answering a device scale (the sprite bake's)
+function treeCallsAt(key,season,scale,leafStage,v){
+  const log=[];
+  const ctx=new Proxy({}, {
+    get(o,p){
+      if (p in o) return o[p];
+      if (p==='getTransform') return () => ({a:scale,b:0,c:0,d:scale,e:0,f:0});
+      return (...a) => {
+        log.push(String(p)+'('+a.map(x=>typeof x==='number'?Math.round(x*1000)/1000:x).join(',')+')');
+        if (p==='createLinearGradient'||p==='createRadialGradient'||p==='createPattern') return {addColorStop(){}};
+        if (p==='measureText') return {width:0};
+        return undefined;
+      };
+    },
+    set(o,p,val){ o[p]=val; log.push('set '+String(p)+'='+val); return true; },
+  });
+  drawPlant(ctx,0,0,key,1,season,4242,0,v||null,1,undefined,leafStage);
+  return log;
+}
+function withTreeLeaves(on,fn){ const prev=TREE_LEAF.on; TREE_LEAF.on=on; try { return fn(); } finally { TREE_LEAF.on=prev; } }
+// the leaves drawTreeLeaves lays, as rounded positions (kind 0 items)
+function treeLeavesLaid(key,season,leafStage,scale){
+  const got=[], keep=tlAdd;
+  got.masses=0;
+  tlAdd=function(k,x,y){ if (k===0) got.push(Math.round(x*100)+','+Math.round(y*100)); else if (k===2) got.masses++; return keep.apply(this,arguments); };
+  try { treeCallsAt(key,season,scale||1,leafStage); } finally { tlAdd=keep; }
+  return got;
+}
+
+test('every broadleaf tree is built of a leaf its genus or species names', () => {
+  const bad=[];
+  for (const key of TL_TREES) for (const v of [null,...Object.keys(PLANTS[key].cv||{})]){
+    const P=plantDef(key,v), w=String(P.latin||'').split(/\s+/).filter(t=>t && t!=='x' && t!=='×');
+    const named=(P.look&&P.look.treeLeaf) || TREE_LEAF_SPECIES[w[0]+' '+(w[1]||'')] || TREE_LEAF_GENUS[w[0]];
+    if (!named) bad.push(key+(v?'.'+v:'')+' ('+P.latin+') names no leaf');
+    else if (!treeLeafOf(P)) bad.push(key+(v?'.'+v:'')+' names an unknown leaf, '+named);
+  }
+  assertEqual(bad.slice(0,6).join(' | '),'','every tree resolves to a listed leaf form');
+  for (const [where,tab] of [['genus',TREE_LEAF_GENUS],['species',TREE_LEAF_SPECIES]])
+    for (const [name,spec] of Object.entries(tab)){
+      const F=treeLeafParse(spec,'medium');
+      assert(F, `${where} ${name}: '${spec}' is a known form`);
+      for (const word of String(spec).split(/\s+/).slice(1))
+        assert(/^(gloss|flutter|droop(=[\d.]+)?|size=[\d.]+|under:#[0-9a-f]{6}|silver:#[0-9a-f]{6})$/i.test(word), `${where} ${name}: '${word}' is a word drawTreeLeaves reads`);
+    }
+  for (const [id,F] of Object.entries(TREE_LEAF_FORMS)){
+    assert(F.budget>0 && (F.n>0 || F.strands>0), id+' has a budget and a count');
+    if (F.type==='poly') assert(F.pts.length>=8 && F.pts.length%2===0, id+' outline is (u,v) pairs');
+    if (F.lo) assert(TREE_LEAF_FORMS[F.lo] && TREE_LEAF_FORMS[F.lo].type==='q2', id+' falls back to a plain outline');
+  }
+  assertEqual(treeLeafOf(plantDef('whiteoak',null)).id,'oak','white oak, rounded lobes');
+  assertEqual(treeLeafOf(plantDef('redoak',null)).id,'oakpoint','red oak, pointed lobes');
+  assertEqual(treeLeafOf(plantDef('freemanmaple',null)).id,'starsilver','Acer × freemanii reads past its hybrid mark');
+  assertEqual(treeLeafOf(plantDef('weepingwillow',null)).id,'willow','a willow hangs strands');
+});
+
+test('a crown of leaves keeps its masses where they were, and draws leaves over them', () => {
+  /* the masses' places, turns and colours are drawTreeHabit's, untouched: each
+     old oval comes back as the clump's shaded middle, at the same centre */
+  const centres=calls=>calls.filter(l=>l.startsWith('ellipse(')).map(l=>l.slice(8).split(',').slice(0,2).join(',')).sort();
+  for (const [k,season] of [['whiteoak','Summer'],['sugarmaple','Fall'],['southernmagnolia','Summer']]){
+    const off=withTreeLeaves(false,()=>treeCallsAt(k,season,1)), on=withTreeLeaves(true,()=>treeCallsAt(k,season,1));
+    const a=centres(off), b=centres(on);
+    assert(a.every(c=>b.includes(c)), k+' in '+season+': every old mass is still there, as the middle of its clump');
+    const paths=t=>t.filter(l=>/^(quadraticCurveTo|lineTo)\(/.test(l)).length;
+    assert(paths(on)>paths(off)+300, `${k}: leaves are drawn over the masses (${paths(off)} -> ${paths(on)} path segments)`);
+  }
+  // a willow's masses hang strands, stroked, with leaves down them
+  const w=withTreeLeaves(true,()=>treeCallsAt('weepingwillow','Summer',1));
+  assert(w.filter(l=>l==='stroke()').length>withTreeLeaves(false,()=>treeCallsAt('weepingwillow','Summer',1)).filter(l=>l==='stroke()').length,
+    'the willow strokes its strands');
+});
+
+test('a mass keeps its leaves as the crown fills in and thins', () => {
+  /* a mass's leaves are seeded by its place and counted from the crown's whole
+     budget, so a leaf still up at a later drop stage is where it was in full colour */
+  const full=new Set(treeLeavesLaid('sugarmaple','Fall',LEAF_FULL)), half=treeLeavesLaid('sugarmaple','Fall',2);
+  assert(half.length>0 && half.length<full.size*0.8, `half the leaves are down (${half.length} of ${full.size})`);
+  assert(half.every(p=>full.has(p)), 'and the ones still up have not moved');
+  assertEqual(treeLeavesLaid('whiteoak','Summer').join(' '), treeLeavesLaid('whiteoak','Summer').join(' '), 'the same tree lays the same leaves');
+});
+
+test('a tree keeps to its leaf budget, and the detail follows the size it is drawn at', () => {
+  const over=[];
+  for (const k of TL_TREES){
+    const F=treeLeafOf(plantDef(k,null)), laid=treeLeavesLaid(k,'Summer'), n=laid.length;
+    if (n>Math.max(F.budget*1.1, 5*laid.masses)) over.push(k+' '+n+' > '+F.budget);
+  }
+  assertEqual(over.join(' | '),'','no tree lays more leaves than its form allows');
+  /* closePath ends every lobed or toothed leaf, and no plain one: drawn small a
+     white oak's leaves are plain outlines, drawn large they are lobed */
+  const lobed=s=>withTreeLeaves(true,()=>treeCallsAt('whiteoak','Summer',s)).filter(l=>l==='closePath()').length;
+  assert(lobed(2)>200, `at 200% the oak's leaves are lobed (${lobed(2)})`);
+  assert(lobed(0.3)<lobed(2)*0.2, `at 30% they are plain (${lobed(0.3)})`);
+  /* and at a thumbnail's size the crown is the old ovals, call for call */
+  for (const k of ['whiteoak','sugarmaple','weepingwillow','americanholly']){
+    const off=withTreeLeaves(false,()=>treeCallsAt(k,'Summer',0.02)).join('\n');
+    const on=withTreeLeaves(true,()=>treeCallsAt(k,'Summer',0.02)).join('\n');
+    assertEqual(on,off,k+' drawn a few pixels high is the crown it always was');
+  }
+});
+
 test('a deciduous conifer comes into needle over bare twigs and drops them a spray at a time', () => {
   /* look.deciduous (Nov 2026): the larches, dawn redwood and bald cypress. An
      evergreen conifer still draws no stage, and full needle is the authored tree. */
