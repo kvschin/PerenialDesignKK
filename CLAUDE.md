@@ -11145,6 +11145,23 @@ draws every tree before and after at a sprite's device scale
 (`?group=Oaks|Maples|...|All&season=&scale=0.4|1|2&cmp=0&only=&per=`, `?bench=1`).
 Known: a sprite re-baked across `LOD_PX` swaps lobed outlines for plain ones,
 a change of detail a zoom can show. Nothing was checked on a device.
+**0.9.211: a fuller honeylocust, and trees lean less in the wind.** The
+honeylocust's crown read as thin under 0.9.210's leaves (the `open` habit lays small
+separate sprays with no inner fill), so it takes `habit:{coverMul:1.6, clusterR:0.07,
+fill:0.25, tips:40}` and its genus leaf is `frond size=1.3`: more and bigger fronds and
+some inner masses, still with limbs and sky through it. A bigger `clusterR` (0.085)
+piled clumps against the crown outline, which `blob()` clamps to, and drew a straight
+side. A bake costs about what it did: 3.6-3.9 -> 3.5-4.3ms (headless Chrome, 40-200%). **The wind**
+(`WIND`, `windShare`, draw.js; `rec.sw`): the sprite blit shears every plant by
+`sway*0.05` of its height, so a tree's top swung further than anything else; a tree
+(`type:'tree'`, conifers and palms included) now takes `WIND.tree` (0.7) of it.
+drawPlant scales the sway it is handed (a tree drawn live), and `bakePlantKeyParts`
+puts the share on the scene record for the blit (`bs` in drawPlantMaybeCached, and the
+erase ghost). **How far plants lean costs nothing**: a sheared blit is a resampling blit
+at any angle, so only no wind at all is cheaper (rejected in 0.9.x, see the
+plant-blit-bench note), and the 30fps idle cadence is for the wind whatever its size.
+Note the two paths never matched: a habit tree drawn live leans a fixed 4.2 units at
+the top (`-sway*4.2/H`), a cached one 5% (now 3.5%) of its height.
 **0.9.59: conifer trees built in the round (`drawConiferTree`, `CONIFER_FORMS`,
 `CONIFER_HABIT`, draw.js), and an evergreen catalog audit.** The first conifer
 renderer drew every tree flat -- lozenge plates left and right of a pole, the

@@ -3076,6 +3076,7 @@ function bakePlantKeyParts(rec,key,variant,season,seed,detail){
   rec.kTail='|'+(detail?JSON.stringify(detail):'')+(rec.gnd>1?'#'+rec.gnd:'')+(tileCovers(plantDef(key,variant),rec.gnd)?'~':'');
   rec._kg=-1; rec._kk='';   // the whole key drawPlantMaybeCached keeps is built from these
   rec.sv=key+'|'+(variant||'');
+  rec.sw=windShare(plantDef(key,variant));   // a tree leans less in the wind (WIND, draw.js)
   rec.big=plantBigOf(rec.sv,key,variant);   // the longer side of its sprite, full grown (SHARE)
   rec.hasBloom=!!bloomAppearanceFor(plantDef(key,variant),season);
   // whether "after the bloom" can change what this plant shows this season (world.js)
@@ -3279,11 +3280,13 @@ function drawPlantMaybeCached(ctx,bx,by,key,growth,season,seed,sway,variant,deta
   if (!rec || rec.kSlot===undefined) { rec=rec||{}; bakePlantKeyParts(rec,key,variant,season,seed,detail); }
   // a clump this small draws from a look its kind shares (SHARE): from here on `rec` is the look's
   const own=rec; rec=sharedPlantRec(own,growth,detail,seed);
+  // the blit's wind: a tree leans less (WIND); a live draw scales its own in drawPlant
+  let bs=sway*(own.sw===undefined ? 1 : own.sw);
   if (rec!==own){
-    if (own.big<=SHARE.stillBig) sway=0;
+    if (own.big<=SHARE.stillBig) sway=bs=0;
     // found once this frame already: a look's key cannot move inside a frame (its growth bucket is in its name,
     // and bloom and leaf stage are one answer a species a frame), so the rest of its clumps are one blit each
-    if (rec._ff===PSPRITE.frame){ blitPlantSprite(ctx,rec._fe,bx,by,sway); return; }
+    if (rec._ff===PSPRITE.frame){ blitPlantSprite(ctx,rec._fe,bx,by,bs); return; }
     seed=rec.seed;
   }
   const kk=plantKeyNow(rec,key,variant,season,growth), gB=rec._kg, bB=rec._kb, lB=rec._kl;
@@ -3357,7 +3360,7 @@ function drawPlantMaybeCached(ctx,bx,by,key,growth,season,seed,sway,variant,deta
       PSPRITE.waiting++;
       const s=PSPRITE.map.get(standKey);
       PSPRITE.map.delete(standKey); s.used=PSPRITE.frame; PSPRITE.map.set(standKey,s);   // LRU, like any hit
-      blitPlantSprite(ctx,s,bx,by,sway);
+      blitPlantSprite(ctx,s,bx,by,bs);
       return;
     }
     if (PSPRITE.rendered<PSPRITE.BUDGET){
@@ -3383,7 +3386,7 @@ function drawPlantMaybeCached(ctx,bx,by,key,growth,season,seed,sway,variant,deta
   e.used=PSPRITE.frame; e.slot=slot; e.pre=false;   // slot carried so eviction can clear the index
   PSPRITE.map.set(kk,e);
   if (rec.shared){ rec._fe=e; rec._ff=PSPRITE.frame; }
-  blitPlantSprite(ctx,e,bx,by,sway);
+  blitPlantSprite(ctx,e,bx,by,bs);
 }
 function blitPlantSprite(ctx,e,bx,by,sway){
   if (!e.cv.width) return;   // a closed bitmap (retireSpriteImage) — drawImage would throw
@@ -5678,7 +5681,7 @@ function drawEditFx(ctx,W,H,season,sway,now){
     ctx.globalAlpha=(1-a*a)*0.95;   // held most of the way, then gone: (1-a)^2 was faint by a third
     ctx.translate(sx,by-lift); ctx.scale(s,s); ctx.translate(-sx,-by);
     const kr=e._sh||e, sp=kr._kk!==undefined ? PSPRITE.map.get(kr._kk) : null;   // its own sprite, or its kind's look
-    if (sp && sp.cv && sp.cv.width){ sp.used=PSPRITE.frame; blitPlantSprite(ctx,sp,sx,by,sway); }
+    if (sp && sp.cv && sp.cv.width){ sp.used=PSPRITE.frame; blitPlantSprite(ctx,sp,sx,by,sway*(e.sw===undefined ? 1 : e.sw)); }
     else if (EDIT_FX.proc<EDIT_FX.LIFT_PROC_MS){
       const t0=performance.now();
       drawPlant(ctx,sx,by,e.p.s,g,season,e.seed,sway,e.p.v,undefined,clumpDetail(e.detail,e.gnd),leafStageNow(plantDef(e.p.s,e.p.v),season));

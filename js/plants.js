@@ -7681,7 +7681,7 @@ const PLANTS = {
     }},
   honeylocust:{ name:'Honey Locust', latin:'Gleditsia triacanthos', form:'tree', type:'tree', h:110, cw:135, heightIn:720,
     space:420, spread:660, zones:[3,8], _legacyNative:true, sun:'full', moist:'dry', phen:'warm', grow:7,
-    look:{barkStyle:'plated', flare:1.4, texture:'fine', fallMix:['#e3c84e','#c8b255'], art2:true, crown:'open', trunkW:5.8, bark:'#62564a', branches:7, branchSpread:2.05, branchReach:0.42, leafN:42, leafW:0.07, leafH:0.045, seedN:8, seedR:1.8},
+    look:{barkStyle:'plated', flare:1.4, texture:'fine', fallMix:['#e3c84e','#c8b255'], art2:true, crown:'open', habit:{coverMul:1.6, clusterR:0.07, fill:0.25, tips:40}, trunkW:5.8, bark:'#62564a', branches:7, branchSpread:2.05, branchReach:0.42, leafN:42, leafW:0.07, leafH:0.045, seedN:8, seedR:1.8},
     blurb:'High, filtered shade from tiny leaflets: good over paths and prairie plantings when using thornless, podless selections.',
     sea:{Spring:{fol:'#b4bd63'}, Summer:{fol:'#6f8849'}, Fall:{fol:'#d7b448',seed:'#6b412a'}, Winter:{seed:'#5b3a28'}},
     cv:{
@@ -12333,7 +12333,7 @@ const TREE_LEAF_GENUS = {
   Betula:'ovate flutter', Carpinus:'oval size=0.85', Carya:'pinnate', Castanea:'oaktooth size=1.1', Celtis:'ovate',
   Cercis:'heart', Chilopsis:'lance droop size=1.1', Chionanthus:'oval', Citrus:'oval gloss', Cladrastis:'pinnate',
   Cornus:'oval', Cotinus:'round', Crataegus:'starhaw', Cydonia:'round', Diospyros:'oval', Eriobotrya:'obovate gloss size=1.25 under:#a3896a',
-  Fagus:'oval', Ficus:'starfig size=1.2', Ginkgo:'fan', Gleditsia:'frond', Gymnocladus:'pinnate', Ilex:'spiny gloss',
+  Fagus:'oval', Ficus:'starfig size=1.2', Ginkgo:'fan', Gleditsia:'frond size=1.3', Gymnocladus:'pinnate', Ilex:'spiny gloss',
   Juglans:'pinnate', Lagerstroemia:'oval size=0.8', Laurus:'lance gloss', Liquidambar:'stargum', Liriodendron:'saddle',
   Macadamia:'oval gloss', Magnolia:'obovate', Malus:'oval', Morus:'heart', Nyssa:'obovate gloss',
   Olea:'lance size=0.85 under:#b9bea6', Oxydendrum:'lance', Parkinsonia:'frond', Persea:'oval gloss size=1.1',

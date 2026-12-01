@@ -12295,6 +12295,14 @@ function drawBulbTile(ctx, x, y, key, growth, season, seed, sway, variant, bloom
   for (let i=0;i<n;i++)
     drawPlant(ctx, x+sx[i], y+sy[i], key, growth, season, ((seed>>>0)+(i+1)*7919)>>>0, sway, variant, bloomLvl, one, leafStage);
 }
+/* The wind (0.9.211). A plant leans by a share of its own height, the same share for
+   a grass as for an oak, so a big tree's top swung further than anything else in the
+   garden. A tree takes WIND.tree of that lean: drawPlant scales the sway it is handed
+   (a tree drawn live), and the scene record carries the same share for the sprite
+   blit (rec.sw, bakePlantKeyParts). How far it leans costs nothing either way: a
+   sheared blit is a resampling blit at any angle, so only no wind at all is cheaper. */
+const WIND={tree:0.7};
+function windShare(P){ return P && P.type==='tree' ? WIND.tree : 1; }
 function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl, detail, leafStage){
   // a bulb tile in the garden: several of this drawing, scattered through the tile (drawBulbTile)
   if (detail && detail.clumps>1){ drawBulbTile(ctx,x,y,key,growth,season,seed,sway,variant,bloomLvl,detail,leafStage); return; }
@@ -12307,6 +12315,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
   // them all. Four writes; a test poisons both counts.
   fcReset(); _thrN[0]=_thrN[1]=_thrN[2]=0; if (FB.live.length) fbReset(); _fbScale=1;
   const P = plantDef(key, variant), baseS = P.sea[season]||{};
+  if (sway && P.type==='tree') sway*=WIND.tree;
   if (P.type==='bulb'&&growth<=0.02) return; // dormant bulbs have no organs and therefore no floating ground shadow
   // Month-window plants may bridge a real-world boundary even when their
   // seasonal colour was authored in the neighbouring `sea` block. Exact
@@ -16533,8 +16542,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
     const habit=treeHabitOf(L);
     let tips, alongLimb, sheared=false, crown=null, bare=0, trLa=1, trDrop=false;
     if (habit){
-      // sway is a lean that grows with height, the same shear the sprite blit
-      // applies, so the cached and procedural trees move alike
+      // sway is a lean that grows with height, 4.2 units at the top whatever the
+      // tree's size; the sprite blit leans by a share of the height instead
+      // (blitPlantSprite), so a cached tree moves further than one drawn live
       if (sway){ ctx.save(); ctx.transform(1,0,-sway*4.2/Math.max(1,H),1,0,0); sheared=true; }
       const n=stemFor(Math.round((L.leafN||26)*Math.min(3,Math.max(1,vs*0.75))));
       // leaf-out (treeLeafOut): a spring tree in the garden is handed its stage;

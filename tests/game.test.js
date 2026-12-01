@@ -5051,6 +5051,49 @@ test('a tree keeps to its leaf budget, and the detail follows the size it is dra
   }
 });
 
+test('a tree leans less in the wind than the rest of the planting', () => {
+  /* WIND.tree scales a tree's sway twice over: drawPlant scales what it is handed
+     (a tree drawn live), and the scene record carries the share for the sprite blit */
+  const calls=(key,sway)=>{ const log=[];
+    const ctx=new Proxy({}, { get(o,p){ if (p in o) return o[p]; if (p==='getTransform') return () => ({a:1,b:0,c:0,d:1,e:0,f:0});
+      return (...a) => { log.push(String(p)+'('+a.map(x=>typeof x==='number'?Math.round(x*1000)/1000:x).join(',')+')');
+        if (p==='createLinearGradient'||p==='createRadialGradient'||p==='createPattern') return {addColorStop(){}};
+        if (p==='measureText') return {width:0}; }; },
+      set(o,p,v){ o[p]=v; log.push('set '+String(p)+'='+v); return true; } });
+    drawPlant(ctx,0,0,key,1,'Summer',4242,sway,null,1); return log.join(' '); };
+  const prev=WIND.tree;
+  try {
+    for (const k of ['whiteoak','honeylocust','whitepine']){
+      const scaled=calls(k,1);
+      WIND.tree=1; const by=calls(k,prev); WIND.tree=prev;
+      assert(scaled===by, k+' drawn live leans WIND.tree of the sway it is handed');
+      assert(scaled!==calls(k,0), k+' still moves in the wind');
+    }
+    for (const k of ['echinacea','bluestem','arrowwood']){
+      const a=calls(k,1); WIND.tree=1; const b=calls(k,1); WIND.tree=prev;
+      assert(a===b, k+' is not a tree and leans as it did');
+    }
+  } finally { WIND.tree=prev; }
+  const sw=k=>{ const r={}; bakePlantKeyParts(r,k,null,'Summer',7,undefined); return r.sw; };
+  assertEqual(sw('whiteoak'), WIND.tree, 'a tree record carries the share for the blit');
+  assertEqual(sw('bluestem'), 1, 'a grass carries the whole lean');
+  // the blit itself: the shear it is handed (through a shared look found already this frame)
+  const got=[], keep=blitPlantSprite, sc=SHARE.scale;
+  blitPlantSprite=function(ctx,e,bx,by,sway){ got.push(sway); };
+  try {
+    setShareScale(1);
+    for (const k of ['whiteoak','bluestem']){
+      const r={}; bakePlantKeyParts(r,k,null,'Summer',7,undefined);
+      r.big=(SHARE.stillBig+SHARE.maxBig)/2;
+      const look=sharedPlantRec(r,1,undefined,7);
+      assert(look!==r, k+' draws from a shared look at this size');
+      look._ff=PSPRITE.frame; look._fe={cv:{width:1}};
+      drawPlantMaybeCached({},0,0,k,1,'Summer',7,1,null,undefined,true,r);
+    }
+  } finally { blitPlantSprite=keep; setShareScale(sc); }
+  assertEqual(got.join(','), WIND.tree+',1', 'the sprite of a tree is sheared by its share, a grass by the whole sway');
+});
+
 test('a deciduous conifer comes into needle over bare twigs and drops them a spray at a time', () => {
   /* look.deciduous (Nov 2026): the larches, dawn redwood and bald cypress. An
      evergreen conifer still draws no stage, and full needle is the authored tree. */
