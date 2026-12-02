@@ -683,7 +683,9 @@ cnv.addEventListener('wheel',e=>{
   if (game.photoEditing&&game.underlayCalibration){ e.preventDefault(); return; }
   if (game.photoEditing&&game.underlay){ e.preventDefault(); game.underlay.widthTiles=Math.max(.5,Math.min(Math.max(GW,GH)*8,game.underlay.widthTiles*(e.deltaY<0?1.06:.94)));
     markUnderlayChanged(); if (typeof syncSitePhotoEditor==='function') syncSitePhotoEditor(); return; }
-  e.preventDefault(); zoomBy(e.deltaY<0?1.12:0.89);
+  e.preventDefault();
+  const p=canvasClientPoint(e);
+  zoomAt(e.deltaY<0?1.12:0.89,p.x,p.y);
 },{passive:false});
 /* One entry per counter eraseBrush can raise. It used to be ten hand-written
    lines against thirteen counters: erasing only a pet, an empty pot or a

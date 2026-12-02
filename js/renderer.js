@@ -6802,7 +6802,14 @@ function render(t){
   const zoomSettled = zoomStale && t-groundZoomT>GROUND_ZOOM_SETTLE;
   const mustBake = (gkey!==groundKey && !editThrottled && !seasonOnly)
     || groundRefsChanged()
-    || (panDev>=MD && !dear && !viewTweenGroundHeld(groundZoom,groundCamX,groundCamY))
+    /* Not mid-zoom (0.9.214): the margin is a pan's question. While the zoom
+       differs from the bake's, groundZoomNeed asks whether ground is missing on
+       screen in the blit's own arithmetic, camera offset included, which is the
+       question the margin stands in for. A wheel or pinch anchored off the
+       screen's centre moves the camera with every tick, and asked here too it
+       baked 1-2 more times a gesture near the screen's edges for ground that was
+       already on screen. */
+    || (panDev>=MD && !dear && !zoomStale && !viewTweenGroundHeld(groundZoom,groundCamX,groundCamY))
     // a stale margin becomes visible the moment the camera moves, so bake at once
     || (camStale && groundMarginStale)
     // a zoom that would leave ground missing on screen cannot wait

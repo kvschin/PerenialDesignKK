@@ -32311,7 +32311,7 @@ test('a wheel, a pinch, a press, a rotation or a new step takes the camera from 
       'any press on the canvas (pan, pinch, a tap) cancels it before anything else reads the camera');
     assert(/k==='\+'\|\|k==='='\)\{ e\.preventDefault\(\); zoomStep\(1\.12\)/.test(input) && /k==='-'\)\{ e\.preventDefault\(\); zoomStep\(0\.89\)/.test(input),
       'the +/- keys ease');
-    assert(/cnv\.addEventListener\('wheel'[\s\S]*?zoomBy\(e\.deltaY<0\?1\.12:0\.89\)/.test(input), 'the wheel stays instant');
+    assert(/cnv\.addEventListener\('wheel'[\s\S]*?zoomAt\(e\.deltaY<0\?1\.12:0\.89,p\.x,p\.y\)/.test(input), 'the wheel stays instant');
     const screens = readRepoFile('js/screens.js');
     assert(/btnZoomOut'\)\.onclick=\(\)=>zoomStep\(0\.89\)/.test(screens) && /btnZoomIn'\)\.onclick=\(\)=>zoomStep\(1\.12\)/.test(screens)
       && /btnZoomFit'\)\.onclick=\(\)=>fitPlot\(\{ease:true\}\)/.test(screens), 'the zoom pill eases');
@@ -32479,7 +32479,7 @@ test('an eased Fit zooming out bakes the ground once, at where it is going', () 
     assertEqual(viewTweenGroundTarget(), null, 'and so does a zoom step');
     // the renderer consults it at the two triggers and at the bake
     const src = readRepoFile('js/renderer.js').replace(/\/\*[\s\S]*?\*\//g, '');
-    assert(/\(panDev>=MD && !dear && !viewTweenGroundHeld\(groundZoom,groundCamX,groundCamY\)\)/.test(src), 'the margin trigger');
+    assert(/\(panDev>=MD && !dear && !zoomStale && !viewTweenGroundHeld\(groundZoom,groundCamX,groundCamY\)\)/.test(src), 'the margin trigger');
     assert(/k>GROUND_ZOOM_IN_MAX && !viewTweenGroundHeld\(groundZoom,groundCamX,groundCamY\)/.test(src), 'the magnification trigger');
     assert(/const ahead=zoomStale && !game\.photo \? \(viewTweenGroundTarget\(\) \|\| wideAhead\) : null;/.test(src), 'and the full bake, never for a photo');
     assert(/finally \{ if \(ahead\)\{ ZOOM=z0; cam\.x=cx0; cam\.y=cy0; \} \}/.test(src), 'which borrows the zoom and camera and puts them back');
@@ -34772,4 +34772,46 @@ test('the root colour follows the screen, never a fixed garden colour', () => {
     ['applyTheme', applyTheme], ['settleViewportChange', settleViewportChange], ['finishGardenOpen', finishGardenOpen],
     ['setMenuViewportFill', setMenuViewportFill]])
     assert(/syncStatusBand/.test(String(fn)), `${name} asks for the band again`);
+});
+
+/* ---------- the mouse wheel zooms about the cursor ----------
+   It zoomed about the renderer's fixed anchor, so zooming in on a corner of the
+   plot slid that corner off the screen. Measured through worldPointAt, as the
+   pinch is: the world point under the cursor must stay under it. */
+test('a wheel tick holds the garden under the cursor, at a clamp too', () => {
+  setup(41, 41);
+  withPinchViewport(() => {
+    const under = (s) => worldPointAt(s[0]/ZOOM, s[1]/ZOOM, VW/ZOOM, VH/ZOOM, 0);
+    for (const s of [[30, 40], [790, 1100], [410, 283], [100, 900]]){
+      userZoom = 1; calcZoom(); cam.x = 40; cam.y = -120;
+      const w0 = under(s);
+      for (let i = 0; i < 4; i++){ zoomAt(1.12, s[0], s[1]); assert(samePt(under(s), w0), `in at ${s} (tick ${i})`); }
+      for (let i = 0; i < 9; i++){ zoomAt(0.89, s[0], s[1]); assert(samePt(under(s), w0), `out at ${s} (tick ${i})`); }
+    }
+    // the screen's own anchor is the old behaviour exactly
+    userZoom = 1; calcZoom(); cam.x = 40; cam.y = -120;
+    zoomAt(1.12, VW/2, VH*0.24);
+    assert(Math.abs(cam.x - 40) < 1e-9 && Math.abs(cam.y + 120) < 1e-9, 'at the anchor the camera stays put');
+    // at the ceiling nothing moves
+    userZoom = USER_ZOOM_MAX; calcZoom(); cam.x = 40; cam.y = -120;
+    zoomAt(1.12, 30, 40);
+    assert(cam.x === 40 && cam.y === -120, 'a tick past the ceiling leaves the camera alone');
+  });
+});
+
+test('the wheel handler zooms at the cursor, read against the canvas', () => {
+  const src = readRepoFile('js/input.js');
+  const at = src.indexOf("cnv.addEventListener('wheel'");
+  assert(at >= 0, 'the wheel handler is where it was');
+  const body = src.slice(at, src.indexOf('},{passive:false});', at));
+  assert(/canvasClientPoint\(e\)/.test(body) && /zoomAt\(/.test(body), 'it hands the canvas point to zoomAt');
+  assert(!/zoomBy\(/.test(body), 'and no longer zooms about the fixed anchor');
+});
+
+/* A cursor-anchored tick moves the camera, and the pan-margin rule baked the
+   ground mid-zoom for that: 2 to 4 full bakes for a zoom in near a corner of the
+   demo garden. The coverage test asks the real question while the zoom is stale. */
+test('the ground margin rule stands down mid-zoom', () => {
+  const src = readRepoFile('js/renderer.js');
+  assert(/\(panDev>=MD && !dear && !zoomStale && !viewTweenGroundHeld/.test(src), 'margin bake only at the bake\'s zoom');
 });

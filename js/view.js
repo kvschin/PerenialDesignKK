@@ -85,6 +85,20 @@ function setUserZoom(z){
   tourNote('look');   // the tour camera step: every zoom route funnels here
 }
 function zoomBy(f){ setUserZoom(userZoom*f); }
+/* A wheel tick zooms about the CURSOR (0.9.214): the world point under the
+   pointer stays under it, which is what a pinch does with the fingers'
+   midpoint (movePinch, input.js). It zoomed about the renderer's fixed anchor
+   (half the width, 24% down), so zooming in on a corner of the plot slid that
+   corner off the screen and every few notches had to be followed by a pan.
+   sx, sy: CSS pixels on the canvas. The camera is set against the ZOOM the tick
+   produced, so at a clamp nothing moves. */
+function zoomAt(f,sx,sy){
+  const z0=ZOOM, ix=cam.x+(sx-VW/2)/z0, iy=cam.y+(sy-VH*0.24)/z0;
+  setUserZoom(userZoom*f);
+  if (ZOOM===z0) return;
+  cam.x=ix-(sx-VW/2)/ZOOM;
+  cam.y=iy-(sy-VH*0.24)/ZOOM;
+}
 /* ---------- eased view changes ----------
    Fit and the zoom pill's +/- (and the +/- keys) used to jump the camera in one
    frame, which loses the gardener's place: a Fit from 200% on a corner of the

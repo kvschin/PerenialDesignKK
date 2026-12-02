@@ -8324,6 +8324,20 @@ Rough order of the logic, top to bottom (the numbering predates the split):
     one-finger pan branch returned before that, so a second finger began its
     pinch from where the first had landed and the view jumped by the whole pan
     (250 draw units in the browser check).
+    **The mouse wheel zooms about the cursor** (`zoomAt`, view.js; 0.9.214), as a
+    pinch does about the fingers: the world point under the pointer is held there
+    (the same camera arithmetic as `movePinch`). It zoomed about the fixed anchor,
+    so zooming in on a corner of the plot slid that corner off screen (10-56 tiles
+    over a dozen notches near a corner of the demo garden). The zoom pill and the
+    +/- keys still ease about the anchor (`zoomStep`). An anchored tick moves the
+    camera, so **the ground's pan-margin rebake stands down mid-zoom**
+    (`!zoomStale` on the `panDev>=MD` trigger, renderer.js): while the zoom
+    differs from the bake's, `groundZoomNeed` already asks whether ground is
+    missing in the blit's own arithmetic, camera offset included. Without that a
+    zoom in near a corner was 4 full bakes against 2. Measured on the demo garden
+    (1066x844 canvas, 12 notches): the same bakes as before with the cursor anywhere
+    but the extreme corners, where a zoom OUT from 200% takes 6 against 4, since the
+    old picture shrinks toward the cursor and the far side runs out sooner.
     **A plot that does not fit at 40% may zoom out to where it does** (`zoomFloor`,
     `ZOOM_FLOOR`, `lowerZoomFloor`, `plotFitZoom`, view.js; 0.9.119). `ZOOM_MIN`
     (0.4) was the limit for every plot and `fitPlot` clamped its own answer at
