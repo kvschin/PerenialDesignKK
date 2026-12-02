@@ -3559,7 +3559,11 @@ function renderReplacePlantUi(){
   const search=document.getElementById('replacePlantSearch'), count=document.getElementById('replacePlantCount');
   const summary=document.getElementById('replacePlantSummary'), apply=document.getElementById('btnReplacePlantApply');
   if (!ctx||!title||!results) return;
-  results.innerHTML=''; scopeEl.innerHTML=''; apply.disabled=true;
+  /* The button's count belongs to the replacement chosen. Until there is one it
+     is disabled AND says only what it does: it kept the last count it showed,
+     so after a Garden replacement and a fresh start on one plant it read
+     "Replace 161 plants" beside a scope saying 9. */
+  results.innerHTML=''; scopeEl.innerHTML=''; apply.disabled=true; apply.textContent='Replace';
   if (ctx.choosingSource){
     title.textContent='Choose a plant to replace'; meta.textContent='This selection contains several plants. Choose the exact species or cultivar first.';
     scopeEl.closest('.field').classList.add('hidden');
@@ -3612,7 +3616,8 @@ function applyPlantReplacement(){
   closeOverlay('replacePlantScreen'); replacePlantContext=null;
   // the tiles that changed, outlined as an undo outlines them (none past FLASH_CAP), reduced motion too
   fxFlashTiles(result.valid.map(item=>item.key));
-  toast(`Replaced ${result.changed} ${from.name}${result.blocked.length?`; ${result.blocked.length} blocked`:''} with ${to.name}.`);
+  // the count after the names: "Replaced 3 Taylor Juniper" wanted a plural no plant name can be given
+  toast(`Replaced ${from.name} with ${to.name}: ${plantCountText(result.changed,from)}${result.blocked.length?`; ${result.blocked.length} could not fit`:''}.`);
   renderSelectionActions();
 }
 function discoveryCollectionView(d=activeDiscovery()){

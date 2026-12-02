@@ -8,7 +8,7 @@
    stranger names the build it came from), the service worker's cache name (a
    bump is what retires the old precache), and SAVE_VERSION's provenance stamp.
    Keep it in step with package.json. */
-const APP_VERSION = '0.9.211';
+const APP_VERSION = '0.9.212';
 /* Save blob schema. Migrations used to be feature detection — "if the blob has
    a `house` key it is old" — which worked only while every save in existence
    was one of ours. An explicit number is what lets a save written today be
@@ -1977,7 +1977,7 @@ function fmtWeightLb(lb){
     const step=kg<50?5:kg<250?10:25;
     return `${Math.max(step,Math.round(kg/step)*step).toLocaleString('en-US')} kg`;
   }
-  if (v>=2000) return `${trimNum(v/2000,1)} tons`;
+  if (v>=2000){ const t=trimNum(v/2000,1); return `${t} ton${t==='1'?'':'s'}`; }   // "about 1 tons" was the ledge
   const step=v<100?5:v<500?25:50;
   return `${Math.max(step,Math.round(v/step)*step).toLocaleString('en-US')} lb`;
 }

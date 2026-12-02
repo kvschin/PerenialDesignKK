@@ -483,6 +483,14 @@ function actOnTile(opts){
 /* soft tree-spacing feedback (T3): the trunk placed fine (occupancy guaranteed
    its tile was clear); if it landed inside a nearby tree's spacing, say so in
    real feet — advice, not a block, so the design still stands. */
+/* "14 plants", or "14 clumps" for a bulb, whose tile holds a clump of them.
+   A message says the count after the plant's name ("Planted Big Bluestem:
+   14 plants"), because a plant's name cannot be made plural: "Planted 14 -
+   Big Bluestem" and "Replaced 3 Taylor Juniper" were the two ways round it. */
+function plantCountText(n,def){
+  const one=def && def.type==='bulb' ? 'clump' : 'plant';
+  return `${n} ${one}${n===1?'':'s'}`;
+}
 function treePlacedMessage(def,x,y,k){
   const crowd=nearestTreeCrowder(x,y,def,k);
   if (!crowd) return `Planted ${def.name}.`;
@@ -2502,10 +2510,22 @@ function paintHouse(part,col,label){
 function plantMeasure(v,html){
   return fmtLengthIn(v,{ftAt:96,ftDp:0,glyph:true,html,min:1});
 }
+/* Height and width in ONE unit, the one the larger of the two reads in: each
+   used to pick its own, so a narrow tree read "25 ft H x 84″ W". The larger is
+   said exactly as plantMeasure says it; the smaller follows it into feet or
+   metres when it has to, with a decimal while it is small. Both under 8 ft (or
+   1 m) are inches (or cm) as before. */
 function matureSizeText(P,html){
   // heightIn is real inches (trees declare it — px h under-reads them ~8x);
   // herbaceous/shrub px h sits near 1:1 with inches, so it stays the fallback
-  return `${plantMeasure(P.heightIn||P.h,html)} H ${html?'&times;':'x'} ${plantMeasure(P.spread,html)} W`;
+  const h=Math.max(0,+(P.heightIn||P.h)||0), w=Math.max(0,+P.spread||0), x=html?'&times;':'x';
+  const big=Math.max(h,w), longUnit=metricUnits() ? big*CM_PER_IN>=100 : big>=96;
+  const say=v=>{
+    if (v===big || !longUnit) return plantMeasure(v,html);
+    if (metricUnits()){ const m=v*CM_PER_IN/100; return `${trimNum(m,m<1?2:1)} m`; }
+    const ft=v/12; return `${trimNum(ft,ft<10?1:0)} ft`;
+  };
+  return `${say(h)} H ${x} ${say(w)} W`;
 }
 function yearsToSizeText(P){ return P.grow ? `~${P.grow} yrs to size` : ''; }
 function crownTilesText(P){
@@ -2836,7 +2856,26 @@ function eraseBrush(cx,cy,counts){
     if (!lifted && eraseCountTotal(counts)>n0) fxLiftMark(x,y);
   }
 }
-function sweepLift(x,y){ eraseBrush(x,y,sweep); }
+/* An erase drag covers every tile it crosses, as a paint drag does
+   (paintToolDragLine). It used to erase only where a pointermove landed, and a
+   quick stroke moves several tiles between two of them, so a drag across a bed
+   left a dotted line of plants standing. And it erases a tile ONCE per visit:
+   it ran again on every pointermove inside the same tile, so resting on a
+   bridge took the bridge and then, a move later, the pond under it, which
+   eraseBrush's two-pass rule exists to prevent. The last tile is kept on the
+   tally (an array, which eraseCountTotal does not count). A centre farther off
+   the grid than the brush reaches is ignored, so a stroke that leaves the plot
+   and comes back joins its two ends without walking a line through nothing. */
+function sweepLift(x,y){
+  if (!sweep) return;
+  const reach=Math.ceil(normalizeBrushSize(game.brushSize)/2);
+  if (x< -reach || y< -reach || x>=GW+reach || y>=GH+reach) return;
+  const last=sweep.at;
+  if (last && last[0]===x && last[1]===y) return;
+  sweep.at=[x,y];
+  const pts=last ? strokeLineTiles(last[0],last[1],x,y).slice(1) : [[x,y]];
+  for (const [xx,yy] of pts) eraseBrush(xx,yy,sweep);
+}
 // everything an erase counted, whatever the layer
 function eraseCountTotal(counts){
   let n=0; for (const k in counts) if (typeof counts[k]==='number') n+=counts[k];

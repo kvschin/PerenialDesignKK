@@ -647,10 +647,13 @@ function activeSchemeIndex(){ return schemeList().findIndex(s=>s.id===game.schem
 function activeScheme(){ const i=activeSchemeIndex(); return i<0?null:game.schemes[i]; }
 function schemeById(id){ return schemeList().find(s=>s.id===id)||null; }
 function activeSchemeName(){ const s=activeScheme(); return s?s.name:'Planting 1'; }
-// lowest unused "Planting N", so deleting the middle one doesn't leave a gap
+/* "Planting N" where N is where it will stand in the list, or the next number
+   past that which is free. It was the lowest number no scheme was called, so a
+   garden of Planting 1-3 and one renamed scheme made its fifth "Planting 4",
+   and the chip, which shows the position, said 5 beside it. */
 function nextSchemeName(){
   const used=new Set(schemeList().map(s=>s.name));
-  for (let n=1;;n++){ const nm='Planting '+n; if (!used.has(nm)) return nm; }
+  for (let n=schemeCount()+1;;n++){ const nm='Planting '+n; if (!used.has(nm)) return nm; }
 }
 function ensureSchemes(){
   const list=schemeList();

@@ -3018,7 +3018,12 @@ body.left-handed-layout .canvas-tool.sel::after{left:auto;right:2px}
    caps need — plain accent measured 4.17:1 on paper. */
 .placing-copy{display:flex;flex:1;min-width:0;flex-direction:column}.placing-copy small{color:var(--color-accent-700);font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.placing-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--color-text);font:600 15px/1.12 var(--font-heading)}
 .placing-placement{margin-left:auto;flex:0 0 auto}.placing-placement .seg-opt{min-height:38px;padding:5px 8px;gap:3px}.placing-placement .seg-opt canvas{width:22px;height:20px}
-.placing-controls{display:flex;align-items:center;gap:7px;width:100%;overflow-x:auto;padding:2px 0;scrollbar-width:none}.placing-controls::-webkit-scrollbar{display:none}
+/* The row WRAPS. It scrolled sideways with its scrollbar hidden, so a tool whose
+   options outgrew the library's width (Erase: four layers and five sizes; Edit
+   footprint likewise) had its last ones off the panel's edge with nothing to
+   say so, and a mouse could not reach them: Erase 5 and 7 at 1280px. Every
+   other tool fits on one row and is unchanged. */
+.placing-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;width:100%;overflow-x:auto;padding:2px 0;scrollbar-width:none}.placing-controls::-webkit-scrollbar{display:none}
 .seg{border:0;border-radius:var(--radius-pill);background:var(--color-surface);padding:3px}.seg .seg-opt{min-height:35px;border:0!important;border-radius:var(--radius-pill);color:var(--text-secondary);font-family:var(--font-body)}
 .seg .seg-opt.on{background:var(--color-accent);color:var(--ink)}.seg .seg-opt:hover{background:color-mix(in srgb,var(--color-accent) 24%,var(--color-bg));color:var(--color-text)}.seg .seg-opt.on:hover{background:var(--color-accent);color:var(--ink)}
 

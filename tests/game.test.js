@@ -34606,3 +34606,88 @@ test('a tree peony carries big flowers, and a shrub that never flowers draws non
   assertEqual(white('nandina','firepower'), 0, "'Fire Power' does not flower");
   assertEqual(plantDef('nandina','firepower').look.berryN, 0, 'nor fruit');
 });
+
+/* ---------- small fixes found designing a real garden (0.9.212) ---------- */
+test('an erase drag lifts every tile it crosses, and each tile once a visit', () => {
+  setup(21, 21);
+  const forb = firstOfType('forb');
+  game.eraseMode = 'all'; game.brushSize = 1;
+  for (let x = 3; x <= 12; x++) setTile('plants', `${x},5`, { s: forb, d: 0, t: 1 });
+  sweep = { plants: 0, bulbs: 0, terr: 0 };
+  sweepLift(3, 5); sweepLift(12, 5);   // one quick stroke: two pointermoves nine tiles apart
+  for (let x = 3; x <= 12; x++) assert(game.plants[`${x},5`].removed, `the tile at x=${x} between the two samples is erased`);
+  assertEqual(sweep.plants, 10, 'and counted once each');
+  assertEqual(eraseCountTotal(sweep), 10, 'the kept last tile is not counted as an erase');
+
+  // resting on a bridge takes the bridge, and the pond under it stays until the next visit
+  setTile('terrain', '8,9', { k: 'water', c: 'pond', x: 'plank', t: 2 });
+  sweep = { plants: 0, bulbs: 0, terr: 0 };
+  sweepLift(8, 9); sweepLift(8, 9); sweepLift(8, 9);
+  assert(game.terrain['8,9'] && game.terrain['8,9'].k === 'water' && !game.terrain['8,9'].x,
+    'moving inside one tile erases it once: the crossing goes and the water stays');
+  sweepLift(9, 9); sweepLift(8, 9);
+  assert(!tileTerrain(8, 9), 'coming back to the tile is a second visit, which takes the water');
+
+  // a stroke that leaves the plot and comes back joins its ends
+  for (let y = 2; y <= 14; y++) setTile('plants', `16,${y}`, { s: forb, d: 0, t: 3 });
+  sweep = { plants: 0, bulbs: 0, terr: 0 };
+  sweepLift(16, 2); sweepLift(400, 8); sweepLift(16, 14);
+  for (let y = 2; y <= 14; y++) assert(game.plants[`16,${y}`].removed, `the column is erased at y=${y}`);
+  assertEqual(sweep.plants, 13, 'and nothing off the plot is walked');
+  sweep = null;
+});
+
+test('a new scheme is named for where it stands in the list', () => {
+  setup(21, 21);
+  createScheme(false); createScheme(false); createScheme(false);
+  assertEqual(schemeList().map(s => s.name).join(','), 'Planting 1,Planting 2,Planting 3,Planting 4', 'four in order');
+  schemeList()[3].name = 'Chinese garden';
+  const e = createScheme(false);
+  assertEqual(e.name, 'Planting 5', 'the fifth is Planting 5, not the free name Planting 4');
+  deleteScheme(schemeList()[1].id);
+  const f = createScheme(false);
+  assertEqual(schemeList().indexOf(f), 4, 'the new one is fifth again');
+  assertEqual(f.name, 'Planting 6', 'and takes the next free number past its place, never one below it');
+});
+
+test('one ton is "1 ton"', () => {
+  withUnits('imperial', () => {
+    assertEqual(fmtWeightLb(2000), '1 ton', 'singular at exactly one');
+    assertEqual(fmtWeightLb(2060), '1 ton', 'and where it rounds to one');
+    assertEqual(fmtWeightLb(2400), '1.2 tons', 'plural past it');
+  });
+});
+
+test('a mature size is said in one unit, the larger dimension\'s', () => {
+  withUnits('imperial', () => {
+    assertEqual(matureSizeText({ heightIn: 300, spread: 84 }, false), '25 ft H x 7 ft W', 'a narrow tree is feet by feet');
+    assertEqual(matureSizeText({ heightIn: 120, spread: 30 }, false), '10 ft H x 2.5 ft W', 'a small width keeps its decimal');
+    assertEqual(matureSizeText({ heightIn: 24, spread: 120 }, false), '2 ft H x 10 ft W', 'whichever is larger decides');
+    assertEqual(matureSizeText({ heightIn: 36, spread: 24 }, false), '36" H x 24" W', 'two small ones stay inches');
+    assertEqual(matureSizeText(PLANTS.whiteoak, false).split(' H ')[0], plantMeasure(PLANTS.whiteoak.heightIn, false),
+      'the larger reads as it always did');
+  });
+  withUnits('metric', () => {
+    assertEqual(matureSizeText({ heightIn: 300, spread: 84 }, false), '7.6 m H x 2.1 m W', 'metres by metres');
+    assertEqual(matureSizeText({ heightIn: 120, spread: 10 }, false), '3 m H x 0.25 m W', 'a small width in metres');
+    assertEqual(matureSizeText({ heightIn: 30, spread: 20 }, false), '76 cm H x 51 cm W', 'two small ones stay centimetres');
+  });
+  // every plant in the catalog: never two units in one size
+  for (const k of PLANT_KEYS){
+    const P = PLANTS[k];
+    for (const v of [null, ...Object.keys(P.cv || {})]){
+      const t = withUnits('imperial', () => matureSizeText(plantDef(k, v), false));
+      assert(!(/ft/.test(t) && /"/.test(t)), `${k}${v ? ':' + v : ''} reads "${t}"`);
+    }
+  }
+});
+
+test('a planting message puts its count after the plant, which has no plural', () => {
+  assertEqual(plantCountText(1, plantDef('bluestem')), '1 plant', 'one plant');
+  assertEqual(plantCountText(14, plantDef('bluestem')), '14 plants', 'plants');
+  assertEqual(plantCountText(6, plantDef(firstOfType('bulb'))), '6 clumps', 'a bulb tile is a clump');
+  const src = String(finishToolDrag) + String(applyPlantReplacement);
+  assert(!/Planted \$\{changed\} -/.test(src), 'no "Planted 14 - Big Bluestem"');
+  assert(/Planted \$\{def\.name\}: \$\{plantCountText\(changed,def\)\}/.test(src), 'the drag says "Planted Big Bluestem: 14 plants"');
+  assert(/Replaced \$\{from\.name\} with \$\{to\.name\}: \$\{plantCountText\(/.test(src), 'the replacement says what became what, then how many');
+});

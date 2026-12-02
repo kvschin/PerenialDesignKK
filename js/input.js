@@ -553,7 +553,7 @@ function finishToolDrag(){
     // a plant drag says once, for the whole stroke, what a shrub will crowd
     const crowd=def ? gestureCrowdingNote([...toolDrag.affected].map(k=>k.split(',').map(Number))) : '';
     if (done) msg=done(changed);
-    else if (def) msg=`Planted ${changed} - ${def.name}.`+plantSeasonNote(def,changed>1)+(crowd?' '+crowd:'');   // and why they look small, or cannot be seen
+    else if (def) msg=`Planted ${def.name}: ${plantCountText(changed,def)}.`+plantSeasonNote(def,changed>1)+(crowd?' '+crowd:'');   // and why they look small, or cannot be seen
     else msg=`Placed ${changed} tile${changed>1?'s':''}.`;
     toast(msg,crowd?placementPolicy('shrubSpacing').toast:null);
   } else if (!(game.tool==='building-edit' && buildingEditMode()==='rename')){
