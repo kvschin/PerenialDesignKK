@@ -34691,3 +34691,85 @@ test('a planting message puts its count after the plant, which has no plural', (
   assert(/Planted \$\{def\.name\}: \$\{plantCountText\(changed,def\)\}/.test(src), 'the drag says "Planted Big Bluestem: 14 plants"');
   assert(/Replaced \$\{from\.name\} with \$\{to\.name\}: \$\{plantCountText\(/.test(src), 'the replacement says what became what, then how many');
 });
+
+/* ---------- the iOS status bar band ----------
+   Since iOS 26.1 (WebKit bug 301994) a Home Screen web app gets an opaque band
+   under the status bar, filled with the root background colour. The garden used
+   to set a fixed '#4b5044' there, so the bar looked as if it stopped short of
+   the top of the screen. The root colour now follows what meets the band. */
+test('the status band reads CSS colours the way getComputedStyle writes them', () => {
+  const near = (c, r, g, b, a) => c && Math.abs(c.r - r) < 0.6 && Math.abs(c.g - g) < 0.6 && Math.abs(c.b - b) < 0.6 && Math.abs(c.a - a) < 0.001;
+  assert(near(cssColourParts('rgb(36, 26, 22)'), 36, 26, 22, 1), 'rgb()');
+  assert(near(cssColourParts('rgba(12, 8, 6, 0.58)'), 12, 8, 6, 0.58), 'rgba()');
+  assert(near(cssColourParts('rgb(12 8 6 / 50%)'), 12, 8, 6, 0.5), 'space syntax and a percentage alpha');
+  assert(near(cssColourParts('color(srgb 0.94 0.9 0.83 / 0.52)'), 239.7, 229.5, 211.65, 0.52), 'color-mix() resolves to color(srgb ...)');
+  assert(near(cssColourParts('#241a16'), 36, 26, 22, 1), 'hex');
+  assert(cssColourParts('oklab(0.5 0 0)') === null && cssColourParts('') === null && cssColourParts(undefined) === null, 'anything else is unknown, not black');
+});
+
+test('the status band lays translucent layers over the first opaque one', () => {
+  const P = cssColourParts;
+  assertEqual(statusBandBlend([P('#241a16')], '#000000'), '#241a16', 'an opaque surface is the band');
+  assertEqual(statusBandBlend([P('rgba(0,0,0,0)'), P('#241a16'), P('#ffffff')], '#000000'), '#241a16', 'the topmost opaque one, through transparent layers');
+  assertEqual(statusBandBlend([P('rgba(0,0,0,0.5)'), P('#ffffff')], '#000000'), '#808080', 'a scrim dims it');
+  assertEqual(statusBandBlend([P('rgba(255,255,255,0.5)')], '#000000'), '#808080', 'with nothing opaque, the fallback is underneath');
+  assertEqual(statusBandBlend([], '#4b5044'), '#4b5044', 'and with nothing at all, the fallback is the band');
+});
+
+test('the status band takes the colour that covers most of the seam', () => {
+  assertEqual(statusBandPick(['#000000', '#000000', '#ffffff', '#000000', '#000000']), '#000000', 'four of five');
+  assertEqual(statusBandPick(['#ffffff', '#000000', '#000000', '#000000', '#ffffff']), '#000000', 'a centred panel across most of it');
+  assertEqual(statusBandPick(['#ffffff', '#ffffff', '#000000', '#ffffff', '#ffffff']), '#ffffff', 'a narrow one in the middle loses');
+  assertEqual(statusBandPick(['#101010', '#202020', '#ffffff', '#ffffff', '#181818']), '#181818', 'near colours count as one, averaged');
+  assertEqual(statusBandPick(['#ffffff', '#ffffff', '#000000', '#000000', '#808080']), '#000000', 'the middle sample decides a tie');
+  assert(statusBandPick([null, null]) === null, 'nothing read is no answer');
+});
+
+test('the status band is what meets it, looking through controls and under scrims', () => {
+  const saveEFP = document.elementsFromPoint, saveGCS = getComputedStyle, saveW = innerWidth, saveIn = game.inGarden;
+  const el = (bg, extra) => Object.assign({ tagName: 'DIV', _bg: bg, closest: () => null }, extra);
+  const bar = el('rgb(36, 26, 22)');
+  const button = el('rgb(80, 70, 60)', { closest: () => ({}) });   // inside a control
+  const scrim = el('rgba(0, 0, 0, 0.5)');
+  const menuCv = el('', { tagName: 'CANVAS', id: 'menuCanvas' });
+  const tail = [document.body, document.documentElement];
+  try {
+    getComputedStyle = e => ({ backgroundColor: e._bg, getPropertyValue: () => '' });
+    innerWidth = 400; game.inGarden = true;
+    // the button under three of the five samples: without looking through it, it would win
+    document.elementsFromPoint = x => x < 250 ? [button, bar, ...tail] : [bar, ...tail];
+    assertEqual(statusBandColour(), '#241a16', 'the garden bar, not the sun button on it');
+    document.elementsFromPoint = () => [scrim, bar, ...tail];
+    assertEqual(statusBandColour(), '#120d0b', 'a dialog\'s scrim dims the band with the bar');
+    game.inGarden = false;
+    document.elementsFromPoint = () => [menuCv, ...tail];
+    const want = cssColourParts(menuTopColour(1, 200)), got = cssColourParts(statusBandColour());
+    assert(Math.abs(want.r - got.r) <= 16 && Math.abs(want.g - got.g) <= 16 && Math.abs(want.b - got.b) <= 16,
+      `the menu's sky is worked out, not read off the canvas (${menuTopColour(1, 200)} vs ${statusBandColour()})`);
+  } finally {
+    document.elementsFromPoint = saveEFP; getComputedStyle = saveGCS; innerWidth = saveW; game.inGarden = saveIn;
+  }
+});
+
+test('the menu band carries the title\'s shade only while the menu itself is up', () => {
+  const menu = document.getElementById('menuScreen'), wasHidden = menu.classList.contains('hidden');
+  try {
+    menu.classList.remove('hidden');
+    const shaded = cssColourParts(menuTopColour(1, 100));
+    menu.classList.add('hidden');
+    const bare = cssColourParts(menuTopColour(1, 100));
+    const lum = c => c.r + c.g + c.b;
+    assert(lum(shaded) < lum(bare) - 20, 'the shade darkens the sky behind the title');
+    assert(/^#[0-9a-f]{6}$/.test(menuTopColour(400, 300)), 'any point gives a colour');
+  } finally {
+    menu.classList.toggle('hidden', wasHidden);
+  }
+});
+
+test('the root colour follows the screen, never a fixed garden colour', () => {
+  assert(!/setViewportFill\(\s*['"]#/.test(String(enterGarden)), 'enterGarden sets no fixed colour');
+  for (const [name, fn] of [['enterGarden', enterGarden], ['show', show], ['openOverlay', openOverlay], ['closeOverlay', closeOverlay],
+    ['applyTheme', applyTheme], ['settleViewportChange', settleViewportChange], ['finishGardenOpen', finishGardenOpen],
+    ['setMenuViewportFill', setMenuViewportFill]])
+    assert(/syncStatusBand/.test(String(fn)), `${name} asks for the band again`);
+});

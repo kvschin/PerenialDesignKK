@@ -2276,7 +2276,13 @@ const $=id=>document.getElementById(id);
 function show(id){ ['menuScreen','worldsScreen','designScreen','libraryScreen','guideScreen','dailyScreen'].forEach(s=>
   $(s).classList.toggle('hidden',s!==id));
   if (id==='menuScreen'){ menuSeasonOwnScheme(); refreshMenuCards(); }
+  syncStatusBand();
+  /* and again once the screen has settled: Your gardens and the daily challenge
+     fill in what they show after reading storage, which can change what is
+     under the band */
+  clearTimeout(showBandTimer); showBandTimer=setTimeout(syncStatusBand,400);
 }
+let showBandTimer=0;
 function overlayController(id){ return document.querySelector(`[aria-controls="${id}"]`); }
 function overlayFocusables(el){
   if (!el) return [];
@@ -2383,6 +2389,7 @@ function openOverlay(id,focusSelector){
   motionOutStop(el);
   el.classList.remove('hidden');
   const ctl=overlayController(id); if (ctl) ctl.setAttribute('aria-expanded','true');
+  syncStatusBand();   // a scrim dims the top of the screen, so the band has to dim too
   requestAnimationFrame(()=>{
     if (el.classList.contains('hidden')) return;
     const target=(focusSelector&&el.querySelector(focusSelector)) || overlayFocusables(el)[0] || el.querySelector('.panel') || el;
@@ -2396,6 +2403,7 @@ function closeOverlay(id,restoreFocus=true){
   const wasOpen=!el.classList.contains('hidden');
   el.classList.add('hidden');
   if (wasOpen) motionOut(el);
+  if (wasOpen) syncStatusBand();   // a leaving overlay is click-through, so it is not counted
   const ctl=overlayController(id); if (ctl) ctl.setAttribute('aria-expanded','false');
   const back=el._returnFocus; el._returnFocus=null;
   if (restoreFocus && back && back.isConnected!==false && back.focus) back.focus({preventScroll:true});

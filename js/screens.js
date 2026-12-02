@@ -2000,7 +2000,7 @@ function enterGarden(){
   cnv.classList.remove('hidden'); mcnv.classList.add('hidden');
   releaseMenuBorder();
   setActiveCanvas(cnv);
-  setViewportFill('#4b5044');
+  syncStatusBand();    // the top bar's colour, for the iOS status bar band
   resetSelectionState();
   resetTerraceTouched();   // what the Terrace panel changes on a tap belongs to the last garden
   hidePlantCard();     // a card about the last garden's plant would describe nothing here
@@ -3816,9 +3816,43 @@ function menuHash(n){ let x=Math.imul((n|0)^0x9e3779b9,0x85ebca6b); x^=x>>>13; x
 function menuKeySeed(s){ let h=7; for (let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return (h%1e9)|0; }
 function menuRgb(hex){ const n=parseInt(hex.slice(1),16); return ((n>>16)&255)+','+((n>>8)&255)+','+(n&255); }
 function menuSeasonColour(k,season){ const s=(plantDef(k).sea||{})[season]||{}; return s.bloom||s.seed||s.fol||'#8a8a70'; }
-function setMenuViewportFill(){
-  const sc=MENU_SCENES[menuSeason]||MENU_SCENES.Fall;
-  setViewportFill(sc.pageBg||'#241a16');
+/* It used to set the season's pageBg, a near-black that iOS 26.1+ paints in a
+   band over the top of the screen (syncStatusBand, view.js), above a blue sky. */
+function setMenuViewportFill(){ syncStatusBand(); }
+/* The colour of the border at (x,y) CSS px (y where the band ends), worked out
+   rather than read back off the canvas, which is on the GPU: the sky's gradient
+   and the sun's glow there (menuPaintBackground), under the shade menuPaintShade
+   lays while the menu itself is up (falling from .90 at the top on a phone,
+   running across from behind the title on a wider screen). */
+function menuTopColour(y,x){
+  const S=MENU_SCENES[menuSeason]||MENU_SCENES.Fall;
+  const W=Math.max(1,VW||innerWidth||1), H=Math.max(1,VH||innerHeight||1), sheet=mobileSheetUi();
+  y=y||0; x=x==null?W/2:x;
+  const horizon=Math.round(H*(sheet?.635:.565));
+  // piecewise-linear stops [[at,value],...], as a canvas gradient reads them
+  const ramp=(st,t)=>{ if (t<=st[0][0]) return st[0][1];
+    for (let i=1;i<st.length;i++) if (t<=st[i][0]){ const a=st[i-1], b=st[i], f=b[0]>a[0]?(t-a[0])/(b[0]-a[0]):0; return a[1]+(b[1]-a[1])*f; }
+    return st[st.length-1][1]; };
+  const t=Math.max(0,Math.min(1,y/horizon));
+  let i=1; while (i<S.sky.length-1 && S.sky[i][0]<t) i++;
+  const s0=S.sky[i-1], s1=S.sky[i], f=s1[0]>s0[0]?Math.max(0,Math.min(1,(t-s0[0])/(s1[0]-s0[0]))):0;
+  const p0=cssColourParts(s0[1]), p1=cssColourParts(s1[1]);
+  const c={r:p0.r+(p1.r-p0.r)*f, g:p0.g+(p1.g-p0.g)*f, b:p0.b+(p1.b-p0.b)*f};
+  const over=(rgb,a)=>{ const s=rgb.split(',').map(Number); c.r+=(s[0]-c.r)*a; c.g+=(s[1]-c.g)*a; c.b+=(s[2]-c.b)*a; };
+  const sx=W*S.sunX, sy=horizon-H*.012, R=Math.max(W,H)*.6;
+  over(S.sun, ramp([[0,.92],[.07,.55],[.3,.16],[1,0]], Math.hypot(x-sx,y-sy)/R));
+  if (screenOpen('menuScreen')){
+    let a;
+    if (sheet) a=ramp([[0,.90],[.42,.66],[1,0]], y/(H*.60));
+    else {
+      const B=MENU_BORDER;
+      const left=Math.max(B.SHELL_MIN,Math.min(B.SHELL_MAX,W*B.SHELL_VW)), right=left+Math.min(B.SHELL_W,W-left-18);
+      const x2=Math.min(W,right+W*.30);
+      a=x>=x2?0:ramp([[0,.92],[Math.min(.9,Math.max(.02,left/x2)),.88],[Math.min(.95,right/x2),.58],[1,0]], x/x2);
+    }
+    over(S.shade,a);
+  }
+  return colourPartsHex(c);
 }
 /* The design questionnaire replants the border behind it to match the chosen
    style + zone, so a choice visibly changes the world, not just a form. Reuses

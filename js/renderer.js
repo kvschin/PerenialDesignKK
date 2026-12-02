@@ -6183,6 +6183,7 @@ function finishGardenOpen(fade){
     openCoverTimer=setTimeout(()=>{ el.classList.add('hidden'); el.classList.remove('leaving'); },OPEN_COVER_FADE_MS+40);
   } else { el.classList.remove('leaving'); el.classList.add('hidden'); }
   document.getElementById('hud').inert=false;
+  if (typeof syncStatusBand==='function') syncStatusBand();   // the cover no longer counts: it is leaving or gone
 }
 function prepareGardenOpen(t){
   const o=gardenOpening;

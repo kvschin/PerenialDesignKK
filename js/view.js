@@ -405,14 +405,135 @@ function trueViewH(){
   Promise.resolve().then(()=>{ viewHMemo=null; });
   return viewHMemo;
 }
+let viewportFillNow='';
 function setViewportFill(color){
-  if (!color) return;
+  if (!color || color===viewportFillNow) return;
+  viewportFillNow=color;
   document.documentElement.style.setProperty('--viewport-fill', color);
   document.documentElement.style.background = color;
   document.body.style.background = color;
   const theme=document.querySelector('meta[name="theme-color"]');
   if (theme) theme.setAttribute('content', color);
 }
+/* THE STATUS BAR BAND. Since iOS 26.1 (WebKit bug 301994, still open in iOS 27)
+   a Home Screen web app no longer shows its page behind the status bar. The
+   page is still laid out under it, env(safe-area-inset-top) still reports the
+   inset, and black-translucent is still set, but iOS covers that strip with an
+   opaque band filled with the ROOT background colour. Nothing on the page can
+   draw over the band, so the only thing the app controls is its colour.
+   It used to be a fixed '#4b5044' in a garden (it had only ever shown in the
+   bottom strip, where the canvas now reaches), so the top bar's 59pt of padding
+   was hidden under a grey-green strip and the bar looked as if it stopped short
+   of the top of the screen. Now the root colour is whatever is drawn just under
+   the band, where the seam would show: the garden's bar, a page's header, the
+   menu's sky, with any dimming scrim laid over it. Under the band
+   itself is no use: the bar is the same colour there, but a sky gradient is not.
+   It is asked on a change of screen, overlay, theme or layout (syncStatusBand),
+   never per frame: it lays the page out. */
+function cssColourParts(s){
+  if (typeof s!=='string') return null;
+  s=s.trim();
+  const n='([-+]?[\\d.]+(?:e[-+]?\\d+)?)', a='(?:\\s*[,/]\\s*([\\d.]+%?))?';
+  let m=new RegExp('^rgba?\\(\\s*'+n+'[,\\s]+'+n+'[,\\s]+'+n+a+'\\s*\\)$','i').exec(s);
+  const alpha=v=>v==null?1:/%$/.test(v)?parseFloat(v)/100:+v;
+  if (m) return {r:+m[1],g:+m[2],b:+m[3],a:alpha(m[4])};
+  m=new RegExp('^color\\(\\s*srgb\\s+'+n+'\\s+'+n+'\\s+'+n+a+'\\s*\\)$','i').exec(s);
+  if (m) return {r:m[1]*255,g:m[2]*255,b:m[3]*255,a:alpha(m[4])};
+  m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(s);
+  if (m) return {r:parseInt(m[1],16),g:parseInt(m[2],16),b:parseInt(m[3],16),a:1};
+  return null;
+}
+function colourPartsHex(c){
+  const h=v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0');
+  return '#'+h(c.r)+h(c.g)+h(c.b);
+}
+/* layers: the colours at one point, the topmost first, as cssColourParts gives
+   them. The first opaque one is what is underneath; every translucent one above
+   it is laid over it in turn. Nothing opaque: the fallback is underneath. */
+function statusBandBlend(layers, fallback){
+  const over=[]; let base=null;
+  for (const c of layers||[]){
+    if (!c || !(c.a>0.004)) continue;
+    if (c.a>=0.996){ base=c; break; }
+    over.push(c);
+  }
+  if (!base) base=cssColourParts(fallback)||{r:36,g:26,b:22,a:1};
+  let r=base.r, g=base.g, b=base.b;
+  for (let i=over.length-1;i>=0;i--){ const c=over[i]; r+=(c.r-r)*c.a; g+=(c.g-g)*c.a; b+=(c.b-b)*c.a; }
+  return colourPartsHex({r,g,b});
+}
+/* The band is one colour across the whole width, and what is under its edge
+   need not be: a centred panel on a tablet has sky either side of it. So the
+   seam is read at five points across and the band takes the colour that covers
+   most of it (colours within 16 levels a channel count as one, and are
+   averaged), the middle sample deciding a tie. A dark band over a sky that runs
+   the width, or a sky band over a header that does, is the seam to avoid. */
+const STATUS_BAND_XS=[.1,.3,.5,.7,.9];
+const STATUS_BAND_SKIP='button,input,select,textarea,a,[role="button"],[role="switch"],[role="tab"],[role="radio"]';
+function statusBandPick(hexes){
+  const groups=[];
+  hexes.forEach((h,i)=>{
+    const c=cssColourParts(h); if (!c) return;
+    const g=groups.find(g=>Math.abs(g.c.r-c.r)<=16&&Math.abs(g.c.g-c.g)<=16&&Math.abs(g.c.b-c.b)<=16);
+    if (g){ g.all.push(c); g.mid=g.mid||i===2; } else groups.push({c,all:[c],mid:i===2});
+  });
+  if (!groups.length) return null;
+  groups.sort((a,b)=>b.all.length-a.all.length || (b.mid?1:0)-(a.mid?1:0));
+  const all=groups[0].all, n=all.length;
+  return colourPartsHex({r:all.reduce((s,c)=>s+c.r,0)/n, g:all.reduce((s,c)=>s+c.g,0)/n, b:all.reduce((s,c)=>s+c.b,0)/n});
+}
+function statusBandColour(){
+  /* The seam is at the inset, but the elements are hit 12px further down: a
+     panel that has just been shown is still rising the 8px of its entrance
+     (panelEnter), and hit at the seam it is not there yet. A canvas's colour is
+     worked out, so it is taken at the seam itself, where a sky gradient meets. */
+  const inset=safeTopInset(), y=inset+1;
+  const fallback=(typeof game!=='undefined'&&game.inGarden) ? '#241a16'
+    : (typeof menuTopColour==='function' ? menuTopColour(y) : '#241a16');
+  if (typeof document==='undefined' || typeof document.elementsFromPoint!=='function') return fallback;
+  const w=window.innerWidth||0; if (!(w>0)) return fallback;
+  const at=x=>{
+    let stack;
+    try{ stack=document.elementsFromPoint(x,inset+12)||[]; }catch(_){ return null; }
+    const layers=[];
+    for (const el of stack){
+      if (!el || el===document.documentElement || el===document.body) break;
+      // a control sits ON a surface, and the surface is what meets the band:
+      // sampled, the sun button and the season box tinted the garden's band
+      if (el.closest && el.closest(STATUS_BAND_SKIP)) continue;
+      if (el.tagName==='CANVAS'){
+        // a canvas's pixels are not a CSS colour: the two that fill the screen
+        // say what is drawn there; any other (the snow layers) is see-through
+        let top=null;
+        if (el===cnv) top=gardenSkyTop();
+        else if (el.id==='menuCanvas' && typeof menuTopColour==='function') top=menuTopColour(y,x);
+        if (top){ layers.push(cssColourParts(top)); break; }
+        continue;
+      }
+      let bg=null;
+      try{ bg=getComputedStyle(el).backgroundColor; }catch(_){ }
+      layers.push(cssColourParts(bg));
+    }
+    return statusBandBlend(layers, fallback);
+  };
+  return statusBandPick(STATUS_BAND_XS.map(f=>at(w*f))) || fallback;
+}
+/* The garden canvas is under the bar in a garden, so this is only reached with
+   the bar hidden: the top of the season's sky. */
+function gardenSkyTop(){
+  try{
+    const a=(typeof AMBIENCE!=='undefined') && AMBIENCE[calClock().season];
+    if (a && a.sky && a.sky[0]) return a.sky[0];
+  }catch(_){ }
+  return '#4b5044';
+}
+/* env(safe-area-inset-top) in CSS px: 0 off an iPhone, where the band does not
+   exist and only the theme-color meta reads the answer. */
+function safeTopInset(){
+  if (typeof document==='undefined' || !document.body) return 0;
+  return Math.max(0, Math.round(probeUnitH('env(safe-area-inset-top,0px)')));
+}
+function syncStatusBand(){ setViewportFill(statusBandColour()); }
 // VW/VH = the canvas's true CSS-pixel size; render + pointer math use them, so
 // the garden fills the whole screen and clicks stay accurate. sizeCanvas FORCES
 // the canvas box to that size via inline style, overriding any (stale or short)
@@ -562,6 +683,7 @@ function settleViewportChange(){
   compassKey='';
   updateCompass();
   repositionOpenChrome();
+  syncStatusBand();     // a tier change can change what is at the top of the screen
   /* Draw the new size in THIS frame. Resizing the backing store clears it, so
      returning without drawing composites one blank frame — the grey flash as
      the library docks or undocks. The bake is invalidated by the size change

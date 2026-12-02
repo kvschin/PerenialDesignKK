@@ -8253,8 +8253,36 @@ Rough order of the logic, top to bottom (the numbering predates the split):
     times. It is deliberately NOT kept until the next resize, because the rAF
     re-settles after an iOS rotation are tasks of their own and must each probe
     fresh — that late re-measure is what the pair of rAFs is for. `resizeCanvases` (on `resize`/`orientationchange`) then
-    re-`snapCam`s and re-pins open chrome. `setViewportFill()` still
-    matches the root bg to the season as a belt-and-suspenders. A `?debug`/`?vp`
+    re-`snapCam`s and re-pins open chrome.
+    **The root background is the colour of the iOS status bar band**
+    (`syncStatusBand`, `statusBandColour`, `statusBandPick`, view.js;
+    `menuTopColour`, screens.js; 0.9.213). Since iOS 26.1 (WebKit bug 301994,
+    still reported in iOS 27.2) a Home Screen web app no longer shows its page
+    behind the status bar: the page is still laid out under it,
+    `env(safe-area-inset-top)` still reports the inset and black-translucent is
+    still set, but iOS covers the strip with an OPAQUE band filled with the root
+    background colour, and nothing on the page draws over it. The garden set a
+    fixed `#4b5044` there (it had been a bottom-strip fill), so the top bar's
+    59pt of safe-area padding sat under a grey-green strip and the bar looked as
+    if it stopped short of the top of the screen (reported Dec 2026, measured
+    off his screenshot: the band was exactly that colour, the bar's buttons
+    flush against it). The root colour now follows what meets the band:
+    `elementsFromPoint` at five points across, 12px below the inset (a panel
+    just shown is still rising the 8px of its entrance), looking through
+    controls (a button sits on the surface that meets the band) and laying any
+    translucent layer (a dialog's scrim) over the first opaque one; the colour
+    covering most of the seam wins. A canvas is not a CSS colour, so the menu's
+    border is worked out at the seam (`menuTopColour`: the sky gradient, the
+    sun's glow, the title's shade while the menu is up) rather than read back
+    off a GPU canvas. It is asked on `show()` (and 400ms later, for screens that
+    fill in from storage), `openOverlay`/`closeOverlay`, `applyTheme`,
+    `settleViewportChange`, `enterGarden`, `finishGardenOpen` and a menu season
+    change, never per frame. `setViewportFill` skips an unchanged colour and
+    still writes the theme-color meta, which Android reads. **Check it with an
+    emulated inset**: Chrome's CDP `Emulation.setSafeAreaInsetsOverride`
+    (`{top:59,topMax:59,...}`) gives `env()` a real value, and a fixed div of
+    `height:env(safe-area-inset-top)` painted the root colour stands in for the
+    band; compare its pixels with the row just below it. A `?debug`/`?vp`
     URL or a **3-finger tap** shows a viewport diagnostics panel. The chrome
     panels are glassy (`backdrop-filter` blur). There is no Save
     button — autosave fires after settled edits, on day change, quit, and
