@@ -15371,6 +15371,55 @@ test('the three screens the menu opens share one header, with the way back in it
   assert(esc > input.indexOf("getElementById('confirmPop')"), 'after a confirm or a rename has had its turn');
 });
 
+/* 0.9.219: the kid from the app icon peeks over Your gardens on the title
+   screen, his flower swaying in the border's wind. */
+test('the title kid is decoration, moves only with motion on, and his flower leans in the border wind', () => {
+  const html = readRepoFile('index.html'), css = readRepoFile('styles.css'), sw = readRepoFile('sw.js');
+  const cardAt = html.indexOf('class="menu-card"'), peekAt = html.indexOf('class="menu-peek"');
+  assert(peekAt > html.indexOf('id="btnDesign"', cardAt) && peekAt < html.indexOf('class="menu-key"'),
+    'he is in the menu card AFTER Your gardens, so #btnDesign:hover ~ .menu-peek can reach him');
+  const peek = html.slice(peekAt, html.indexOf('</span></span></span>', peekAt));
+  assert(/^class="menu-peek" aria-hidden="true"/.test(peek), 'he is hidden from a screen reader');
+  const imgs = peek.match(/<img[^>]*>/g) || [];
+  assertEqual(imgs.length, 2, 'the kid and his flower, as two layers');
+  imgs.forEach(i => assert(/alt=""/.test(i) && /width="360" height="340"/.test(i), 'each is the whole drawing\'s box, with no alt text: ' + i));
+  assert(/id="menuPeekFlower"/.test(imgs[1]), 'the flower is the layer the wind turns');
+  ['icons/title-peek.webp', 'icons/title-peek-flower.webp'].forEach(f => {
+    assert(readRepoFile(f).length > 1000, f + ' is in the repository');
+    assert(sw.includes("'./" + f + "'"), f + ' is precached, or the menu loses him offline');
+  });
+  // never takes a tap, and clips at the ledge (bottom inset 0) but not above or beside it
+  const rule = css.slice(css.indexOf('.menu-peek{'), css.indexOf('}', css.indexOf('.menu-peek{')));
+  assert(/pointer-events:none/.test(rule) && /clip-path:inset\(-40% -40% 0 -40%\)/.test(rule), 'no pointer, and clipped at the button\'s top edge');
+  // what shows of him is his height less the 7% of his width that hangs below the ledge
+  assert(Math.abs(340 / 360 - 0.07 - 0.8744) < 1e-4, 'the .8744 in the CSS is the drawing\'s own shape');
+  assert(/height:calc\(var\(--peek-w\)\*\.8744\)/.test(rule), 'his box is that tall');
+  // every movement is behind the motion preference; the hover only where a pointer hovers
+  for (const m of css.matchAll(/animation:peekRise|\.menu-peek-lean\{transition|\.menu-peek \.menu-peek-lean\{transform/g)) {
+    const line = css.slice(css.lastIndexOf('\n', m.index) + 1, m.index);
+    assert(line.includes(':root:not([data-motion="reduce"])'), 'only with motion on: ' + line.trim().slice(0, 60));
+  }
+  const hover = css.indexOf('#btnDesign:hover~.menu-peek');
+  assert(hover > 0 && css.slice(css.lastIndexOf('\n', hover) + 1, hover).startsWith('@media (hover:hover){'), 'the hover lean is in a (hover:hover) block');
+  const short = css.indexOf('@media (max-height:520px)');
+  assert(css.slice(short, css.indexOf('\n}', short)).includes('.menu-peek{display:none}'), 'a phone on its side has no room for him');
+  // the flower: the border's gust at his place, about six degrees at most, upright with less motion
+  const el = document.getElementById('menuPeekFlower');
+  peekFlower.el = el; peekFlower.x = 400; peekFlower.vw = VW; peekFlower.vh = VH;
+  let most = 0, writes = 0, last = el.style.transform;
+  for (let t = 0; t < 12000; t += 33) {
+    swayPeekFlower(t); most = Math.max(most, Math.abs(peekFlower.deg));
+    if (el.style.transform !== last){ writes++; last = el.style.transform; }
+    assert(el.style.transform === '' || /^rotate\(-?\d+(\.\d)?deg\)$/.test(el.style.transform), 'a rotation in tenths of a degree: ' + el.style.transform);
+  }
+  assert(most > 3 && most <= 6.1, 'it leans up to about six degrees: ' + most);
+  assert(writes < 12000 / 33, 'and writes only when the angle has moved: ' + writes);
+  swayPeekFlower(null);
+  assertEqual(el.style.transform, '', 'with less motion, or off the menu, it stands upright');
+  const screens = readRepoFile('js/screens.js');
+  assert(/swayPeekFlower\(still \|\| !target \? null : t\)/.test(screens), 'menuRender passes null with motion reduced or the menu covered');
+});
+
 test('the guidebook has that header too, and its one back control goes where the reader came from', () => {
   /* It had a square chevron that existed only on a phone's tool page, a title
      clipped away on a phone, and a text link at the far right as the way out:

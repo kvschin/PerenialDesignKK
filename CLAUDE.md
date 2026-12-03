@@ -236,7 +236,26 @@ while held; at 0 every painter is call for call the still picture (a test).
 None with less motion (the CSS is under `:root:not([data-motion="reduce"])`),
 and a picture moving when its screen goes away is put back at rest at once.
 `ff-accel-check.cjs --menu` has a hover phase: the title canvas stayed
-accelerated, the steps' median 0ms and p95 3ms in Firefox. A
+accelerated, the steps' median 0ms and p95 3ms in Firefox.
+**The kid from the app icon peeks over Your gardens** (0.9.219; `.menu-peek`,
+`swayPeekFlower`, `PEEK_SWAY_DEG`; `icons/title-peek.webp` and
+`icons/title-peek-flower.webp`, the icon's drawing cut in two where the stem
+leaves his hair, both precached). The top of that button is his ledge: his box
+ends on it and CLIPS there (a `clip-path` whose bottom inset is 0), so he rises
+and ducks behind it and never shows below the button. The tagline wraps beside
+him in the original Fraunces, and its `min-height` reserves the band he needs
+(`.8744` of his width: the drawing's 340/360 less the 7% hung below the ledge;
+the title block's padding where the tagline is hidden; he is hidden under 520px
+tall). Three wrappers, one movement each: he peeks up when the menu appears (a
+CSS animation, replayed because a shown screen leaves `display:none`); he leans
+up when Your gardens is hovered or focused and ducks while it is pressed
+(`#btnDesign:hover~.menu-peek`, which is why he comes AFTER the buttons in the
+markup); and his flower, a layer pivoting at the stem, leans up to about 6° in
+the border's own gust at his place on the screen, written from `menuRender`
+only on frames it draws and only when the angle moves a tenth of a degree
+(about 22 writes a second). None of it with less motion. He is decoration:
+`aria-hidden`, empty alt, no pointer. Firefox kept the title canvas accelerated
+(`ff-accel-check --menu`, 572 frames) and WebKit draws both WebP layers. A
 **key** (`#menuKey`) names the six plants that carry most of the border, each
 row opening the Plant Library at that plant (`openPlantLibraryAt`), beside four
 season dots that turn the border by hand (`setMenuSeason`; the choice is

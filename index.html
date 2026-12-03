@@ -166,6 +166,19 @@ if ('serviceWorker' in navigator)
         </span>
         <svg class="ui-icon menu-chevron" aria-hidden="true"><use href="#ui-chevron-right"></use></svg>
       </button>
+      <!-- The kid from the app icon, peeking over Your gardens: the top of that
+           button is the ledge he looks over (styles.css, .menu-peek). He comes
+           AFTER the buttons so CSS can answer Your gardens being hovered,
+           focused or pressed (#btnDesign:hover ~ .menu-peek). Three wrappers,
+           one movement each: the lean answers the button, the rise is his
+           peek-up when the menu appears, and the flower is a layer of its own
+           that sways in the border's wind (swayPeekFlower, screens.js).
+           Decoration only: no alt text, and no pointer, so a tap on him is a
+           tap on the button. -->
+      <span class="menu-peek" aria-hidden="true"><span class="menu-peek-lean"><span class="menu-peek-rise">
+        <img class="menu-peek-kid" src="icons/title-peek.webp" width="360" height="340" alt="" draggable="false" decoding="async">
+        <img class="menu-peek-flower" id="menuPeekFlower" src="icons/title-peek-flower.webp" width="360" height="340" alt="" draggable="false" decoding="async">
+      </span></span></span>
     </div>
     <!-- The key: what is planted in the border behind the menu, named the way a
          plan sheet names it, and the four dots that turn it to another season.

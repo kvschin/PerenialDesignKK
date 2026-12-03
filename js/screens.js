@@ -4297,6 +4297,7 @@ function menuRender(t){
   if (still && !menuFade && sig===menuDrawnSig) return;
   menuDrawnSig=sig;
   menuDrawBorder(b,t,menuShadeA,still);
+  swayPeekFlower(still || !target ? null : t);
   if (menuFade){
     const e=Math.min(1,Math.max(0,(t-menuFade.t0)/menuFade.ms));
     if (e<1 && menuFadeCv){
@@ -4304,6 +4305,34 @@ function menuRender(t){
     } else menuFade=null;
   }
   mcx.setTransform(DPR,0,0,DPR,0,0);
+}
+/* The kid peeking over Your gardens (.menu-peek) has his flower on a layer of
+   its own, and it leans in the border's wind: the gust menuDrawBorder gives a
+   clump, taken at the flower's place on the screen (the border's x is in CSS
+   px), with a phase of its own for the clump's share. A positive shear leans a
+   clump's top to the LEFT, and a positive rotate() turns clockwise, hence the
+   minus. PEEK_SWAY_DEG is degrees per unit of shear: the gust peaks near .042,
+   so about 6 degrees, more than a clump's 2.4 because a flower on a long thin
+   stem moves more than a clump. It runs only on frames the border is drawn
+   (30 a second while the menu is up), writes only when the angle has changed
+   by a tenth of a degree, and the layer is composited, so nothing is painted.
+   `t` null puts it upright: less motion, or the menu not on screen. */
+const PEEK_SWAY_DEG=143;
+const peekFlower={el:null, x:NaN, vw:0, vh:0, deg:0};
+function swayPeekFlower(t){
+  const P=peekFlower;
+  if (!P.el || !P.el.isConnected){ P.el=$('menuPeekFlower'); if (!P.el) return; }
+  let deg=0;
+  if (t!=null){
+    if (P.vw!==VW || P.vh!==VH || !(P.x>=0)){   // measured once a window size, not per frame
+      const r=typeof P.el.getBoundingClientRect==='function' ? P.el.getBoundingClientRect() : null;
+      if (r && r.width>0){ P.x=r.left+r.width*.56; P.vw=VW; P.vh=VH; } else P.x=VW*.5;
+    }
+    const k=(.62*Math.sin(t*.0011-P.x*.0026)+.38*Math.sin(t*.0017+1.3))*.042;
+    deg=Math.round(-k*PEEK_SWAY_DEG*10)/10;
+  }
+  if (deg===P.deg) return;
+  P.deg=deg; P.el.style.transform=deg ? 'rotate('+deg+'deg)' : '';
 }
 
 /* ---- the menu's own chrome: the key, the season dots, the entry art ---- */

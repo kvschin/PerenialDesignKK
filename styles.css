@@ -348,6 +348,45 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
   margin-left:-.05em}
 .menu-tagline{margin-top:16px;color:var(--text-secondary);font-size:15px;line-height:1.45;max-width:36ch}
 .menu-card{grid-row:3;width:100%;display:flex;flex-direction:column;gap:10px}
+/* The kid from the app icon peeks over Your gardens, on the right, while the
+   tagline wraps beside him on the left. The top of that button is his ledge:
+   his box (.menu-peek) ends exactly on it and CLIPS there, so whatever moves
+   inside (the rise, the duck) goes behind the ledge rather than showing below
+   the button; the negative insets leave room above and to the sides for the
+   shadow and the swaying flower. The drawing is 340/360 as tall as it is wide
+   and the bottom 7% of its width hangs below the box, which hides the icon's
+   own ledge bar (the bottom 3.5% of the drawing), so what shows is .8744 of his
+   width. The band between the title and the button must hold that and 2px:
+   the tagline's min-height reserves it, less the tagline's margin (16px) and
+   the shell's row gap (22px); where the tagline is hidden the title block's
+   padding does. Change one of those and the band no longer fits him. */
+.menu-shell{--peek-w:136px;--peek-r:30px}
+.menu-card{position:relative}
+.menu-peek{position:absolute;z-index:-1;right:var(--peek-r);bottom:100%;width:var(--peek-w);
+  height:calc(var(--peek-w)*.8744);pointer-events:none;user-select:none;-webkit-user-select:none;
+  clip-path:inset(-40% -40% 0 -40%);filter:drop-shadow(0 4px 8px rgba(0,0,0,.28))}
+.menu-peek-lean,.menu-peek-rise{position:absolute;inset:0}
+.menu-peek img{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
+/* the pivot is where the stem leaves his hair, in the drawing's own box */
+.menu-peek-flower{transform-origin:55.97% 36.55%;will-change:transform}
+.menu-title-block .menu-tagline{max-width:calc(100% - var(--peek-w) - var(--peek-r) - 18px);
+  min-height:calc(var(--peek-w)*.8744 + 2px - 16px - 22px)}
+/* He peeks up from behind the ledge each time the menu appears (a screen that
+   is shown again goes from display:none, which starts the animation over), and
+   answers the button he is looking over: up a little when it is hovered or
+   focused, ducking when it is pressed. Hover only where a pointer can hover, or
+   a tap would leave him standing up. Transform only, and none of it with less
+   motion. */
+:root:not([data-motion="reduce"]) .menu-peek-rise{animation:peekRise 780ms 380ms both}
+:root:not([data-motion="reduce"]) .menu-peek-lean{transition:transform 240ms var(--ease-standard)}
+@media (hover:hover){ :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-lean{transform:translateY(-5%)} }
+:root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-lean{transform:translateY(-5%)}
+:root:not([data-motion="reduce"]) #btnDesign:active~.menu-peek .menu-peek-lean{transform:translateY(16%);transition-duration:110ms}
+@keyframes peekRise{
+  0%{transform:translateY(100%);animation-timing-function:cubic-bezier(.2,.75,.3,1)}
+  58%{transform:translateY(-6%);animation-timing-function:ease-in-out}
+  80%{transform:translateY(1.5%);animation-timing-function:ease-in-out}
+  100%{transform:none}}
 .menu-action{min-height:94px;width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;
   padding:9px 16px 9px 9px;border-radius:var(--radius-panel);border:1.5px solid var(--border-quiet);
   background:linear-gradient(180deg,rgba(var(--paper-rgb),.80),rgba(var(--paper-rgb),.90));color:var(--text-primary);text-align:left;
@@ -456,12 +495,15 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
    cannot. */
 @media (max-width:359px){ #menuScreen .menu-title-block .eyebrow{font-size:10px;letter-spacing:.12em}
   /* SeedHead on one line ran its last letter under the Guide button at 46px */
-  #menuScreen .menu-title-block h1.title{font-size:38px} }
+  #menuScreen .menu-title-block h1.title{font-size:38px}
+  #menuScreen .menu-shell{--peek-w:96px;--peek-r:14px} }
 /* Short windows, and a phone on its side. */
 @media (max-height:700px){
   .menu-shell{row-gap:14px}
   .menu-title-block h1.title{font-size:clamp(40px,5.2vw,64px)}
   .menu-tagline{display:none}
+  /* no tagline to reserve the kid's band, so the title block does (row gap 14) */
+  .menu-title-block{padding-bottom:calc(var(--peek-w)*.8744 + 2px - 14px)}
   .menu-action{min-height:74px}
   .menu-art{width:58px;height:58px}
   .menu-action strong{font-size:20px}
@@ -469,6 +511,9 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
 }
 @media (max-height:520px){
   .menu-shell{row-gap:10px}
+  /* no room for the kid: the entries come first */
+  .menu-peek{display:none}
+  .menu-title-block{padding-bottom:0}
   .menu-title-block .eyebrow{display:none}
   .menu-title-block h1.title{font-size:34px}
   .menu-action{min-height:58px;padding:6px 12px 6px 6px}
@@ -2501,6 +2546,11 @@ body.no-glass .tool-popover,body.no-glass #plantCard{background:var(--surface-di
   .menu-title-block .eyebrow{font-size:10.5px;letter-spacing:.2em;margin-bottom:10px}
   .menu-title-block h1.title{font-size:clamp(46px,13vw,64px);line-height:.95}
   .menu-tagline{margin:10px auto 0;font-size:13.5px}
+  /* The kid, smaller; the tagline beside him on the left under the centred
+     title, its min-height less this tier's margin (10px) and row gap (14px). */
+  .menu-shell{--peek-w:112px;--peek-r:22px}
+  .menu-title-block .menu-tagline{margin:10px 0 0;text-align:left;font-size:14px;
+    min-height:calc(var(--peek-w)*.8744 + 2px - 10px - 14px)}
   /* Gear only. The label earns its place on a desktop, where the pill sits in
      empty space beside a wide title block; on a phone it is 106px of chrome
      over the meadow for a control every user already knows by its icon.
