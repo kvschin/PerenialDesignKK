@@ -10493,6 +10493,37 @@ fall (MBG; it was olive drab); the species is hardy to zone 2 (MBG). Sizes solve
 bud to pod (`#pheno`, `?pheno=0` hides it), heads close up (`headSeason=Fall` for pods), at true
 scale, and checks sprite edges (`?check`).
 
+**The shrub flower audit and flat-topped heads (0.9.216; `docs/plant-data/shrub-flower-audit.md`,
+`bloomStyle:'cyme'`, `cymeBloom`, `cymeHeadB`, `cymeTone`, draw.js).** Every shrub was drawn on
+its peak-bloom day at its leaf stage and set against MBG's description of the flower: of 95 that
+draw flowers, 55 passed, 28 needed work and 12 failed, and most of the 40 come from a few shared
+drawings (the audit groups them). This release fixes the largest group. *`cluster` drew a knot of
+eight round pellets* at each flowering twig tip, which read as popcorn on twelve shrubs whose real
+heads are flat plates of many tiny florets. A `cyme` head is that plate seen from a little above:
+an underside tinted with the leaves' shadow, a body a little inside the florets, a lit cap, and
+the florets in a sunflower spiral running just past the body, so the rim is scalloped, lit by
+where they sit (three tones, `cymeTone`). `headForm` picks `flat` (arrowwood, blackhaw, red-twig,
+Japanese spirea, both photinias), `lacecap` (a cream-green fertile middle in a ring of
+`sterileN` larger florets of `sterilePetals`, the far half drawn behind it: cranberrybush,
+doublefile), `dome` (rounded, `headAspect`, with `budShare` of the florets closed buds in
+`budCol` at its middle: Koreanspice, laurustinus) or `puff` (on a bare `stalk` held above the
+leaves, `headAspect` its height over width: New Jersey tea, California buckwheat). `headR` is the
+head's radius, about 1.3x the real head so it reads at garden zoom; it is a separate key because
+`clusterR` also sizes the seed passes' dry heads. `headsAlong` heads stand on each flowering
+shoot, the terminal one and the rest back along it on its upper side (a real viburnum in bloom
+carries hundreds; the knot gave one per tip, 22 to 27 a shrub, and it now carries 38 to 105), and
+`headShare` overrides the style's share of tips. Places come from a stream of their own per twig,
+so a head keeps its place as the bloom rises (a test). Every shape is an unrotated ellipse in the
+fill batch, in eight tones a shrub. A head under ten device pixels across (`fine`, read off
+`ctx.getTransform()`) draws half the florets, 1.3x larger, and a lacecap's ring florets as one
+ellipse each: at that size they are texture. Bakes at 100% zoom, headless Chrome, the twelve
+together: 15.3 -> 21.2 ms (none over 2.4), against 29 ms at full detail. Habit renderer only; the
+classic fan draws a `cyme` as the knot. Chokeberry and rubber rabbitbrush keep `cluster`, which
+fits their small heads. Checked: no shape within 8 units of a sprite box over eight seeds in the
+sandbox, 450 real-pixel pictures at three zooms and six seeds with no ink at an edge, and the
+1,232 catalog and Library thumbnails of the 22 choices clear their edges. The audit's sheets and
+its render scripts are in `docs/shrub-flower-audit/` (not committed).
+
 **Flowering mats and pussytoes (0.9.122).** *The mossphlox habit drew a stem a full plant
 height for every flower* (moss phlox, aubretia, rock rose, periwinkle, trailing bellflower,
 blue-eyed Mary), ending nowhere near the flower, which it sited down in the mat beside it:

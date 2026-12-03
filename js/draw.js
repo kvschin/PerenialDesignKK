@@ -9185,7 +9185,7 @@ const SHRUB_HABITS = {
 };
 const SHRUB_TONES=[-26,-13,-2,10,22];
 // the share of a shrub's tips that carry a flower head, by bloom style
-const SHRUB_HEAD_SHARE={bareStem:0.85, stemAxil:0.6, spray:0.8, flatCorymb:0.75, corymb:0.85, rose:0.5, scattered:0.5,
+const SHRUB_HEAD_SHARE={cyme:0.7, bareStem:0.85, stemAxil:0.6, spray:0.8, flatCorymb:0.75, corymb:0.85, rose:0.5, scattered:0.5,
   whorls:0.4, bottlebrush:0.5, powderpuff:0.5, truss:0.45, looseCluster:0.5, panicle:0.5,
   raceme:0.5, pendantRaceme:0.5, droopingRaceme:0.5};
 const _shrubHabitFor=new WeakMap();
@@ -9348,7 +9348,7 @@ function drawShrubHabit(ctx, P, L, S, hb, H, cw, growth, seed, o){
   // which tips carry flowers and fruit (the higher first), and the wash phase
   // most tips carry a head -- a viburnum in bloom is dozens of cymes -- fewer
   // where each head is a run of flowers along its twig or a big hydrangea ball
-  const share=o.hydr ? 0.34 : L.smoke ? Math.max(0.05,Math.min(1,L.smokeShare||0.85)) : (SHRUB_HEAD_SHARE[L.bloomStyle]||0.6);
+  const share=o.hydr ? 0.34 : L.smoke ? Math.max(0.05,Math.min(1,L.smokeShare||0.85)) : (L.headShare||SHRUB_HEAD_SHARE[L.bloomStyle]||0.6);
   const K=Math.max(2,Math.min(N,L.headN ? Math.round(L.headN*(0.4+0.6*growth)) : Math.round(N*share)));
   const headIx=Array.from({length:N},(_, i)=>[tv[i]+arm()*0.55,i]).sort((a,b)=>b[0]-a[0]).slice(0,K)
     .map((s,r)=>[(r*0.6180339887)%1,s[1]]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]);
@@ -10082,6 +10082,143 @@ function corymbBloom(c, nOpen, col, eye, budCol, before){
 function corymbFruit(c, from, col, keep){
   const to=Math.ceil(c.tips*keep);
   for (let i=from;i<to;i++) for (let j=i&1;j<c.per;j+=2){ const q=i*c.per+j; corymbPodsB(c.xs[q],c.ys[q],c.rs[q],col,q); }
+}
+
+/* ---------- flat-topped flower heads (bloomStyle 'cyme', 0.9.216) ----------
+   A viburnum, a red-twig dogwood, a spirea or a photinia flowers in flat-topped
+   heads of many tiny florets, two to five inches across, held face up on the
+   outside of the shrub, and in bloom the shrub is covered in them. 'cluster'
+   drew a knot of eight round pellets at each flowering twig tip, which read as
+   popcorn (docs/plant-data/shrub-flower-audit.md). A 'cyme' head is a plate
+   seen from a little above: an underside in the leaves' shadow, a body a
+   little inside the florets, a lit cap, and the florets in a sunflower spiral
+   running just past the body's edge, so the rim is scalloped rather than an
+   ellipse. look.headForm picks the head:
+     'flat'     a flat plate (arrowwood, blackhaw, red-twig, spirea, photinia)
+     'lacecap'  a small plate of fertile florets in a ring of large sterile
+                ones (cranberrybush, doublefile); look.sterileN, sterilePetals
+     'dome'     a rounded head, with buds (look.budCol) still closed at its
+                middle (Koreanspice, laurustinus); look.headAspect its height
+     'puff'     an upright or round head on a bare stalk held above the leaves
+                (New Jersey tea, California buckwheat); look.stalk its length,
+                look.headAspect its height over width
+   look.headR is a head's radius (clusterR if unset, which the seed passes
+   also read) and look.headsAlong how many heads a flowering shoot carries:
+   the terminal one, and the rest back along it on its upper side. Places come
+   from a stream of their own per twig, so a head keeps its place as the bloom
+   rises. Every shape is an unrotated ellipse staged into the shrub fill batch
+   in one of a few tones, so a shrub's heads paint in a handful of fills. A head
+   under ten device pixels across draws half the florets, a little larger: at
+   that size they are texture, and a bake costs by the shape. Measured on the
+   bake path at 100% zoom (headless Chrome), the twelve shrubs went from 15.3 to
+   21.2ms together, none over 2.4ms; at full detail it was 29ms. Habit renderer
+   only: the classic fan (?shrub=0) draws a 'cyme' as the old knot. */
+function cymeBloom(ctx,heads,L,col,eye,bud,seed,stalkCol,fol){
+  const form=L.headForm||'flat', R0=L.headR||L.clusterR||3.5;
+  // a head under ten device pixels across draws half the florets, a little
+  // larger: they are texture at that size, and the bake costs by the shape
+  const tf=ctx&&ctx.getTransform ? ctx.getTransform() : null, ds=tf&&tf.a ? Math.hypot(tf.a,tf.b) : 1, fine=R0*ds>=10;
+  const per=Math.max(1,Math.min(5,Math.round(L.headsAlong||2)));
+  const from=L.headsFrom===undefined ? 0.45 : Math.max(0,Math.min(0.9,L.headsFrom));
+  const f=fol||'#4f6b3f', tones=[mixCol(shade(f,-16),col,0.3),shade(col,-8),shade(col,-18),shade(col,0),shade(col,16),shade(col,26),
+    mixCol(shade(f,-34),col,0.12),mixCol(col,f,0.3)];
+  for (let i=0;i<heads.length;i++){
+    const r=mulberry(((seed^0xc7e3b)+i*7919)>>>0);
+    for (let j=0;j<per;j++){
+      const jt=r(), sz=r(), up=r(), sl=r();
+      const t=j ? Math.max(0.1, 1-(1-from)*(j-0.3+jt*0.6)/Math.max(1,per-1)) : 1;
+      shrubTwigAt(heads[i],Math.max(0.05,t-0.06)); const bx=_saX, by=_saY;
+      shrubTwigAt(heads[i],t); const x=_saX, y=_saY;
+      let dx=x-bx, dy=y-by; const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l;
+      let nx=-dy, ny=dx; if (ny>0){ nx=-nx; ny=-ny; }   // the side facing up
+      const R=R0*(j ? 0.74+sz*0.3 : 0.92+sz*0.16), lift=R*(0.3+up*0.35);
+      const hx=x+nx*lift+dx*(sl-0.5)*R*0.6, hy=Math.min(-R, y+ny*lift);
+      cymeHeadB(hx,hy,R,form,tones,eye,bud,i*per+j,L,stalkCol,fine);
+    }
+  }
+}
+// which of three floret tones a point (u,v) on the unit disc takes, by how far
+// it faces the light; `z` adds a dome's own rounding
+function cymeTone(u,v,z){
+  const l=u*LIT.x+v*LIT.y+z;
+  return l>0.28 ? 4 : l<-0.22 ? 2 : 3;
+}
+// T: 0 underside (the leaves' shadow through the pedicels), 1 body, 2 shaded
+// florets, 3 mid, 4 lit, 5 brightest, 6 a gap between floret groups, 7 the
+// cream-green of a lacecap's fertile middle
+function cymeHeadB(x,y,R,form,T,eye,bud,k,L,stalkCol,fine){
+  const lod=fine===false ? 0.5 : 1, grow=fine===false ? 1.3 : 1;
+  const ph=k*2.39996;
+  if (form==='puff'){
+    // a head on a bare stalk, leaning out from the middle of the shrub
+    const st=L.stalk||5, side=x<0 ? -1 : 1, lean=side*st*(0.12+0.18*((k*0.618)%1));
+    fbLine(0,stalkCol,0.6,x,y,x+lean*0.3,y-st*0.55,x+lean,y-st);
+    x+=lean; y-=st;
+    const asp=L.headAspect||1.2, rx=R*0.62, ry=rx*asp;
+    fbEllipse(1,T[0],x+rx*0.14,y+ry*0.12,rx*0.92,ry*0.92,0);
+    fbEllipse(2,T[1],x+LIT.x*rx*0.08,y+LIT.y*ry*0.08,rx*0.84,ry*0.84,0);
+    // florets over the whole head and a little past its edge: the edge is florets
+    const n=Math.round(Math.min(30,8+rx*ry*2.4)*lod), rd=Math.max(0.42,rx*0.22)*grow;
+    for (let i=0;i<n;i++){
+      const rr=Math.sqrt((i+0.6)/n)*1.02, a=i*2.39996+ph, u=Math.cos(a)*rr, v=Math.sin(a)*rr;
+      fbEllipse(4,T[cymeTone(u,v,Math.sqrt(Math.max(0,1-rr*rr))*0.35-0.12)],x+u*rx,y+v*ry,rd,rd*0.86,0);
+    }
+    if (eye){ fbEllipse(5,eye,x+Math.cos(ph)*rx*0.4,y+Math.sin(ph)*ry*0.4,rd*0.8,rd*0.7,0); }
+    return;
+  }
+  if (form==='lacecap'){
+    // the fertile middle, then the ring of sterile florets: the far half
+    // behind the middle, the near half over it
+    const fl=L.headFlat||0.46, rx=R, ry=R*fl, m=Math.max(4,Math.min(10,L.sterileN||7));
+    const np=Math.max(4,Math.min(5,L.sterilePetals||5)), rf=R*(L.sterileR||0.4);
+    fbEllipse(1,T[0],x+rx*0.04,y+ry*0.5,rx*0.74,ry*0.78,0);
+    const fx=rx*0.58, fy=ry*0.58;
+    fbEllipse(3,T[7],x,y,fx,fy,0);
+    const nf=Math.round(Math.min(18,5+R*R*0.6)*lod), rd=Math.max(0.36,R*0.085)*grow;
+    for (let i=0;i<nf;i++){
+      const rr=Math.sqrt((i+0.6)/nf)*0.92, a=i*2.39996+ph, u=Math.cos(a)*rr, v=Math.sin(a)*rr;
+      fbEllipse(4,cymeTone(u,v,0)===4 ? T[3] : T[1],x+u*fx,y+v*fy-(1-rr*rr)*fy*0.3,rd,rd*0.8,0);
+    }
+    for (let j=0;j<m;j++){
+      const a=ph+j/m*Math.PI*2, cx=x+Math.cos(a)*rx*0.84, cy=y+Math.sin(a)*ry*0.84;
+      const front=Math.sin(a)>0, pass=front ? 5 : 2;
+      const tone=T[Math.min(5,cymeTone(Math.cos(a),Math.sin(a),front?0.15:-0.1)+1)];
+      if (fine===false){ fbEllipse(pass,tone,cx,cy,rf*0.9,rf*0.9*fl*1.3,0); continue; }
+      for (let p=0;p<np;p++){
+        const pa=a*0.7+p/np*Math.PI*2;
+        fbEllipse(pass,tone,cx+Math.cos(pa)*rf*0.52,cy+Math.sin(pa)*rf*0.52*fl*1.3,rf*0.52,rf*0.52*fl*1.3,0);
+      }
+      fbEllipse(pass+1,T[7],cx,cy,rf*0.17,rf*0.13,0);
+    }
+    return;
+  }
+  const dome=form==='dome';
+  const rx=R*(dome?0.95:1), ry=R*(dome ? (L.headAspect||0.78) : (L.headFlat||0.46));
+  // the underside in the leaves' shadow, the body a little inside the florets,
+  // a lit cap, and a gap or two between the floret groups
+  fbEllipse(1,T[0],x+rx*0.05,y+ry*(dome?0.3:0.42),rx*0.9,ry*(dome?0.82:0.78),0);
+  fbEllipse(2,T[1],x,y,rx*0.86,ry*0.84,0);
+  fbEllipse(3,T[3],x+LIT.x*rx*0.22,y+LIT.y*ry*0.22,rx*0.6,ry*0.56,0);
+  if (!dome){
+    fbEllipse(3,T[6],x+Math.cos(ph+1.1)*rx*0.42,y+Math.sin(ph+1.1)*ry*0.4,rx*0.09,ry*0.13,0);
+    fbEllipse(3,T[6],x+Math.cos(ph+3.6)*rx*0.6,y+Math.sin(ph+3.6)*ry*0.56,rx*0.08,ry*0.12,0);
+  }
+  // the florets: a sunflower spiral over the face and just past its edge, so
+  // the rim is scalloped; lit by where they sit, raised toward the middle; on a
+  // dome the buds stay at its middle
+  const n=Math.round(Math.min(dome?36:34,(dome?8:8)+R*R*(dome?1.5:1.25))*lod);
+  const rd=Math.max(0.42,R*(dome?0.13:0.13))*grow, bs=dome&&bud ? (L.budShare===undefined?0.3:L.budShare) : 0;
+  for (let i=0;i<n;i++){
+    const rr=Math.sqrt((i+0.6)/n)*1.0, a=i*2.39996+ph, u=Math.cos(a)*rr, v=Math.sin(a)*rr;
+    const lift=dome ? (1-rr*rr)*ry*0.18 : (1-rr*rr)*ry*0.25;
+    const px=x+u*rx, py=y+v*ry-lift;
+    if (bs && ((i*0.618034+k*0.37)%1)<bs*(1.5-rr)) fbEllipse(6,bud,px,py,rd*1.1,rd*0.95,0);
+    else fbEllipse(4,T[cymeTone(u,v,dome ? Math.sqrt(Math.max(0,1-rr*rr))*0.3-0.1 : 0)],px,py,rd,rd*0.8,0);
+  }
+  if (eye){
+    fbEllipse(5,eye,x+Math.cos(ph)*rx*0.4,y+Math.sin(ph)*ry*0.4,rd*0.8,rd*0.7,0);
+    fbEllipse(5,eye,x+Math.cos(ph+2.6)*rx*0.55,y+Math.sin(ph+2.6)*ry*0.55,rd*0.7,rd*0.6,0);
+  }
 }
 
 /* ---------- procedural plant renderer ----------
@@ -17798,7 +17935,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         } else if (cory){
           // in spring the twigs not yet in flower are in bud
           corymbBloom(cory,heads.length,S.bloom,S.eye,L.budCol||S.eye||shade(S.bloom,-24),season==='Spring');
-        } else if (L.bloomStyle==='cluster'||L.bloomStyle==='corymb'){ // domed corymbs/cymes (spirea, viburnum; a classic ninebark)
+        } else if (L.bloomStyle==='cyme' && sh){
+          cymeBloom(ctx,heads,L,S.bloom,S.eye,L.budCol||S.eye,seed,L.stalkCol||shade(S.fol||'#5d6b45',-22),S.fol);
+        } else if (L.bloomStyle==='cluster'||L.bloomStyle==='corymb'||L.bloomStyle==='cyme'){ // domed corymbs/cymes (spirea, viburnum; a classic ninebark)
           const cr=L.clusterR||4.5;
           heads.forEach(([tx2,ty2])=>{ for (let p=0;p<8;p++){ const a=rnd()*Math.PI*2, rr=Math.sqrt(rnd())*cr;
             const fx=tx2+Math.cos(a)*rr, fy=ty2-cr*0.5+Math.sin(a)*rr*0.6;

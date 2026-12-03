@@ -5283,6 +5283,74 @@ test('a ninebark in bloom is covered in corymbs along its canes, and they turn t
   finally { SHRUB_HABIT.on=was; }
 });
 
+/* The flat-topped heads (bloomStyle 'cyme', 0.9.216): a viburnum, a red-twig
+   dogwood, a spirea, a photinia, New Jersey tea and California buckwheat drew
+   a knot of eight round pellets at a few twig tips (the shrub flower audit). */
+const CYME_SHRUBS={arrowwood:'flat', blackhaw:'flat', redtwig:'flat', japanesespirea:'flat', photinia:'flat',
+  littleredrobinphotinia:'flat', cranberrybush:'lacecap', doublefile:'lacecap', koreanspice:'dome', laurustinus:'dome',
+  newjersey:'puff', californiabuckwheat:'puff'};
+const cymeSeason=k=>{ const P=plantDef(k,null); return P.sea.Spring&&P.sea.Spring.bloom ? 'Spring' : 'Summer'; };
+// one ellipse per head: the body, or a lacecap's fertile middle
+function cymeHeads(k,bloom,seed){
+  const P=plantDef(k,null), season=cymeSeason(k), S=P.sea[season];
+  const fill=P.look.headForm==='lacecap' ? mixCol(S.bloom,S.fol,0.3) : shade(S.bloom,-8);
+  const out=new Map(); let path=[];
+  const ctx=new Proxy({}, { get(o,p){ if (p in o) return o[p];
+      if (p==='createLinearGradient'||p==='createRadialGradient'||p==='createPattern') return () => ({addColorStop(){}});
+      if (p==='beginPath') return ()=>{ path=[]; };
+      if (p==='ellipse') return (...a)=>path.push(a);
+      if (p==='fill') return ()=>{ const f=String(o.fillStyle); if (!out.has(f)) out.set(f,[]); out.get(f).push(...path); };
+      return ()=>{}; }, set(o,p,val){ o[p]=val; return true; } });
+  drawPlant(ctx,0,0,k,1,season,seed||4242,0,null,bloom);
+  return {heads:out.get(fill)||[], all:out, P, S};
+}
+
+test('flat-headed shrubs are covered in flat heads of fine florets, in their own form', () => {
+  for (const [k,form] of Object.entries(CYME_SHRUBS)){
+    const L=plantDef(k,null).look;
+    assertEqual(L.bloomStyle,'cyme',k+': flat-topped heads');
+    assertEqual(L.headForm,form,k+': head form');
+    const {heads,all,P,S}=cymeHeads(k,1), H=plantVisualH(P), W=woodyVisualCw(P);
+    // the knot drew one head per flowering tip, 22 to 27 of them; a shoot now
+    // carries two or three, so a shrub in bloom is covered
+    assert(heads.length>=36, `${k}: ${heads.length} heads at peak`);
+    const xs=heads.map(e=>e[0]), spread=Math.max(...xs)-Math.min(...xs);
+    assert(spread>W*0.5, `${k}: they spread ${spread.toFixed(0)} across a ${W.toFixed(0)}-wide shrub`);
+    assert(heads.filter(e=>e[1]<-H*0.3).length>heads.length*0.6, k+': and stand up in the crown');
+    // and each head is many florets, not eight beads
+    const florets=[-18,0,16,26].reduce((n,t)=>n+((all.get(shade(S.bloom,t))||[]).length),0);
+    assert(florets>=heads.length*6, `${k}: ${florets} florets over ${heads.length} heads`);
+    const asp=heads.reduce((a,e)=>a+e[2]/e[3],0)/heads.length;
+    if (form==='flat'||form==='lacecap') assert(asp>1.8, `${k}: a flat plate seen from above (${asp.toFixed(2)})`);
+    if (form==='dome') assert(asp<1.7 && (all.get(L.budCol)||[]).length>=heads.length, `${k}: a rounded head with its buds`);
+    if (k==='newjersey') assert(asp<1, 'New Jersey tea: an upright cylinder of flowers');
+  }
+  // the two that passed the audit on the knot keep it
+  for (const k of ['chokeberry','rubberrabbitbrush']) assertEqual(plantDef(k,null).look.bloomStyle,'cluster',k+' keeps the knot');
+});
+
+test('a flat head keeps its place as the bloom rises, and stays inside the sprite box', () => {
+  for (const k of Object.keys(CYME_SHRUBS)){
+    const full=cymeHeads(k,1).heads, half=cymeHeads(k,0.5).heads;
+    assert(half.length>0 && half.length<full.length, `${k}: fewer heads half way (${half.length} of ${full.length})`);
+    assert(half.every(e=>full.some(h=>h[0]===e[0]&&h[1]===e[1])), k+': each head half way stands where it stands at peak');
+    const P=plantDef(k,null), b=plantDrawBox(P,k,1);
+    for (let s=1;s<=6;s++) for (const es of cymeHeads(k,1,s*977).all.values()) for (const e of es){
+      assert(Math.abs(e[0])+e[2]<=b.halfW && e[1]-e[3]>=-b.top && e[1]+e[3]<=b.bot, `${k} seed ${s}: a shape outside its sprite box`);
+    }
+  }
+  // the classic fan draws a 'cyme' as the old knot
+  const real=cymeBloom, was=SHRUB_HABIT.on; let calls=0;
+  cymeBloom=function(){ calls++; return real.apply(this,arguments); };
+  try {
+    cymeHeads('arrowwood',1); assertEqual(calls,1,'the habit renderer draws the heads');
+    SHRUB_HABIT.on=false; calls=0;
+    const m=cymeHeads('arrowwood',1).all;
+    assertEqual(calls,0,'the classic renderer does not');
+    assert([...m.values()].reduce((n,es)=>n+es.length,0)>0, 'and still draws the shrub');
+  } finally { cymeBloom=real; SHRUB_HABIT.on=was; }
+});
+
 test("a deciduous shrub's new growth turns with it in fall; an evergreen's goes on flushing", () => {
   const tones=c=>SHRUB_TONES.map(t=>shade(c,t));
   const has=(key,v,season,col)=>{ const m=ellipsesByFill(key,v,season,1), calls=plantDrawCalls(key,v,season,4242,1);
