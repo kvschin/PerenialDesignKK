@@ -10535,6 +10535,34 @@ yellow `eye`. Fragrant sumac lost its Spring `fol` and its bloom moved to March 
 before the foliage). A test now fails on any flowering `bush` shrub, cultivars included, whose
 `bloomStyle` the flower pass does not draw. Left: the sumac's catkins hang, where the real ones
 stand or spread (a drawing option), and Apache plume shows its plumes only after flowering.
+*The elders, and berries that wait for the flowers* (0.9.218; `cymeCompoundB`, `cymeFruit`,
+`heldFruit`, `HELD_FRUIT_UNRIPE`, draw.js; `fruitHeld`, world.js; `rec.fruitHeld`, renderer.js).
+An elder flowers in flat plates to 10 in across (MBG), five or six rays from the middle, and the
+plate is lacy; it drew small white crescents of a dozen dots. `headForm:'compound'` on the cyme
+style is one flat plate (`headFlat` 0.38) with a dark wedge between each pair of `rays` (5) and
+fine florets over the face that skip the wedges, so the shade shows through; six separate puffs
+were tried first and read as cauliflower. The fruit (`fruitStyle:'cyme'`) hangs where the plates
+were, from the same stream per twig as `cymeBloom`, a shallow dome of berries on rays bent under
+the weight, red-purple on an elder (`look.fruitStalk`). *Cause 6 of the audit*: the berry pass drew
+whenever the season had a `seed` colour, so an elder was in ripe black fruit on June 1, under its
+own flowers, and salal, low Oregon grape and coffeeberry the same in June. `look.fruitAfter` makes
+the fruit wait: none before the bloom, green (`HELD_FRUIT_UNRIPE` 0.62 of the way to the leaf) on
+the twigs that have finished while the bloom fades (the first `ceil(n*blv)` twigs still flower,
+the berry pass gets the rest), ripe once it is over. It rides the after-bloom machinery (§14c2):
+`seedCarries` admits a woody plant with `fruitAfter`, so the garden asks "after the bloom" of it,
+and since a perennial's authored seed is drawn whenever nothing flowers, `bloomAfterBucket` folds
+before and after together at bloom bucket 0; for a held shrub they are different pictures, so it
+takes a third argument, `held`, and the sprite key (`plantBloomKey`, `plantKeyNow`,
+`aheadBakePlant`, a shared look's record) passes `fruitHeld(P)`. Fruit held over from last year
+(sweet box, heavenly bamboo, skimmia, laurustinus, the witch hazels) does not opt in.
+`?afterbloom=0` (BLOOM_AFTER) draws held fruit the old way too, so it stays a whole A/B. No other
+plant draws differently: 52,024 drawings of every species and cultivar compared call for call
+against 0.9.217, and only these six differ (the elders in every season, slightly, because
+`headShare` 0.7 against flatCorymb's 0.75 picks other flowering twigs). Cost of a bake (headless
+Chrome, 1.5 scale, tab order swapped to cancel its bias): an elder in flower 1.5-1.8 -> 2.5-2.8 ms,
+in fruit 1.1-1.4 -> 2.2-2.5 ms; the three berry shrubs unchanged. No plant uses `flatCorymb` now;
+the branch stays. Left: low Oregon grape's berries are blue from early July, a month early, since
+the key knows only before and after.
 
 **Flowering mats and pussytoes (0.9.122).** *The mossphlox habit drew a stem a full plant
 height for every flower* (moss phlox, aubretia, rock rose, periwinkle, trailing bellflower,

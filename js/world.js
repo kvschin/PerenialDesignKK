@@ -1469,8 +1469,13 @@ const BLOOM_FULL=5/6;            // the level at which the sprite bloom bucket r
 const SEED_CARRY_FRESH=0.3;      // how far a head carried two seasons back sits toward the leaf colour
 const SEED_CARRY_UNRIPE=0.8;     // and how far an unripe fruit does, however close its season
 function seedCarries(P){
-  return !!P && (!isWoodyDef(P) || P.form==='hydrangea') && P.form!=='climber' && !(P.look && P.look.seedCarry===false);
+  return !!P && (!isWoodyDef(P) || P.form==='hydrangea' || fruitHeld(P)) && P.form!=='climber' && !(P.look && P.look.seedCarry===false);
 }
+/* A shrub whose berries wait for its own flowers (look.fruitAfter, heldFruit in
+   draw.js): it asks "after the bloom" as a perennial does, and unlike one it
+   has nothing to show before the bloom, which its sprite key has to say
+   (bloomAfterBucket's `held`). */
+function fruitHeld(P){ return !!(P && P.look && P.look.fruitAfter); }
 function seedCarriesUnripe(P){
   const L=P.look||{};
   return L.seedCarry==='unripe' || !!L.fruitStyle || L.seedStyle==='berries' || L.seedStyle==='berryRaceme';
@@ -1572,9 +1577,10 @@ function bloomAfterMid(P,season){
 }
 /* What a sprite key and its bake carry of that state: 0 wherever it changes
    nothing drawn. Full bloom (bucket 3) has no spent stem to show; an authored
-   seed is drawn anyway once nothing is flowering. */
-function bloomAfterBucket(bB,aft){
-  return (!aft || bB>=3) ? 0 : aft===2 ? 2 : bB>0 ? 1 : 0;
+   seed is drawn anyway once nothing is flowering, except on a shrub whose fruit
+   is held for its flowers (`held`, fruitHeld), which has none before them. */
+function bloomAfterBucket(bB,aft,held){
+  return (!aft || bB>=3) ? 0 : aft===2 ? 2 : (bB>0 || held) ? 1 : 0;
 }
 /* ---------- how far the flowering has climbed its stems (0.9.207) ----------
    A raceme opens from the bottom up, a few flowers at a time, all through its

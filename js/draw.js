@@ -10192,6 +10192,7 @@ function cymeHeadB(x,y,R,form,T,eye,bud,k,L,stalkCol,fine){
     }
     return;
   }
+  if (form==='compound'){ cymeCompoundB(x,y,R,T,k,L,fine); return; }
   const dome=form==='dome';
   const rx=R*(dome?0.95:1), ry=R*(dome ? (L.headAspect||0.78) : (L.headFlat||0.46));
   // the underside in the leaves' shadow, the body a little inside the florets,
@@ -10219,6 +10220,87 @@ function cymeHeadB(x,y,R,form,T,eye,bud,k,L,stalkCol,fine){
     fbEllipse(5,eye,x+Math.cos(ph)*rx*0.4,y+Math.sin(ph)*ry*0.4,rd*0.8,rd*0.7,0);
     fbEllipse(5,eye,x+Math.cos(ph+2.6)*rx*0.55,y+Math.sin(ph+2.6)*ry*0.55,rd*0.7,rd*0.6,0);
   }
+}
+/* An elder's plate (headForm 'compound', 0.9.218). An elder flowers in flat
+   plates to ten inches across, five or six rays from the middle each ending in
+   a small flat cluster of florets, so the plate is lacy: the shade under it
+   shows between the rays. One flat plate with a dark wedge between each pair of
+   rays and fine florets over the face that leave the wedges open. `rays` sets
+   how many (4-8, default 5). Drawn as six separate puffs it read as cauliflower. */
+function cymeCompoundB(x,y,R,T,k,L,fine){
+  const lod=fine===false ? 0.5 : 1, grow=fine===false ? 1.3 : 1, fl=L.headFlat||0.38, ph=k*2.39996;
+  const m=Math.max(4,Math.min(8,L.rays||5)), rx=R, ry=R*fl;
+  // the underside in shade, the body, a lit cap
+  fbEllipse(1,T[0],x+rx*0.04,y+ry*0.42,rx*0.92,ry*0.82,0);
+  fbEllipse(2,T[1],x,y,rx*0.9,ry*0.88,0);
+  fbEllipse(3,T[3],x+LIT.x*rx*0.2,y+LIT.y*ry*0.2,rx*0.62,ry*0.58,0);
+  // the shade between the rays: a thin dark wedge from the middle out
+  for (let j=0;j<m;j++){
+    const a=ph+(j+0.5)/m*Math.PI*2, c=Math.cos(a), s=Math.sin(a);
+    fbEllipse(3,T[6],x+c*rx*0.5,y+s*ry*0.5,rx*0.11+Math.abs(s)*rx*0.04,ry*0.09+Math.abs(c)*ry*0.05,0);
+    fbEllipse(3,T[6],x+c*rx*0.78,y+s*ry*0.78,rx*0.07,ry*0.08,0);
+  }
+  // fine florets over the face and just past its edge, raised a little toward the
+  // middle; one sitting in a gap between rays is left out, so the gaps stay open
+  const n=Math.round(Math.min(40,12+R*R*0.42)*lod), rd=Math.max(0.38,R*0.082)*grow;
+  for (let i=0;i<n;i++){
+    const rr=Math.sqrt((i+0.6)/n)*1.03, a=i*2.39996+ph, u=Math.cos(a)*rr, v=Math.sin(a)*rr;
+    const ga=((a-ph)/(Math.PI*2)*m)%1;
+    if (rr>0.3 && Math.abs(((ga+1)%1)-0.5)<0.07) continue;
+    fbEllipse(4,T[cymeTone(u,v,0.04)],x+u*rx,y+v*ry-(1-rr*rr)*ry*0.22,rd,rd*0.82,0);
+  }
+}
+/* The fruit of a flat head hangs where the head was (fruitStyle 'cyme',
+   0.9.218): the rays bend down under the berries, red-purple on an elder
+   (look.fruitStalk), and the berries hang in a shallow dome. The same places as
+   cymeBloom, from the same stream per twig, so a head's berries are where its
+   flowers were; `from` is the first twig that fruits (the ones before it are
+   still in flower, look.fruitAfter). */
+function cymeFruit(ctx,tips,from,L,col,seed,stalk){
+  const R0=L.headR||L.clusterR||3.5;
+  const tf=ctx&&ctx.getTransform ? ctx.getTransform() : null, ds=tf&&tf.a ? Math.hypot(tf.a,tf.b) : 1, fine=R0*ds>=10;
+  const per=Math.max(1,Math.min(5,Math.round(L.headsAlong||2)));
+  const hf=L.headsFrom===undefined ? 0.45 : Math.max(0,Math.min(0.9,L.headsFrom));
+  const T=[shade(col,-22),shade(col,-10),shade(col,4),shade(col,40)];
+  for (let i=from;i<tips.length;i++){
+    const r=mulberry(((seed^0xc7e3b)+i*7919)>>>0);
+    for (let j=0;j<per;j++){
+      const jt=r(), sz=r(), up=r(), sl=r();
+      const t=j ? Math.max(0.1, 1-(1-hf)*(j-0.3+jt*0.6)/Math.max(1,per-1)) : 1;
+      shrubTwigAt(tips[i],t); const x=_saX, y=_saY;
+      const R=R0*(j ? 0.74+sz*0.3 : 0.92+sz*0.16)*0.95;
+      const side=x<0 ? -1 : 1, cx=x+side*R*(0.1+sl*0.2), cy=y+R*(0.3+up*0.15);
+      const rx=R*0.86, ry=R*0.4;
+      // the rays, bent over by the weight
+      for (let a=0;a<5;a++){
+        const u=(a/4-0.5)*1.7;
+        fbLine(0,stalk,0.55,x,y,x+u*rx*0.45,y-R*0.12,cx+u*rx*0.62,cy-ry*0.35);
+      }
+      // the berries: a shallow hanging dome lit from the upper left, a glint on some
+      const n=Math.round(Math.min(30,10+R*R*0.34)*(fine?1:0.55)), br=Math.max(0.45,R*0.115)*(fine?1:1.3);
+      for (let b=0;b<n;b++){
+        const rr=Math.sqrt((b+0.6)/n), a=b*2.39996+i*0.7+j*1.3, u=Math.cos(a)*rr, v=Math.sin(a)*rr;
+        const px=cx+u*rx, py=cy+v*ry*(v>0?1.35:1)+(1-rr*rr)*ry*0.35;
+        const l=u*LIT.x+v*LIT.y;
+        fbEllipse(3,T[l>0.3?2:l<-0.25?0:1],px,py,br,br*0.92,0);
+        if (fine && ((b*0.618+i*0.31)%1)<0.28) fbEllipse(4,T[3],px-br*0.35,py-br*0.35,br*0.32,br*0.28,0);
+      }
+    }
+  }
+}
+/* look.fruitAfter (0.9.218): this year's fruit waits for this year's flowers.
+   Before the bloom there is none; while the bloom fades the twigs that have
+   finished carry it, still green (HELD_FRUIT_UNRIPE of the way to the leaf); once
+   it is over, all of them, ripe. The berry pass drew a season's seed colour
+   whenever the season had one, so an elder was in ripe black fruit on June 1,
+   under its flowers. A shrub whose fruit is held over from last year (skimmia,
+   laurustinus, sweet box) does not opt in. Returns the first twig that fruits
+   and its colour, or null for no fruit yet. */
+const HELD_FRUIT_UNRIPE=0.62;
+function heldFruit(S,blooming,spent,blv,n){
+  if (!spent) return null;
+  return blooming ? {from:Math.max(1,Math.ceil(n*blv)), col:mixColHex(S.seed,S.fol||'#5d6b45',HELD_FRUIT_UNRIPE)}
+    : {from:0, col:S.seed};
 }
 
 /* ---------- procedural plant renderer ----------
@@ -17955,9 +18037,20 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
             ctx.beginPath(); ctx.ellipse(tx2,ty2-2,fr*0.85,fr*1.23,0,0,7); ctx.fill(); }); }
       }
       if (sh) fbFlush(ctx);
+      // look.fruitAfter (heldFruit): only the twigs that have finished flowering
+      // fruit, and only once they have; the berry pass below is the last thing to
+      // read `tips` and `S`, so it is handed them narrowed. cymeFruit takes every
+      // twig and the first that fruits, to keep each head's place. ?afterbloom=0
+      // (BLOOM_AFTER) draws the fruit the old way too, for an A/B.
+      const held=L.fruitAfter && S.seed && BLOOM_AFTER.on ? heldFruit(S,blooming,spent,blv,tips.length) : undefined;
+      const fruitTips=tips, fruitFrom=held ? held.from : 0;
+      if (held){
+        if (held.from) tips=tips.slice(held.from);
+        if (held.col!==S.seed) S=Object.assign({},S,{seed:held.col});
+      }
       // berryN:0 is a male pollinizer (a winterberry 'Jim Dandy'): the species
       // fruits, this plant never does -- the convention seedN:0 sets for trees.
-      if (S.seed && mature && L.berryN!==0){ ctx.fillStyle=S.seed; // berries/pods along upper twigs
+      if (S.seed && mature && L.berryN!==0 && (held===undefined || (held && tips.length))){ ctx.fillStyle=S.seed; // berries/pods along upper twigs
         // Own RNG stream (the mulberry(seed+N) convention the snow caps use):
         // the bloom pass above burns a VARYING number of rnd() draws as bloom
         // rises and fades, so sharing the stream would make a heavy berry set
@@ -18038,6 +18131,8 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
             for (let b=0;b<bn;b++){ const a=b/bn*Math.PI*2;
               flo(ctx,nx+Math.cos(a)*3.1,ny+Math.sin(a)*1.7,1.45,S.seed,{lift:36}); }
           } });
+        } else if (L.fruitStyle==='cyme' && sh){
+          cymeFruit(ctx,fruitTips,fruitFrom,L,S.seed,seed,L.fruitStalk||shade(S.fol||'#5d6b45',-25));
         } else if (L.fruitStyle==='cluster'||L.fruitStyle==='terminalCluster'){
           tips.forEach(([tx2,ty2])=>{ for (let b=0;b<bn+3;b++){ const a=b/(bn+3)*Math.PI*2, rr=2.2+(b%3)*1.25;
             flo(ctx,tx2+Math.cos(a)*rr,ty2+Math.sin(a)*rr*0.65,1.55,S.seed,{lift:36}); }

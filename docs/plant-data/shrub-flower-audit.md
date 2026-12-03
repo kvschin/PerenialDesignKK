@@ -21,6 +21,18 @@ recognise its bloom from the drawing?
   (`docs/shrub-flower-audit/six-blobs.png`). Still open: the sumac's catkins
   hang where the real ones stand up, and Apache plume shows its plumes only
   after flowering (cause 6).
+- **0.9.218, the elders, and berries that wait for the flowers** (cause 6 and
+  the elders' plate size). American and European elder and 'Eva' flower in flat
+  lacy plates of five rays about 10 in across (`headForm:'compound'`), and their
+  fruit hangs in heavy clusters on red-purple stalks where the plates were. A
+  shrub that opts in with `look.fruitAfter` has no fruit before its flowers,
+  green fruit on the heads that have finished while the bloom fades, and ripe
+  fruit once it is over: the elders, salal, low Oregon grape and California
+  coffeeberry (`docs/shrub-flower-audit/elders.png`, `berries-wait.png`). Still
+  open: low Oregon grape's berries are blue from early July, about a month
+  ahead of the real plant, since a sprite knows only before and after the bloom.
+  Fruit held over from last year (sweet box, heavenly bamboo, skimmia,
+  laurustinus, the witch hazels) is left as it was.
 
 The grades below are the audit as it was taken on 0.9.215.
 

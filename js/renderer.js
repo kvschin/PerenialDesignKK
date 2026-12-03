@@ -3081,6 +3081,8 @@ function bakePlantKeyParts(rec,key,variant,season,seed,detail){
   rec.hasBloom=!!bloomAppearanceFor(plantDef(key,variant),season);
   // whether "after the bloom" can change what this plant shows this season (world.js)
   rec.seedAfter=bloomAfterMatters(plantDef(key,variant),season);
+  // and whether, being a shrub whose berries wait for its flowers, it has none before them (fruitHeld)
+  rec.fruitHeld=fruitHeld(plantDef(key,variant));
   // whether the flowering climbs its stems through the season (bloomClimbAt, world.js)
   rec.climb=!!(plantDef(key,variant).look||{}).bloomClimb;
   // a deciduous tree or shrub in spring carries its leaf-out stage
@@ -3133,7 +3135,7 @@ function bloomClimbForFrame(sv,key,variant){
    in: one definition for the frame, the look-ahead and the tests. */
 function plantBloomKey(rec,level,aft,climb){
   const bB=rec.hasBloom?gbucket(level,4):0;
-  return bB+4*(rec.seedAfter?bloomAfterBucket(bB,aft):0)+12*(rec.climb?bloomClimbBucket(climb||0):0);
+  return bB+4*(rec.seedAfter?bloomAfterBucket(bB,aft,rec.fruitHeld):0)+12*(rec.climb?bloomClimbBucket(climb||0):0);
 }
 // the after-bloom state, like bloom one answer per species per frame (and
 // season), and likewise kept while the clock stands still
@@ -3222,7 +3224,7 @@ function sharedPlantRec(rec,growth,detail,seed){
   const id='~'+look+'g'+gB+(rec.gnd>1?'c':'')+(cov?'v':'')+rec.kSlot.slice(rec.kSlot.indexOf('|'));
   let p=SHARE.recs.get(id);
   if (!p){
-    p={kSlot:id, kTail:'|'+(rec.gnd>1?'#'+rec.gnd:'')+(cov?'~':''), sv:rec.sv, big:rec.big, hasBloom:rec.hasBloom, seedAfter:rec.seedAfter, leafOut:rec.leafOut, climb:rec.climb,
+    p={kSlot:id, kTail:'|'+(rec.gnd>1?'#'+rec.gnd:'')+(cov?'~':''), sv:rec.sv, big:rec.big, hasBloom:rec.hasBloom, seedAfter:rec.seedAfter, fruitHeld:rec.fruitHeld, leafOut:rec.leafOut, climb:rec.climb,
       gnd:rec.gnd>=1?rec.gnd:0, seed:shareSeed(rec.sv,look), shared:true, _kg:-1, _kk:''};
     SHARE.recs.set(id,p);
   }
@@ -3253,7 +3255,7 @@ function plantKeyNow(rec,key,variant,season,growth){
   const gB=gbucket(growth,9);
   // bloom bucket, plus the after-bloom bucket where spent heads can show (see makePlantSprite)
   let bB=rec.hasBloom?gbucket(bloomLevelForFrame(rec.sv,key,variant),4):0;
-  if (rec.seedAfter && bB<3) bB+=4*bloomAfterBucket(bB,bloomAfterForFrame(rec.sv,key,variant,season));
+  if (rec.seedAfter && bB<3) bB+=4*bloomAfterBucket(bB,bloomAfterForFrame(rec.sv,key,variant,season),rec.fruitHeld);
   if (rec.climb) bB+=12*bloomClimbForFrame(rec.sv,key,variant);
   const lB=rec.leafOut?leafStageForFrame(rec.sv,key,variant,season):-1;
   if (rec._kg===gB && rec._kb===bB && rec._kl===lB) return rec._kk;
@@ -3539,7 +3541,7 @@ function aheadBakePlant(e,prepared=false){
   if (e.kind===SCENE_K.BULB && g<=0.02){ e.aheadFor=AHEAD.epoch; return; }
   // the bloom part of the key as the coming season will ask for it (plantBloomKey)
   const gB=gbucket(g,9), bB0=bloomAppearanceFor(Pn,next)?gbucket(bl,4):0, lB=lv===undefined?-1:lv;
-  const bB=bB0+4*bloomAfterBucket(bB0,af)+12*cl;
+  const bB=bB0+4*bloomAfterBucket(bB0,af,fruitHeld(Pn))+12*cl;
   // a small clump will ask for its kind's look at that growth, not for a picture of its own (SHARE)
   const own=e; e=sharedPlantRec(own,g,own.detail,own.seed);
   const cut=e.kSlot.lastIndexOf('|'), slot=e.kSlot.slice(0,cut+1)+next;

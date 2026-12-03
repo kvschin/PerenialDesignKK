@@ -2180,7 +2180,7 @@ test('high-priority transatlantic shrub gaps are complete and morphology-led', (
     assert(P.heightIn>0&&P.spread>0&&P.grow>0,`${k}: real woody size data`);
   }
   const styles=new Set(expected.map(k=>PLANTS[k].look.bloomStyle).filter(Boolean));
-  for (const style of ['bareStem','truss','rose','stemAxil','looseCluster','scattered','flatCorymb',
+  for (const style of ['bareStem','truss','rose','stemAxil','looseCluster','scattered','cyme',
     'raceme','droopingRaceme','bottlebrush','globe','pendantRaceme','shortSpike'])
     assert(styles.has(style),`shared shrub morphology includes ${style}`);
   assertEqual(PLANTS.beautyberry.look.seedAlong,true,'beautyberry fruits in collars along its stems');

@@ -5351,6 +5351,162 @@ test('a flat head keeps its place as the bloom rises, and stays inside the sprit
   } finally { cymeBloom=real; SHRUB_HABIT.on=was; }
 });
 
+/* The elders (0.9.218): flat lacy plates of five rays (headForm 'compound'),
+   and berries that wait for this year's flowers (look.fruitAfter), which also
+   took salal, low Oregon grape and coffeeberry out of ripe fruit under their own
+   flowers. The garden's state on a date, as its sprite is baked: */
+const HELD_FRUIT=['americanelder','europeanelder','europeanelder.eva','salal','loworegongrape','californiacoffeeberry'];
+function heldFruitOn(ref,mon,dd){
+  const [k,v0]=ref.split('.'), v=v0||null, P=plantDef(k,v);
+  const MON=['Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb'], M=YEAR_DAYS/12;
+  const day=MON.indexOf(mon)*M+(dd-1)/30*M, season=SEASONS[Math.floor(day/DAYS_PER_SEASON)%4];
+  const level=bloomWindowsFor(P).reduce((m,[a,b])=>Math.max(m,bloomWindowLevel(day,a,b)),0);
+  const rec={hasBloom:!!bloomAppearanceFor(P,season), seedAfter:bloomAfterMatters(P,season), fruitHeld:fruitHeld(P), climb:false};
+  const bK=plantBloomKey(rec,level,bloomAfterAt(P,season,day)), bB=bK&3, aB=(bK>>2)%3;
+  const S=P.sea[season]||{}, m=ellipsesByFill(k,v,season,bB/3,{bloomFallback:true,spent:aB});
+  // a berry is filled in a tone of the fruit's colour: the berry pass's body, or cymeFruit's three lights
+  const count=col=>col ? [-22,-10,-8,4].reduce((n,t)=>n+(m.get(shade(col,t))||[]).length,0) : 0;
+  return {P, S, season, bB, aB, bK, m, ripe:count(S.seed),
+    green:S.seed ? count(mixColHex(S.seed,S.fol||'#5d6b45',HELD_FRUIT_UNRIPE)) : 0};
+}
+
+test('an elder flowers in flat lacy plates of five rays', () => {
+  for (const ref of ['americanelder','europeanelder','europeanelder.eva']){
+    const [k,v0]=ref.split('.'), v=v0||null, P=plantDef(k,v), L=P.look, S=P.sea.Summer;
+    assertEqual(L.bloomStyle,'cyme',ref+': flat heads'); assertEqual(L.headForm,'compound',ref+': compound plates');
+    const m=ellipsesByFill(k,v,'Summer',1), plates=m.get(shade(S.bloom,-8))||[];
+    // the plate's body, one an elder head
+    assert(plates.length>=30, `${ref}: ${plates.length} plates at peak`);
+    const asp=plates.reduce((a,e)=>a+e[2]/e[3],0)/plates.length;
+    assert(asp>2.2, `${ref}: flat plates seen from above (${asp.toFixed(2)})`);
+    // the shade between the rays: two dark wedges a ray, five rays a plate
+    const gaps=(m.get(mixCol(shade(S.fol,-34),S.bloom,0.12))||[]).length;
+    assert(gaps>=plates.length*10, `${ref}: ${gaps} gaps between rays over ${plates.length} plates`);
+    // and fine florets over each plate, leaving the gaps open
+    const florets=[-18,0,16].reduce((n,t)=>n+((m.get(shade(S.bloom,t))||[]).length),0);
+    assert(florets>=plates.length*10, `${ref}: ${florets} florets over ${plates.length} plates`);
+    // an elder's plate is broader than a viburnum's at the same height
+    const R=plates.reduce((a,e)=>a+e[2],0)/plates.length;
+    assert(R>(v ? 5 : 6.5), `${ref}: plates ${R.toFixed(1)} across`);
+  }
+  assert(plantDef('europeanelder','eva').look.headR<plantDef('europeanelder',null).look.headR, "Black Lace's plates are smaller");
+  // one plate drawn alone: a floret lying in a gap between rays is left out, so the gaps stay open
+  const T=['#000010','#000011','#000012','#000013','#000014','#000015','#000016','#000017'], R=10, one=new Map();
+  let path=[];
+  const rc=new Proxy({}, { get(o,p){ if (p in o) return o[p];
+      if (p==='beginPath') return ()=>{ path=[]; };
+      if (p==='ellipse') return (...a)=>path.push(a);
+      if (p==='fill') return ()=>{ const f=String(o.fillStyle); one.set(f,(one.get(f)||[]).concat(path)); };
+      return ()=>{}; }, set(o,p,val){ o[p]=val; return true; } });
+  fbFlush(rc); one.clear();
+  cymeCompoundB(0,0,R,T,0,{},true); fbFlush(rc);
+  const laid=Math.round(Math.min(40,12+R*R*0.42));
+  const fl=['#000012','#000013','#000014'].reduce((n,c)=>n+(one.get(c)||[]).filter(e=>e[2]<2).length,0);
+  assert(fl<laid && fl>laid*0.75, `one plate: ${fl} of ${laid} florets, the rest left out of the gaps`);
+});
+
+test('a shrub\'s berries wait for its own flowers, green on the finished heads, then ripe', () => {
+  for (const ref of HELD_FRUIT) assert(plantDef(...ref.split('.')).look.fruitAfter, ref+': fruitAfter');
+  for (const ref of ['americanelder','europeanelder','europeanelder.eva']){
+    // June 1: flowers to come, and no fruit at all (it was ripe black fruit, before the flowers)
+    let s=heldFruitOn(ref,'Jun',1);
+    assertEqual(s.ripe+s.green,0,`${ref} Jun 1: no fruit before the flowers`);
+    // in full bloom: flowers only
+    s=heldFruitOn(ref,'Jun',20);
+    assertEqual(s.bB,3,ref+' Jun 20: full bloom'); assertEqual(s.ripe+s.green,0,`${ref} Jun 20: no fruit in full bloom`);
+    // as the bloom fades the finished heads carry the fruit, green
+    s=heldFruitOn(ref,'Jul',20);
+    assert(s.bB>0 && s.bB<3 && s.aB===1, `${ref} Jul 20: fading (b${s.bB} a${s.aB})`);
+    assert(s.green>40 && s.ripe===0, `${ref} Jul 20: ${s.green} green berries, ${s.ripe} ripe`);
+    // and only the heads that have finished: the rest are still in flower
+    const done=heldFruitOn(ref,'Aug',20).ripe;
+    assert(s.green<done*0.6, `${ref} Jul 20: ${s.green} green berries against ${done} once every head has finished`);
+    // then ripe, all summer's end and into fall
+    for (const [mon,dd] of [['Aug',20],['Sep',20]]){
+      s=heldFruitOn(ref,mon,dd);
+      assert(s.ripe>80 && s.green===0, `${ref} ${mon} ${dd}: ${s.ripe} ripe berries`);
+    }
+  }
+  for (const ref of ['salal','loworegongrape','californiacoffeeberry']){
+    const [mon,dd]={salal:['Jun',20], loworegongrape:['Jun',10], californiacoffeeberry:['Jun',20]}[ref];
+    let s=heldFruitOn(ref,mon,dd);
+    assertEqual(s.bB,3,`${ref} ${mon} ${dd}: in flower`); assertEqual(s.ripe+s.green,0,`${ref}: no ripe fruit under its flowers`);
+    s=heldFruitOn(ref,'Aug',20);
+    assert(s.bB===0 && s.ripe>0, `${ref} Aug 20: fruit once the flowers are over (${s.ripe})`);
+  }
+  // the sprite key tells before from after when nothing is flowering; a perennial's does not need to
+  assertEqual(bloomAfterBucket(0,1,true),1,'held fruit: after the bloom, with nothing flowering, is its own picture');
+  assertEqual(bloomAfterBucket(0,1),0,'an authored seed is drawn anyway once nothing is flowering');
+  assertEqual(bloomAfterBucket(3,1,true),0,'full bloom has no spent twig, held or not');
+  const a=heldFruitOn('americanelder','Jun',1), b=heldFruitOn('americanelder','Aug',20);
+  assert(a.season===b.season && a.bB===0 && b.bB===0 && a.bK!==b.bK, 'June 1 and August 20 are different sprites');
+  // a shrub whose fruit is held over from last year does not wait
+  for (const k of ['skimmia','laurustinus','sweetbox','commonwitchhazel','winterberry'])
+    assert(!plantDef(k,null).look.fruitAfter, k+': its fruit is not held for this year\'s flowers');
+});
+
+test('without fruitAfter an elder is in ripe fruit before it flowers (the check can see berries)', () => {
+  const L=PLANTS.americanelder.look;
+  L.fruitAfter=false;
+  try {
+    const P=plantDef('americanelder',null), m=ellipsesByFill('americanelder',null,'Summer',0,{bloomFallback:true,spent:0});
+    const n=[-8].reduce((s,t)=>s+((m.get(shade(P.sea.Summer.seed,t))||[]).length),0)
+      +[-22,-10,4].reduce((s,t)=>s+((m.get(shade(P.sea.Summer.seed,t))||[]).length),0);
+    assert(n>0, `berries before the bloom without fruitAfter (${n})`);
+  } finally { L.fruitAfter=true; }
+  // and ?afterbloom=0 (BLOOM_AFTER) draws the fruit the old way, for an A/B
+  const seedCol=plantDef('americanelder',null).sea.Summer.seed;
+  const old=withoutAfterBloom(()=>{ const m=ellipsesByFill('americanelder',null,'Summer',0);
+    return [-22,-10,4].reduce((s,t)=>s+((m.get(shade(seedCol,t))||[]).length),0); });
+  assert(old>0, `?afterbloom=0: berries as before (${old})`);
+});
+
+test('the garden\'s own sprite key tells an elder before its flowers from after them', () => {
+  setup(21,21);
+  PSPRITE.map.clear(); PSPRITE.slot.clear(); PSPRITE.spec.clear(); PSPRITE.bytes=0; PSPRITE.off=false;
+  const ctx=document.createElement('canvas').getContext('2d'), M=YEAR_DAYS/12;
+  // the key plantKeyNow builds for the frame, not plantBloomKey alone (month 3 is June, 5 August)
+  const keyAt=(mon,dd)=>{ const rec={}; atGardenDay(mon*M+(dd-1)/30*M); pspriteFrame();
+    drawPlantMaybeCached(ctx,0,0,'americanelder',1,'Summer',4242,0,null,undefined,true,rec); return rec; };
+  // the clock is put back: later tests read the day without calling setup()
+  const was={elapsedMs:game.elapsedMs, pausedAt:game.pausedAt, dayOffset:game.dayOffset};
+  try {
+    const a=keyAt(3,1), b=keyAt(5,20);
+    assert(a.fruitHeld && b.fruitHeld, 'the record knows its fruit is held');
+    assertEqual(a._kb,0,'June 1: nothing flowering, no fruit');
+    assertEqual(b._kb,4,'August 20: nothing flowering, and fruit');
+    assert(a._kk!==b._kk, 'two sprites');
+  } finally { Object.assign(game,was); PSPRITE.map.clear(); PSPRITE.slot.clear(); PSPRITE.spec.clear(); PSPRITE.bytes=0; }
+});
+
+test('an elder\'s plates and fruit stay inside its sprite box, and the classic renderer still draws it', () => {
+  for (const ref of ['americanelder','europeanelder','europeanelder.eva']){
+    const [k,v0]=ref.split('.'), v=v0||null, P=plantDef(k,v), b=plantDrawBox(P,k,1);
+    for (const [bl,det] of [[1,undefined],[1/3,{bloomFallback:true,spent:1}],[0,{bloomFallback:true,spent:1}]])
+      for (let s=1;s<=6;s++){
+        const out=new Map(); let path=[];
+        const ctx=new Proxy({}, { get(o,p){ if (p in o) return o[p];
+            if (p==='createLinearGradient'||p==='createRadialGradient'||p==='createPattern') return () => ({addColorStop(){}});
+            if (p==='beginPath') return ()=>{ path=[]; };
+            if (p==='ellipse') return (...a)=>path.push(a);
+            if (p==='fill') return ()=>{ for (const e of path) out.set(out.size,e); };
+            return ()=>{}; }, set(o,p,val){ o[p]=val; return true; } });
+        drawPlant(ctx,0,0,k,1,'Summer',s*977,0,v,bl,det);
+        for (const e of out.values())
+          assert(Math.abs(e[0])+e[2]<=b.halfW && e[1]-e[3]>=-b.top && e[1]+e[3]<=b.bot, `${ref} b${bl} seed ${s}: a shape outside its sprite box`);
+      }
+  }
+  const real=cymeFruit, was=SHRUB_HABIT.on; let calls=0;
+  cymeFruit=function(){ calls++; return real.apply(this,arguments); };
+  try {
+    ellipsesByFill('americanelder',null,'Fall',0,{bloomFallback:true,spent:1}); assertEqual(calls,1,'the habit renderer hangs the fruit');
+    SHRUB_HABIT.on=false; calls=0;
+    const m=ellipsesByFill('americanelder',null,'Fall',0,{bloomFallback:true,spent:1});
+    assertEqual(calls,0,'the classic renderer does not');
+    assert([...m.values()].reduce((n,es)=>n+es.length,0)>0, 'and still draws the shrub');
+  } finally { cymeFruit=real; SHRUB_HABIT.on=was; }
+});
+
 test('no flowering shrub falls back to one blob per twig tip', () => {
   /* A habit shrub with a bloom colour and no bloomStyle drew one egg at each
      flowering twig tip: winterberry, Blue Princess holly, fragrant sumac,
@@ -32023,9 +32179,13 @@ test('a head is never carried across the spring cutback, past a new bloom, or on
 test('a plant in full bloom, and every plant with nothing to carry, draws as it did', () => {
   setup(21, 21);
   let checked = 0, changed = 0, undrawn = 0;
+  // a shrub whose fruit waits for its flowers (look.fruitAfter, 0.9.218) is meant
+  // to change: no ripe fruit under its flowers, and its own tests hold it
+  const held = PLANT_KEYS.filter(k => fruitHeld(PLANTS[k]));
+  assertEqual(held.sort().join(','), 'americanelder,californiacoffeeberry,europeanelder,loworegongrape,salal', 'the held-fruit shrubs');
   for (const k of PLANT_KEYS){
     const P = PLANTS[k];
-    if (P.hidden) continue;
+    if (P.hidden || fruitHeld(P)) continue;
     for (const season of SEASONS){
       const own = (P.sea[season] || {}).bloom;
       const on = JSON.stringify(recordPlant(k, season, null, 1));
