@@ -10523,6 +10523,18 @@ fits their small heads. Checked: no shape within 8 units of a sprite box over ei
 sandbox, 450 real-pixel pictures at three zooms and six seeds with no ink at an edge, and the
 1,232 catalog and Library thumbnails of the 22 choices clear their edges. The audit's sheets and
 its render scripts are in `docs/shrub-flower-audit/` (not committed).
+*No flowering shrub falls back to one blob per twig tip* (0.9.217). A habit shrub with a bloom
+colour and no `bloomStyle` drew one egg at each flowering tip (draw.js's last branch of the
+flower pass): winterberry, Blue Princess holly, fragrant sumac, flame acanthus, damianita and
+Apache plume. Data only, each on a style a passing shrub already uses: the two hollies
+`stemAxil`/`star` with `flowerN:2` (yaupon's recipe; winterberry's greenish-white), fragrant
+sumac `catkin` with `clusterR:2.5` and `headShare:0.92`, flame acanthus `stemAxil`/`trumpet`,
+damianita `scattered`/`daisy` (`flowerScale:1.5`), Apache plume `scattered`/`single` with a
+yellow `eye`. Fragrant sumac lost its Spring `fol` and its bloom moved to March and April, so
+`woodyLeafOut` holds its leaves until the catkins pass their peak, as spicebush's (MBG: flowers
+before the foliage). A test now fails on any flowering `bush` shrub, cultivars included, whose
+`bloomStyle` the flower pass does not draw. Left: the sumac's catkins hang, where the real ones
+stand or spread (a drawing option), and Apache plume shows its plumes only after flowering.
 
 **Flowering mats and pussytoes (0.9.122).** *The mossphlox habit drew a stem a full plant
 height for every flower* (moss phlox, aubretia, rock rose, periwinkle, trailing bellflower,

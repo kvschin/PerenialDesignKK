@@ -5351,6 +5351,44 @@ test('a flat head keeps its place as the bloom rises, and stays inside the sprit
   } finally { cymeBloom=real; SHRUB_HABIT.on=was; }
 });
 
+test('no flowering shrub falls back to one blob per twig tip', () => {
+  /* A habit shrub with a bloom colour and no bloomStyle drew one egg at each
+     flowering twig tip: winterberry, Blue Princess holly, fragrant sumac,
+     flame acanthus, damianita and Apache plume until 0.9.217 (the shrub
+     flower audit). The styles the flower pass draws, and nothing else: */
+  const styles=new Set(['whorls','bareStem','stemAxil','truss','looseCluster','rose','scattered','flatCorymb','raceme',
+    'droopingRaceme','pendantRaceme','shortSpike','catkin','bottlebrush','globe','powderpuff','panicle','spray','corymb','cluster','cyme']);
+  const bad=[];
+  for (const k of PLANT_KEYS){
+    const B=PLANTS[k]; if (B.type!=='shrub' || B.form!=='bush') continue;
+    for (const v of [null,...Object.keys(B.cv||{})]){
+      const P=plantDef(k,v), L=P.look||{};
+      if (L.clip || L.smoke || !Object.values(P.sea||{}).some(s=>s&&s.bloom)) continue;
+      if (!styles.has(L.bloomStyle)) bad.push(`${k}${v?'.'+v:''}: ${L.bloomStyle||'no bloomStyle'}`);
+    }
+  }
+  assertEqual(bad.join('; '),'','every flowering shrub names a style the flower pass draws');
+  // what each of the six was given
+  const want={winterberry:['stemAxil','star'], blueholly:['stemAxil','star'], sumac:['catkin',undefined],
+    flameacanthus:['stemAxil','trumpet'], damianita:['scattered','daisy'], apacheplume:['scattered','single']};
+  for (const [k,[s,f]] of Object.entries(want)){
+    const L=plantDef(k,null).look;
+    assertEqual(L.bloomStyle,s,k+' bloom style'); assertEqual(L.flowerShape,f,k+' flower shape');
+  }
+  assertEqual(plantDef('apacheplume',null).sea.Summer.eye,'#e3c35a','Apache plume has its yellow boss of stamens');
+});
+
+test('fragrant sumac flowers on bare twigs, before its leaves', () => {
+  // MBG: tiny yellow flowers at the twig tips in early spring before the foliage
+  for (const v of [null,'growlow']){
+    const P=plantDef('sumac',v), lo=woodyLeafOut(P), [w]=bloomWindowsFor(P);
+    assert(!P.sea.Spring.fol, `sumac${v?'.'+v:''}: no spring foliage of its own, so the leaves wait`);
+    assertEqual(treeLeafStage(lo,(w[0]+Math.min(w[1],DAYS_PER_SEASON))/2-0.5),0,`sumac${v?'.'+v:''}: bare at its bloom`);
+    assert(lo.f<DAYS_PER_SEASON, 'and in leaf by the end of spring');
+  }
+  assertEqual(PLANTS.sumac.bloomMonths.join(),'3,4','March and April');
+});
+
 test("a deciduous shrub's new growth turns with it in fall; an evergreen's goes on flushing", () => {
   const tones=c=>SHRUB_TONES.map(t=>shade(c,t));
   const has=(key,v,season,col)=>{ const m=ellipsesByFill(key,v,season,1), calls=plantDrawCalls(key,v,season,4242,1);

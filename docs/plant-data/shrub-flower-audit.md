@@ -13,6 +13,14 @@ recognise its bloom from the drawing?
   oval leaves where the real ones are 3-lobed, so it stays on the list.
   Now-and-proposed sheets: `docs/shrub-flower-audit/flat-heads-1.png` and
   `flat-heads-2.png`.
+- **0.9.217, no flowering shrub falls back to one blob** (cause 2 below).
+  Winterberry and Blue Princess holly have small star flowers in the leaf
+  axils, fragrant sumac yellow catkins on bare twigs in March and April before
+  its leaves, flame acanthus orange tubes, damianita yellow daisies and Apache
+  plume white five-petalled flowers with yellow centres
+  (`docs/shrub-flower-audit/six-blobs.png`). Still open: the sumac's catkins
+  hang where the real ones stand up, and Apache plume shows its plumes only
+  after flowering (cause 6).
 
 The grades below are the audit as it was taken on 0.9.215.
 
@@ -146,7 +154,7 @@ they can be fixed a few at a time rather than one by one.
    cranberrybush and doublefile and a snowball version with pink buds for
    Koreanspice and laurustinus, would fix 13 shrubs. Chokeberry and rabbitbrush
    pass on the knot and could keep it.
-2. **A shrub with no `bloomStyle` gets one egg per twig tip** (`draw.js:17811`).
+2. **Fixed in 0.9.217.** **A shrub with no `bloomStyle` gets one egg per twig tip** (`draw.js:17811`).
    That is six of the twelve fails: winterberry, Blue Princess holly, fragrant
    sumac, flame acanthus, damianita, Apache plume. Each can be fixed in
    `plants.js` with styles the renderer already has (`stemAxil` with `tiny`
