@@ -2678,6 +2678,17 @@ function pspriteScale(){ return Math.min(DPR,1.5)*ZOOM; } // cap DPR so retina s
    Big screens keep the old behaviour: the cap only bites when the canvas is
    small, which is where the memory matters. */
 const SPRITE_CAP_MIN=512, SPRITE_CAP_MAX=1024, SPRITE_CAP_SCREENS=1.15;
+/* A TREE's picture holds at most PX device pixels (0.9.224). Drawn at their real
+   height (treeVisualH, core.js) trees are two to four times the area they were,
+   and the trees on screen are the cache's working set, which eviction cannot touch:
+   at 100% on the large test gardens the cache went from its 48MB budget to
+   85-106MB. Past PX a tree is baked under the screen's resolution and blitted up
+   (capped: it never re-bakes for a closer zoom), which on a crown of leaves reads
+   as a slightly softer picture. Measured at 100% (headless Chrome, 1440x900): the
+   arboretum and woodland test gardens 106/85MB with no cap, 72/58MB at 400k,
+   55/48MB at 250k. A tree up to about 25 ft at 100% never reaches it; a mature oak
+   is baked at about half the screen's resolution there. Zoomed out, nothing is. */
+const TREE_SPRITE={PX:250000};
 function spriteMaxPx(){
   const shortSide=Math.min(cnv.width||0, cnv.height||0);
   if (!shortSide) return SPRITE_CAP_MAX;
@@ -3035,7 +3046,9 @@ function makePlantSprite(key,gB,bK,season,seed,variant,detail,lB,clumps){
   // scales it up slightly soft at high zoom, which reads fine on foliage and
   // keeps one oak from costing 13MB of sprite memory. The cap follows the
   // canvas (see spriteMaxPx), because it is small screens the memory hurts.
-  const s=Math.min(want, spriteMaxPx()/Math.max(halfW*2, top+bot));
+  // a tree is also held to TREE_SPRITE.PX device pixels in all (see the note there)
+  const s=Math.min(want, spriteMaxPx()/Math.max(halfW*2, top+bot),
+    isTreeDef(P) ? Math.sqrt(TREE_SPRITE.PX/Math.max(1,halfW*2*(top+bot))) : Infinity);
   const pw=Math.max(1,Math.ceil(halfW*2*s)), ph=Math.max(1,Math.ceil((top+bot)*s));
   if (pw>2600||ph>2600) return null;           // absurd size — don't cache, fall back
   const cv=spriteBakeSurface('plant',pw,ph);
@@ -5744,11 +5757,12 @@ function drawEditFx(ctx,W,H,season,sway,now){
    Under Established the answer is one a SPECIES, so a running clock asks it
    once a species a frame and not once a plant (seasonGrowthNow). */
 function sceneEntGrowth(e){
-  if (e.p.sz!==undefined){ const z=fixedWoodySize(e.p); if (z>=0) return z; }   // a tree or shrub at its chosen size
+  // a tree or shrub at its chosen size: the growth its drawing takes for it, kept on the record (a record never changes)
+  if (e.p.sz!==undefined){ const z=fixedWoodySize(e.p); if (z>=0) return e._tz===z ? e._tg : (e._tz=z, e._tg=treeDrawGrowthOf(e.p,z)); }
   const at=gardenClockStamp(), est=establishedPreviewActive();
   if (e._gAt===at && e._gE===est) return e._g;
   e._gAt=at; e._gE=est;
-  return (e._g=est ? seasonGrowthNow(e.p.s) : plantGrowth(e.p));
+  return (e._g=treeDrawGrowthOf(e.p, est ? seasonGrowthNow(e.p.s) : plantGrowth(e.p)));
 }
 /* seasonGrowth for the frame being drawn. Kept a species while the garden's
    clock stands at one instant; while it runs on wall time (a stamp of NaN) kept

@@ -231,6 +231,12 @@ function gsExtent(st){
     const [sx,sy]=gsProject(st,x,y);
     x0=Math.min(x0,sx-TILE_W/2); x1=Math.max(x1,sx+TILE_W/2);
     y0=Math.min(y0,sy-90);       y1=Math.max(y1,sy+TILE_H+16);
+    /* A tree or shrub stands far above the 90 the ground allows now that a tree is
+       drawn at its real height (0.9.224): a 20 ft serviceberry ran off the top of the
+       North demo and covered its house. Its MATURE height, so a demo that grows one
+       keeps the same framing all the way through. */
+    const p=gsGet(st.plants,x,y), P=p&&plantDef(p.s,p.v||null);
+    if (P && isWoodyDef(P)) y0=Math.min(y0, sy+TILE_H/2-plantVisualH(P)*1.06);
   }
   /* The PAN comes back out. gsProject adds st.pan to every point, so an extent
      measured through it moves with the pan — and gsRender then centres the fit
@@ -741,7 +747,8 @@ function gsPaintEntities(ctx,st,sway){
          flower depending on when the session started, and this module would be
          reading game state after all. The season still decides WHETHER there is
          a flower, because that comes from the species' own `sea` block. */
-      drawPlant(ctx,sx,sy+TILE_H/2-lift,p.s,p.g,st.season,tileSeed(x,y),sway,p.v,
+      // a tree's growth as the garden hands it to the drawing (treeDrawGrowth: real height, squeezed above 30 ft)
+      drawPlant(ctx,sx,sy+TILE_H/2-lift,p.s,treeDrawGrowth(plantDef(p.s,p.v||null),p.g),st.season,tileSeed(x,y),sway,p.v,
         p.bloom===undefined?1:p.bloom,detail);
       ctx.restore();
     }});
@@ -2464,7 +2471,8 @@ preview:{ loop:11000, rest:0.7,
     const g=est?1:0.22;
     [[1,1],[3,1],[5,2],[2,3],[4,4],[1,4]].forEach(p=>gsPlant(st,p[0],p[1],'echinacea',g));
     [[2,2],[4,2],[3,4],[5,4]].forEach(p=>gsPlant(st,p[0],p[1],'dropseed',g));
-    gsPlant(st,6,0,'serviceberry',est?1:0.12);
+    // a tree or shrub stands at the height chosen for it in both (0.9.221): here 10 ft
+    gsPlant(st,6,0,'serviceberry',woodySizeFromFt(plantDef('serviceberry'),10));
     st.notes=[{text:u<0.24 ? 'A short TAP opens the time menu'
       : est ? 'Established — the design grown up' : 'Today — what is actually in the ground',
       at:[3,5.4],dy:28}];
@@ -3039,7 +3047,8 @@ function guideChapters(){
       {id:'preview', demo:'preview', title:'Today vs Established',
        lead:'Gardens open showing the planting grown up. This is the switch back to what is actually in the ground.',
        how:['A short tap on the season box opens the time menu; the lens is in there.',
-            'Established shows every plant grown in, with mature trees and their shade, as it stands in the season you are in. It does not advance time.',
+            'Established shows every perennial grown in, as it stands in the season you are in. It does not advance time.',
+            'A tree or shrub stands at the height you chose for it in both views; its card changes that.',
             'It follows the year: perennials are cut back in spring and regrow by summer, and bulbs come up through them.',
             'What you SEE follows this. What is LEGAL never does: the rules always plan for maturity.',
             'It is saved per garden, so a garden left on Today stays on Today.']},

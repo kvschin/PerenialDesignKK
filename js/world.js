@@ -1039,8 +1039,14 @@ function establishedPreviewActive(){
    the drawing.
    A new garden opens in late summer for this reason (NEW_GARDEN_DAY). */
 function displayPlantGrowth(p){
-  const z=fixedWoodySize(p); if (z>=0) return z;     // a tree or shrub at the size chosen
-  return establishedPreviewActive() ? seasonGrowth(p.s) : plantGrowth(p);
+  const z=fixedWoodySize(p); if (z>=0) return treeDrawGrowthOf(p,z);     // a tree or shrub at the size chosen
+  return treeDrawGrowthOf(p, establishedPreviewActive() ? seasonGrowth(p.s) : plantGrowth(p));
+}
+/* A tree's growth as its DRAWING takes it (treeDrawGrowth, core.js): the same
+   number for anything else, and for a tree under 30 ft. */
+function treeDrawGrowthOf(p,g){
+  const P=PLANTS[p.s];
+  return P && P.type==='tree' ? treeDrawGrowth(plantDef(p.s,p.v||null),g) : g;
 }
 /* The day of the year a new garden opens on: the first on which every
    herbaceous plant stands at its full size, late summer. It was day 0, March 1,

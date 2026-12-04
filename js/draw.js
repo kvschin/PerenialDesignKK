@@ -7427,7 +7427,7 @@ const TREE_HABITS = {
    hard shadows, a fine crown is a haze), `wash` thins the underwash under a
    see-through crown, and `droop` lays a coarse tree's masses near level. */
 const TREE_TEXTURES = {
-  fine:    {rel:0.085, cover:0.90, aspect:0.80, contrast:0.75, wash:0.55, droop:0},
+  fine:    {rel:0.085, cover:0.90, aspect:0.80, contrast:0.75, wash:0.70, droop:0},
   medfine: {rel:0.110, cover:1.10, aspect:0.74, contrast:0.90, wash:0.80, droop:0},
   medium:  {rel:0.145, cover:1.25, aspect:0.68, contrast:1.00, wash:1.00, droop:0},
   coarse:  {rel:0.190, cover:1.35, aspect:0.62, contrast:1.30, wash:1.00, droop:0.35},
@@ -7874,6 +7874,18 @@ const _thSeg=new Float64Array(TH_STRIDE*TH_MAX);
 /* Draw a habit tree's limbs and (in leaf) its crown. Returns the twig tips as
    [x,y,parentX,parentY] in a spread-out order, for the flower and fruit passes,
    and snow anchors along the limbs. `nLeaf` is the blob budget. */
+/* A trunk's width as a share of the tree's drawn height, at most: what a real one is,
+   allowing for a ground foot being drawn wider than a foot of height (GROUND_PX_PER_FT
+   against PX_PER_FT). Multi-stemmed trees share it out by the pipe model. */
+const TREE_TRUNK_MAX=0.05;
+function treeTrunkW(L,vs,growth,H){ return Math.max(2,Math.min((L.trunkW||6)*vs*growth, H*TREE_TRUNK_MAX)); }
+/* The crown's underwash (0.9.224): denser than the habit table says (mul, at most max) and in a
+   lighter tone, and a crown carries `cover` times the leaf masses its texture asks for. Drawn at
+   their real height, the old thin dark wash (a few tenths, the foliage 30 darker) read as a
+   ghost over the lawn, the grid showing through a serviceberry; denser in the shadow tone it
+   read as a dark hole. A fine-textured tree (a birch) and a layered one stay airier, by their
+   own share of it, and the wash still thins as leaves come out and fall (leafAmt). */
+const TREE_WASH={mul:3.4, max:0.9, tone:-10, cover:1.15};
 function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix, leafAmt, dropping, leafForm){
   // leafAmt < 1: leaves coming out in spring. The crown is see-through, so the
   // limbs and the twig fringe draw as in winter, and the leaves are small
@@ -7930,7 +7942,9 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
   //    A multi-stemmed tree (look.stems, or the classic look.trunks) sends its
   //    stems up from the ground instead; leaders and tiers keep one trunk.
   const stems=(hb.leader||hb.tiers) ? 0 : Math.round(L.stems||(L.trunks>1 ? L.trunks : 0));
-  const Wt0=Math.max(2,(L.trunkW||6)*vs*growth);
+  /* The trunk at most TREE_TRUNK_MAX of the drawn height (0.9.224): drawn at their real height, the art's
+     trunks (a median 6%, 8% on small trees) were a 20 ft serviceberry on stems nearly a foot thick. */
+  const Wt0=treeTrunkW(L,vs,growth,H);
   const lean=(arm()-0.5)*H*(hb.lean||0)*2;
   const trunkTop=H*(hb.leader||hb.oHi);
   const trunkX=y=>lean*Math.pow(Math.min(1,Math.max(0,-y/trunkTop)),1.6);
@@ -7989,7 +8003,7 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
   groups.sort((a,b)=>b.oy-a.oy);   // lowest origin first
 
   // 3. the limbs: every fork placed toward the centre of the tips it serves
-  const Wt=Math.max(2,(L.trunkW||6)*vs*growth);
+  const Wt=treeTrunkW(L,vs,growth,H);
   // pipe model: a limb carries the twigs beyond it (da Vinci's rule is 0.5)
   const wOf=n=>Math.max(0.6, Wt*Math.pow(n/N, hb.pipe||0.55));
   let ns=0;
@@ -8194,13 +8208,13 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
       // scale-free: W and span grow together, so the count is the same at any
       // age and only thins the way stemFor thins a young plant
       // coverMul: a weeper's curtains are a denser veil than a crown's clumps
-      nLeaf=Math.max(3,Math.round(Math.max(20,Math.min(150,T.cover*(hb.coverMul||1)*hb._area*W*span/(Math.PI*bw*bh)))*(0.4+0.6*growth)));
+      nLeaf=Math.max(3,Math.round(Math.max(20,Math.min(150,T.cover*TREE_WASH.cover*(hb.coverMul||1)*hb._area*W*span/(Math.PI*bw*bh)))*(0.4+0.6*growth)));
     }
     const contrast=T ? T.contrast : 1, droop=T ? T.droop : 0;
     const yMid=toY(0.5), half=span/2;
     if (emerging){ const k=0.35+0.65*la; bw*=k; bh*=k; }
     if (hb.wash>0 && la>=0.5){
-      ctx.save(); ctx.globalAlpha=hb.wash*(T ? T.wash : 1)*(la<1 ? la*la : 1); ctx.beginPath();
+      ctx.save(); ctx.globalAlpha=Math.min(TREE_WASH.max, hb.wash*(T ? T.wash : 1)*TREE_WASH.mul)*(la<1 ? la*la : 1); ctx.beginPath();
       // a soft shape inside the outline: rounded where it starts, and never
       // boxier than an ellipse at the top, or its straight edges show between
       // the clumps
@@ -8210,7 +8224,7 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
       for (let i=0;i<=steps;i++){ const v=v0+(1-v0)*i/steps; ctx[i?'lineTo':'moveTo'](-wv(v), toY(v)); }
       for (let i=steps;i>=0;i--){ const v=v0+(1-v0)*i/steps; ctx.lineTo(wv(v), toY(v)); }
       ctx.closePath();
-      litFill(ctx, 0, yMid, Math.max(W,half)*0.85, shade(S.fol,-30), 24, -22);
+      litFill(ctx, 0, yMid, Math.max(W,half)*0.85, shade(S.fol,TREE_WASH.tone), 24, -22);
       ctx.restore();
     }
     // a crown of leaves (drawTreeLeaves): each mass is handed over and drawn once all are known

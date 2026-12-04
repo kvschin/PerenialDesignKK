@@ -2105,6 +2105,33 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    the saved clock under Today. Nothing is marked changed; the next save writes
    them. An import refuses an `sz` outside 0..1. Not done: shade by canopy
    density (a birch or a serviceberry casts light shade), which is the next step.
+   **Trees are drawn at their real height** (0.9.224; `TREE_TRUE_FT`/`TREE_SQUEEZE`,
+   `treeDrawnFt`, `treeVisualH`, `treeDrawGrowth`, core.js; `treeDrawGrowthOf`,
+   world.js; `treeTrunkW`/`TREE_TRUNK_MAX`, `TREE_WASH`, draw.js; `TREE_SPRITE`,
+   renderer.js). Measured once sizes were chosen: perennials and shrubs stood at
+   a median 100% and 96% of their real height on the `PX_PER_FT` scale, trees at
+   37% (24-63%), so a 10 ft serviceberry stood as tall as Joe Pye weed and a 12 ft
+   lilac twice its height. T10's log blend of the art width toward the real crown
+   is gone: a tree's drawn height is its real height up to 30 ft and squeezed above
+   (`30*(h/30)^0.4`: a 55 ft birch draws as 38 ft, a 90 ft oak as 47), its width
+   the art's own cw:h of that, never past the real crown. A tree at a chosen size
+   is drawn at the scale of ITS height: `treeDrawGrowth` turns its growth into the
+   one the drawing needs (identity under 30 ft), applied where growth is handed to
+   the drawing (`displayPlantGrowth`, `sceneEntGrowth`, the guidebook stage), never
+   to `plantEstab`, so shade and rules are untouched. Three things the bigger trees
+   showed, each fixed: the art's trunks (a median 6% of the height, 8% on small
+   trees, a 20 ft serviceberry on stems near a foot thick) are held to 5% of the
+   drawn height, which the pipe model shares among a multi-stem tree's stems; the
+   crown's underwash (a few tenths opaque, the foliage 30 darker) read as a ghost
+   over the lawn and is now 3.4 times denser, at most 0.9, the foliage 10 darker,
+   with 15% more leaf masses (a layered or open habit, which has no wash, stays
+   airy); and memory, since the trees on screen are the cache's working set: at
+   100% on the arboretum and woodland test gardens 106/85MB uncapped, so a tree's
+   picture is held to 250k device pixels (55/48MB), a mature oak at 100% baked at
+   about half the screen's resolution. Measured: Firefox stayed accelerated on the
+   arboretum (pan 82 -> 94fps, fast-forward 81 -> 95 against the release before),
+   and WebKit's whole-session check ran clean with its sprite memory the same as
+   before (it zooms to 140%). Not measured on a device.
    **The Established view lives through the year** (0.9.196; `seasonGrowth`,
    `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
    `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;
@@ -9048,7 +9075,10 @@ for `cw`. Picked by eye the px-art drifted badly off it: a narrow cultivar's
 small `cw` raises its compression factor, which scales `h` with it, so
 'Slender Silhouette' drew 45% TALLER than the species it is a selection of. A
 test holds every sized tree cultivar within 8% of the curve; a shrub draws near
-true scale and is solved linearly. **A cultivar of a different taxon carries its own `latin`, `synonyms`,
+true scale and is solved linearly. **Since 0.9.224 a tree's drawn HEIGHT comes
+from its `heightIn` alone** (`treeVisualH`, §9), so for a tree only the ASPECT of
+the solved `h`/`cw` matters: still solve it with the tool, and the test now holds
+each sized tree cultivar's cw:h against its species' to 16% of that curve. **A cultivar of a different taxon carries its own `latin`, `synonyms`,
 `nativeTo`, `provenance` and `zones` inline** (D01-D03): 'Standing Ovation' is
 *Amelanchier alnifolia* 'Obelisk' on the smooth-serviceberry record, 'Lady in
 Red' the North American *Athyrium angustum* on the European lady fern, and
@@ -9624,9 +9654,9 @@ may read px-art fields. Do not let those two paths drift together again.
 | --- | --- | --- |
 | `space` | real inches | On-center planting distance. Used for export quantities, matrix spacing, spacing copy, and tree soft-spacing warnings. |
 | `spread` | real inches | Mature width. The source for woody crown/footprint radius through `woodyRadiusTiles(P)`; also used in cards/library/plan labels. |
-| `h` | pixels | Mature render height, a drawing hint for `drawPlant` and sprite sizing — displayed through **`plantVisualH(P)`** (the universal drawn-height transform: trees/shrubs rescale by the woody compression factor, herbaceous grass/sedge/forb/water scale by `HERB_SCALE` ≈1.75 so drifts read as masses (H1), bulbs pass through). Every herbaceous form derives its whole geometry from the drawn height, so this one factor scales width and height together and preserves each species' proportions. `h` is not a footprint, shade, order, or spacing unit. Cards/library report `heightIn||h`; herbaceous px h sits near 1:1 with inches. (`woodyVisualH` is a back-compat alias for `plantVisualH`.) |
+| `h` | pixels | Mature render height, a drawing hint for `drawPlant` and sprite sizing — displayed through **`plantVisualH(P)`** (the universal drawn-height transform: a tree stands at its real height on the `PX_PER_FT` scale up to 30 ft and squeezed above, `treeVisualH` (0.9.224), a shrub rescales by the woody compression factor, herbaceous grass/sedge/forb/water scale by `HERB_SCALE` ≈1.75 so drifts read as masses (H1), bulbs pass through). Every herbaceous form derives its whole geometry from the drawn height, so this one factor scales width and height together and preserves each species' proportions. `h` is not a footprint, shade, order, or spacing unit. Cards/library report `heightIn||h`; herbaceous px h sits near 1:1 with inches. (`woodyVisualH` is a back-compat alias for `plantVisualH`.) |
 | `heightIn` | real inches | True mature height. Required on every woody (`type:'tree'` or `type:'shrub'`) species and on resized woody cultivars. `matureSizeText` (card + Library) prefers it; the height overlay reads `heightIn||height||h`. Every herbaceous record has one now (sourced flowering height; a hosta's or heuchera's is the leaf mound): the last forbs were backfilled on 2026-11-17, and a cultivar overriding `h` must state its own, or the card quotes the species' height for it — tests hold every forb, grass and bulb to that. |
-| `cw` | pixels | Woody canopy/twig drawing width, via `woodyVisualCw(P)` (T10: trees blend `cw` toward true screen width in log space, so the stored value is the shape signal, not the on-screen size). It must not define shade reach, shrub reservations, plan circles, or mature canopy overlays. |
+| `cw` | pixels | Woody canopy/twig drawing width, via `woodyVisualCw(P)` (a tree: its drawn height times the art's cw:h, never past the real crown, 0.9.224; it was T10's log blend toward true screen width), so the stored value is the shape signal, not the on-screen size. It must not define shade reach, shrub reservations, plan circles, or mature canopy overlays. |
 | `look.topScale` | display multiplier | Optional extra sprite/canvas headroom for a plant whose flowering structure rises materially above its foliage mass (for example sotol). `plantArtTop(P)` applies it only to bounds and icon scaling; it must not change physical dimensions or placement footprint. |
 | `grow` | years | Woody establishment horizon. `plantEstab(p)` scales real age; `effectiveEstab(p)` is the visual lens described below. |
 | `PX_PER_FT` | px per real foot | Not a plant field — the **built-height** scale (§11d), used by fences and anything else drawn from a real height in feet. It equals `HERB_SCALE * 12` so structures and planting share one vertical scale; a test pins them together. Houses are exempt (they take tree-style compression). |

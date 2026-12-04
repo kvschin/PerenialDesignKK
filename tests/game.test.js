@@ -4790,25 +4790,76 @@ test('a habit tree ends every limb inside its crown, and carries its snow on the
   }
 });
 
-test('a sized tree cultivar draws at its species\' scale for its real size', () => {
-  /* Trees are drawn on one compression curve: across the catalog, drawn width
-     grows as real spread^0.76 and drawn height as real height^0.70. A cultivar
-     whose px-art was set by eye drifted off it -- 'Slender Silhouette', narrow
-     but carrying its species' spread, drew 45% TALLER than the sweet gum it is
-     a selection of. Anchored on its own species, a cultivar sits on the curve. */
+/* Drawn at their real height (0.9.224), trees showed three things the old size had hidden. */
+const treeCallLog=(key,growth,season)=>{ const log=[];
+  const ctx=new Proxy({}, { get(o,p){ if (p in o) return o[p]; if (p==='getTransform') return () => ({a:1,b:0,c:0,d:1,e:0,f:0});
+    return (...a) => { if (p==='createLinearGradient'||p==='createRadialGradient'||p==='createPattern') return {addColorStop(){}};
+      if (p==='measureText') return {width:0}; }; },
+    set(o,p,v){ o[p]=v; log.push([String(p),v]); return true; } });
+  drawPlant(ctx,0,0,key,growth,season||'Summer',4242,0,null,1); return log; };
+test('a tree\'s trunk is about as thick as a real one, not the art\'s heavy stem', () => {
+  /* The art's trunks were a median 6% of a tree's height, 8% on small trees: at real
+     size a 20 ft serviceberry stood on stems nearly a foot thick. Every limb is at
+     most the trunk (the pipe model), so no stroke may pass TREE_TRUNK_MAX of the height. */
+  let held=0;
+  for (const k of PLANT_KEYS){ const P=plantDef(k,null); if (!isTreeDef(P) || !treeHabitOf(P.look)) continue;
+    const H=plantVisualH(P), vs=woodyVisualCw(P)/(P.cw||60), w=treeTrunkW(P.look,vs,1,H);
+    assert(w<=Math.max(2,H*TREE_TRUNK_MAX)+1e-9, `${k}: trunk ${w.toFixed(1)} of ${H} units`);
+    if ((P.look.trunkW||6)*vs>H*TREE_TRUNK_MAX) held++;
+  }
+  assert(held>40, `the cap holds back the art's heavy trunks on most trees (${held})`);
+  const src=String(drawTreeHabit);
+  assert((src.match(/treeTrunkW\(/g)||[]).length>=2, 'the trunk and every stem are sized through it');
+  // a 20 ft serviceberry's two stems, each a share of the trunk by the pipe model: a few inches, not a foot
+  const sb=plantDef('serviceberry',null), sH=plantVisualH(sb), stem=treeTrunkW(sb.look,woodyVisualCw(sb)/sb.cw,1,sH)*Math.pow(0.5,0.55);
+  assert(stem/GROUND_PX_PER_FT<0.5, `a serviceberry stem is ${(stem/GROUND_PX_PER_FT*12).toFixed(0)} in across`);
+});
+test('a tree\'s crown reads solid, and an open or layered one keeps its gaps', () => {
+  /* The underwash under the leaf masses was a few tenths opaque and the foliage 30
+     darker: at real size a serviceberry was a ghost with the lawn grid showing through,
+     and a river birch a haze the redbud behind it showed through. */
+  const wash=k=>Math.max(0,...treeCallLog(k,1).filter(([p])=>p==='globalAlpha').map(([,v])=>+v).filter(v=>v<1));
+  for (const k of ['sugarmaple','whiteoak','redbud','riverbirch']) assert(wash(k)>=0.75, `${k}: crown underwash ${wash(k).toFixed(2)} opaque`);
+  assert(TREE_WASH.max<1, 'the wash never quite covers what is behind it');
+  // a layered or open habit has no wash at all: its airiness is its shape
+  for (const k of ['japanesemaple','honeylocust']) assert(treeHabitOf(plantDef(k,null).look).wash===0, `${k} keeps its open crown`);
+});
+test('a big tree\'s picture is held to TREE_SPRITE.PX, and a small one is not touched', () => {
+  // a desktop-sized canvas, so the longest-side cap (spriteMaxPx) is 1024 and does not decide it first
+  const z0=ZOOM, cw0=cnv.width, ch0=cnv.height;
+  try {
+    cnv.width=2000; cnv.height=1400; ZOOM=2;
+    const box=plantDrawBox(PLANTS.whiteoak,'whiteoak',1), s0=Math.min(pspriteScale(), spriteMaxPx()/Math.max(box.halfW*2, box.top+box.bot));
+    assert(box.halfW*2*(box.top+box.bot)*s0*s0>TREE_SPRITE.PX*2, 'without the cap the oak would be far larger than it');
+    const oak=makePlantSprite('whiteoak',8,0,'Summer',12345,null,null);
+    assert(oak && oak.capped, 'a mature oak at 200% is baked below the screen\'s resolution');
+    assert(oak.pw*oak.ph<=TREE_SPRITE.PX*1.02, `and holds about ${TREE_SPRITE.PX} pixels (${oak.pw}x${oak.ph})`);
+    ZOOM=1;
+    const sb=makePlantSprite('serviceberry',3,0,'Summer',12345,null,null);
+    assert(sb && !sb.capped, 'a 10 ft serviceberry at 100% is baked at full resolution');
+    const shrub=makePlantSprite('lilac',8,0,'Summer',12345,null,null);
+    assert(shrub && shrub.s===shrub.want, 'a shrub is never held to it');
+  } finally { ZOOM=z0; cnv.width=cw0; cnv.height=ch0; }
+});
+
+test('a sized tree cultivar keeps its species\' shape for its real size', () => {
+  /* A tree's drawn HEIGHT is its real height now (treeVisualH, 0.9.224), so a
+     cultivar's px-art says only its SHAPE, cw:h. That aspect is solved from its real
+     spread and height against its species (dev/cultivar-size.cjs): against the
+     species' own aspect it moves as spread^0.76 over height^0.70, the curve the
+     catalog's trees were drawn on. Set by eye it drifted -- 'Slender Silhouette',
+     narrow but carrying its species' spread, drew 45% taller than its sweet gum. */
   const off=[];
   for (const key of PLANT_KEYS){
     const B=PLANTS[key]; if (!isTreeDef(B)) continue;
     for (const [v,C] of Object.entries(B.cv||{})){
       if (!['h','cw','spread','heightIn'].some(f=>Object.hasOwn(C,f))) continue;
       const D=plantDef(key,v);
-      const w=(woodyVisualCw(D)/woodyVisualCw(B))/Math.pow(D.spread/B.spread,0.7635);
-      const h=(plantVisualH(D)/plantVisualH(B))/Math.pow(D.heightIn/B.heightIn,0.698);
-      if (Math.abs(Math.log(w))>0.08 || Math.abs(Math.log(h))>0.08)
-        off.push(`${key}.${v} width x${w.toFixed(2)} height x${h.toFixed(2)}`);
+      const a=((D.cw/D.h)/(B.cw/B.h))/(Math.pow(D.spread/B.spread,0.7635)/Math.pow(D.heightIn/B.heightIn,0.698));
+      if (Math.abs(Math.log(a))>0.16) off.push(`${key}.${v} aspect x${a.toFixed(2)}`);
     }
   }
-  assertEqual(off.join(' | '),'','sized tree cultivars sit on their species\' drawn-size curve');
+  assertEqual(off.join(' | '),'','sized tree cultivars keep the shape their real size gives them');
 });
 
 test('broad columnar sits between a column and an oval, on a leader', () => {
@@ -4938,12 +4989,14 @@ test('deciduous trees drop their leaves through late fall, and the litter lies u
     return out; };
   const full=fills(plantDrawCalls('sugarmaple',null,'Fall',4242,1,0,LEAF_FULL)),
     half=fills(plantDrawCalls('sugarmaple',null,'Fall',4242,1,0,2));
-  // a leaf mass is tens of units across, a fallen leaf a few; the shadow is rgba
+  // a leaf mass is tens of units across, a fallen leaf a few; the shadow is rgba.
+  // Sizes follow the tree's drawn height (k: 1 at the 433 units a sugar maple stood before 0.9.224)
+  const k=plantVisualH(PLANTS.sugarmaple)/433;
   const rx=e=>+e.slice(8).split(',')[2];
-  const crown=s=>s.filter(e=>rx(e)>12 && !/rgba\(0,0,0/.test(e)), ground=s=>s.filter(e=>rx(e)<=12);
+  const crown=s=>s.filter(e=>rx(e)>12*k && !/rgba\(0,0,0/.test(e)), ground=s=>s.filter(e=>rx(e)<=12*k);
   assert(crown(half).length<crown(full).length*0.75, `half the crown's masses are down (${crown(half).length} of ${crown(full).length})`);
   assert(crown(half).every(e=>crown(full).includes(e)), 'the masses still up are where they were, in the same colour');
-  assert(ground(half).length>ground(full).length && ground(half).every(e=>+e.slice(8).split(',')[1]>-60),
+  assert(ground(half).length>ground(full).length && ground(half).every(e=>+e.slice(8).split(',')[1]>-60*k),
     'and the fallen ones lie on the ground under it');
 });
 
@@ -5041,8 +5094,10 @@ test('a tree keeps to its leaf budget, and the detail follows the size it is dra
   /* closePath ends every lobed or toothed leaf, and no plain one: drawn small a
      white oak's leaves are plain outlines, drawn large they are lobed */
   const lobed=s=>withTreeLeaves(true,()=>treeCallsAt('whiteoak','Summer',s)).filter(l=>l==='closePath()').length;
+  // the oak's size on screen, not the zoom, is what counts: k is 1 at the 484 units it stood before 0.9.224
+  const ko=plantVisualH(PLANTS.whiteoak)/484;
   assert(lobed(2)>200, `at 200% the oak's leaves are lobed (${lobed(2)})`);
-  assert(lobed(0.3)<lobed(2)*0.2, `at 30% they are plain (${lobed(0.3)})`);
+  assert(lobed(0.3/ko)<lobed(2)*0.2, `at the size 30% drew it before, they are plain (${lobed(0.3/ko)})`);
   /* and at a thumbnail's size the crown is the old ovals, call for call */
   for (const k of ['whiteoak','sugarmaple','weepingwillow','americanholly']){
     const off=withTreeLeaves(false,()=>treeCallsAt(k,'Summer',0.02)).join('\n');
@@ -5150,7 +5205,8 @@ test('snow on a bare deciduous conifer lies on its limbs', () => {
       let best=1e9;
       for (const [x0,y0,cx,cy,x1,y1] of quads) for (let i=0;i<=40;i++){ const t=i/40, u=1-t;
         const x=u*u*x0+2*t*u*cx+t*t*x1, y=u*u*y0+2*t*u*cy+t*t*y1; best=Math.min(best,Math.hypot(x-sx,y-sy)); }
-      assert(best<3, `${k}: snow at ${sx.toFixed(1)},${sy.toFixed(1)} sits on a limb (${best.toFixed(1)} away)`);
+      // within 3 units at the size these were drawn before 0.9.224, and in proportion to the tree since
+      assert(best<Math.max(3,H*0.0075), `${k}: snow at ${sx.toFixed(1)},${sy.toFixed(1)} sits on a limb (${best.toFixed(1)} away)`);
     }
   }
 });
@@ -14138,18 +14194,32 @@ test('trees soft-warn on crowded spacing but never block, and the trunk refuses 
   assertEqual(placePlantAt(cx + 3, cy), 'bulb', 'bulb tucks in near the tree (not on the trunk)');
 });
 
-test('woody visual rescale: trees draw larger, proportional, and below true scale', () => {
-  const oak = PLANTS.whiteoak, realPx = woodyRadiusTiles(oak) * 2 * TILE_W;
-  const vcw = woodyVisualCw(oak), vh = woodyVisualH(oak);
-  assert(vcw >= oak.cw * 2.5 && vcw <= oak.cw * 5, `oak drawn width rescaled 2.5-5x (got ${vcw} from ${oak.cw})`);
-  assert(vcw < realPx * 0.25, 'giants stay well below true screen scale');
-  const factor = vcw / oak.cw;
-  assert(Math.abs(vh / oak.h - factor) < 0.02, 'height scales by the same factor as width');
-  // small trees land closer to true size than giants (compression, not linear)
-  const redbud = PLANTS.redbud;
-  const oakShare = vcw / realPx;
-  const redbudShare = woodyVisualCw(redbud) / (woodyRadiusTiles(redbud) * 2 * TILE_W);
-  assert(redbudShare > oakShare, 'smaller trees keep a larger share of true size');
+/* Trees stand at their real height on the scale the perennials, shrubs and fences use,
+   up to TREE_TRUE_FT, and the height above that is squeezed (0.9.224). They used to be
+   drawn at about a third of their height, a 10 ft serviceberry beside a 4.5 ft Joe Pye. */
+test('trees are drawn at their real height up to 30 ft, squeezed above, keeping the art\'s shape', () => {
+  for (const k of PLANT_KEYS){ const P = PLANTS[k]; if (!isTreeDef(P)) continue;
+    for (const v of [null, ...Object.keys(P.cv || {})]){
+      const D = plantDef(k, v), ft = D.heightIn / 12, want = treeDrawnFt(ft) * PX_PER_FT;
+      assert(Math.abs(plantVisualH(D) - want) <= 1, `${k}:${v || ''} drawn ${plantVisualH(D)} px for ${ft} ft, wants ${want.toFixed(0)}`);
+      const realPx = woodyRadiusTiles(D) * 2 * TILE_W, W = woodyVisualCw(D);
+      assert(W <= realPx + 1, `${k}:${v || ''} never wider than its real crown`);
+      if (W < realPx - 1) assert(Math.abs(W / plantVisualH(D) - D.cw / D.h) < 0.01, `${k}:${v || ''} keeps the art's width to height`);
+    }
+  }
+  // true height to the knee, then squeezed: a serviceberry is 20 ft, an oak about 47
+  assertEqual(plantVisualH(PLANTS.serviceberry), 20 * PX_PER_FT, 'a 20 ft serviceberry stands 20 ft on the fence scale');
+  assertEqual(plantVisualH(PLANTS.echinacea), Math.round(PLANTS.echinacea.h * HERB_SCALE), 'perennials are where they were');
+  const oakFt = plantVisualH(PLANTS.whiteoak) / PX_PER_FT;
+  assert(oakFt > 40 && oakFt < 55, `a 90 ft oak is squeezed, not shrunk away (drawn ${oakFt.toFixed(1)} ft)`);
+  // a tree planted smaller than mature is drawn at the scale of ITS height
+  const oak = PLANTS.whiteoak;
+  for (const ft of [11, 20, 30, 50]){
+    const g = treeDrawGrowth(oak, woodySizeFromFt(oak, ft)), drawn = plantVisualH(oak) * (0.12 + 0.88 * g) / PX_PER_FT;
+    assert(Math.abs(drawn - treeDrawnFt(ft)) < 0.05, `a ${ft} ft oak is drawn ${treeDrawnFt(ft).toFixed(1)} ft (got ${drawn.toFixed(2)})`);
+  }
+  assertEqual(treeDrawGrowth(PLANTS.serviceberry, 0.43), 0.43, 'a tree under 30 ft keeps its growth');
+  assertEqual(treeDrawGrowth(PLANTS.smokebush, 0.43), 0.43, 'and so does a shrub');
   // narrow cultivars stay narrower than their species
   const sw = plantDef('sweetgum', null), swNarrow = plantDef('sweetgum', 'slendersilhouette');
   assert(woodyVisualCw(swNarrow) < woodyVisualCw(sw) * 0.8, 'narrow cultivar stays visibly narrower');

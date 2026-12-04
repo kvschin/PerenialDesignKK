@@ -2138,7 +2138,7 @@ function updatePreviewToggle(){
   if (note && note._mode!==game.previewMode){   // per-frame: write only on change
     note._mode=game.previewMode;
     note.textContent=game.previewMode==='established'
-      ? 'Shows every plant grown in, as it stands this season: mature trees and their shade, perennials cut back in spring. Garden time does not move.'
+      ? 'Shows every perennial grown in, as it stands this season: cut back in spring, full by summer. Trees and shrubs keep the height you chose. Garden time does not move.'
       : 'Shows current growth, bloom timing, and establishment.';
   }
 }

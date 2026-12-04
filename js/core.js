@@ -8,7 +8,7 @@
    stranger names the build it came from), the service worker's cache name (a
    bump is what retires the old precache), and SAVE_VERSION's provenance stamp.
    Keep it in step with package.json. */
-const APP_VERSION = '0.9.223';
+const APP_VERSION = '0.9.224';
 /* Save blob schema. Migrations used to be feature detection — "if the blob has
    a `house` key it is old" — which worked only while every save in existence
    was one of ours. An explicit number is what lets a save written today be
@@ -2802,19 +2802,37 @@ function woodyRadiusTiles(P){
   const minRadius=isShrubDef(P) ? 0.45 : 0;
   return Math.max(minRadius, ((P.spread||P.space||TILE_IN)/TILE_IN)/2);
 }
+/* TREES ARE DRAWN AT THEIR REAL HEIGHT (0.9.224), on the scale the perennials,
+   the shrubs and the fences already use (PX_PER_FT), up to TREE_TRUE_FT. Above
+   that the extra height is squeezed (TREE_SQUEEZE), so one oak still fits on a
+   screen: a 55 ft river birch is drawn as 38 ft and a 90 ft white oak as 47 ft.
+   It replaced T10's log blend of the art width toward the real crown, which drew
+   every tree at about a third of its height (a median 37%, 24-63%) while
+   perennials and shrubs stood near 100%: a 10 ft serviceberry stood as tall as a
+   Joe Pye weed and a 12 ft lilac twice its height. It showed once trees were
+   planted at a chosen height (0.9.221). The art's own cw:h stays the shape, so a
+   narrow cultivar stays narrow; the width never passes the real crown.
+   A tree planted smaller than mature is drawn at the scale of ITS height
+   (treeDrawGrowth), so a 30 ft oak is 30 ft tall and not 30/90 of a squeezed one. */
+const TREE_TRUE_FT=30, TREE_SQUEEZE=0.4;
+function treeDrawnFt(ft){ return ft<=TREE_TRUE_FT ? ft : TREE_TRUE_FT*Math.pow(ft/TREE_TRUE_FT,TREE_SQUEEZE); }
+function treeVisualH(P){ return treeDrawnFt((P.heightIn||P.h*8)/12)*PX_PER_FT; }
+/* The growth the DRAWING is handed for a tree at growth g, so that it stands at
+   treeDrawnFt of its real height then (the drawing puts a tree at 0.12 + 0.88 g
+   of its mature drawn height). The same g for a tree under TREE_TRUE_FT. */
+function treeDrawGrowth(P,g){
+  if (!isTreeDef(P) || !P.heightIn) return g;
+  const M=P.heightIn/12;
+  if (M<=TREE_TRUE_FT || !(g<1)) return g;
+  const h=M*(0.12+0.88*Math.max(0,g));
+  return Math.max(0,Math.min(1,(treeDrawnFt(h)/treeDrawnFt(M)-0.12)/0.88));
+}
 function woodyVisualCw(P){
   if (!P) return undefined;
   if (!isWoodyDef(P)) return P.cw;
   if (isTreeDef(P)){
-    /* T10 compression curve: trees drew ~24x smaller than reality (white oak
-       cw:160px vs 3800px of true 75ft crown) while perennials sit near 1:1.
-       Blend the art cw toward true screen width in log space — small trees
-       land near real size, giants compress to ~16% of real (oak ~605px) so
-       one oak reads as a TREE without swallowing the plot. The species' cw
-       stays the shape signal, so narrow cultivars stay narrow. */
     const cw=P.cw||100, realPx=woodyRadiusTiles(P)*2*TILE_W;
-    if (realPx<=cw) return cw;
-    return Math.round(Math.min(realPx, Math.exp(Math.log(cw)*0.58 + Math.log(realPx)*0.42)));
+    return Math.round(Math.min(realPx, treeVisualH(P)*cw/(P.h||80)));
   }
   return Math.max(P.cw||0, woodyRadiusTiles(P)*TILE_W);
 }
@@ -2833,6 +2851,7 @@ const HERB_SCALE = 1.75;
    tall). Herbaceous (grass/sedge/forb/water): × HERB_SCALE. Bulbs: unchanged. */
 function plantVisualH(P){
   if (!P) return undefined;
+  if (isTreeDef(P)) return Math.round(treeVisualH(P));        // real height, squeezed above TREE_TRUE_FT
   if (isWoodyDef(P)) return Math.round((P.h||80) * (woodyVisualCw(P)/(P.cw||P.h||80)));
   if (P.type==='bulb') return P.h;
   return Math.round((P.h||36) * HERB_SCALE);
