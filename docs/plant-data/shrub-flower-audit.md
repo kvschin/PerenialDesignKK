@@ -73,7 +73,13 @@ recognise its bloom from the drawing?
   (`docs/shrub-flower-audit/fothergilla-leafout.png`, `lilac-leafout.png`,
   `viburnum-leafout.png`, `spirea-weigela-peony-leafout.png`). Still open:
   fothergilla's bottlebrush reads as a hollow feather, which shows more on
-  bare stems.
+  bare stems (fixed in 0.9.230, below).
+- **0.9.230, fothergilla's bottlebrush.** Dwarf fothergilla and 'Blue Mist'
+  flower in fuzzy white brushes about twice the real 1-2 in, two to a shoot,
+  built in the round: white filaments tipped with yellow anthers over a small
+  cream core (`headForm:'brush'`). Far out each is a soft white tuft with a few
+  yellow flecks (`docs/shrub-flower-audit/fothergilla-bottlebrush.png`,
+  `fothergilla-bottlebrush-closeup.png`, `fothergilla-bottlebrush-12x.png`).
 
 The grades below are the audit as it was taken on 0.9.215.
 
@@ -240,7 +246,7 @@ they can be fixed a few at a time rather than one by one.
    bloom with their leaves only three-quarters out, where the real shrubs
    flower in nearly full leaf (minor).
 
-The rest are single plants: fothergilla's bottlebrush, the elders' plate size,
+The rest are single plants: fothergilla's bottlebrush (fixed in 0.9.230), the elders' plate size,
 cranberrybush's leaf shape, bunchberry, the placement of the firebush, Turk's
 cap and cenizo flowers, brittlebush's stalks, winter jasmine's stems, and the
 'Sensation' lilac's white edge.

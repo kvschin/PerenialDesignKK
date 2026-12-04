@@ -5973,6 +5973,70 @@ test('the raceme shrubs stay in their sprite box; other racemes keep the ladder'
   } finally { cymeRacemeB=real; cymeBloom=realB; SHRUB_HABIT.on=was; }
 });
 
+/* Dwarf fothergilla's bottlebrush (0.9.229): a dense head of white stamens
+   with yellow anthers, 1-2 in long (MBG), drawn as one at each flowering shoot
+   in the round (headForm 'brush'). It was a 16-unit fishbone of strokes and
+   dots, about 8 in long, which read as a white feather (the shrub flower
+   audit). The bloom's tones as trussShapes reads them: T[1..5]. */
+function brushShapes(ref,o){
+  const r=trussShapes(ref,o), L=r.P.look, col=r.S.bloom, anth=L.antherCol, anth2=shade(anth,-16);
+  const cores=r.ell.filter(e=>e[0]===r.tones[1] && e[5]!==0);
+  const fil=r.str.filter(s=>r.tones.includes(s.col) && s.w<0.6).reduce((n,s)=>n+s.lines,0);
+  const anthers=r.ell.filter(e=>e[0]===anth || e[0]===anth2);
+  return Object.assign(r,{L,cores,fil,anthers});
+}
+
+test('dwarf fothergilla flowers in white bottlebrushes of stamens tipped with yellow anthers', () => {
+  for (const ref of ['fothergilla','fothergilla.bluemist']){
+    const r=brushShapes(ref,{scale:2}), L=r.L, P=r.P;
+    assertEqual(L.bloomStyle,'bottlebrush',ref+': still a bottlebrush style, so the classic renderer keeps its own');
+    assertEqual(L.headForm,'brush',ref+': drawn as brushes');
+    assert(r.cores.length>=30, `${ref}: ${r.cores.length} brushes in full bloom`);
+    // a brush stands up from its shoot, 2-5 in long on the drawn shrub (twice or more the
+    // real 1-2 in, or it would not read at garden scale)
+    const perIn=plantVisualH(P)/P.heightIn, give=(L.brushLean||0.5)/2+(L.brushOut||0.25)+1e-9;
+    for (const c of r.cores){
+      const len=c[3]/0.42;
+      assert(len>=2*perIn && len<=5*perIn, `${ref}: a brush ${(len/perIn).toFixed(1)} in long`);
+      assert(Math.abs(c[5]+Math.PI/2)<=give, `${ref}: a brush stands up (${c[5].toFixed(2)})`);
+    }
+    // close up its edge is filaments, most tipped with an anther
+    assert(r.fil>=r.cores.length*30, `${ref}: ${r.fil} filaments on ${r.cores.length} brushes`);
+    assert(r.anthers.length>=r.cores.length*12 && r.anthers.length<r.fil, `${ref}: ${r.anthers.length} anthers`);
+    const [ar,ag,ab]=colorParts(L.antherCol); assert(ar>ab+40 && ag>ab+40, ref+': yellow anthers');
+  }
+});
+
+test('far out a bottlebrush is a soft tuft with a few anthers', () => {
+  for (const ref of ['fothergilla','fothergilla.bluemist']){
+    const far=brushShapes(ref,{scale:1}), near=brushShapes(ref,{scale:2});
+    assertEqual(far.cores.length,near.cores.length,ref+': the same brushes');
+    assertEqual(far.fil,0,ref+': no filaments far out');
+    assertEqual(far.anthers.length,far.cores.length*3,ref+': three anthers a brush far out');
+  }
+});
+
+test('the bottlebrushes stay in the sprite box; the classic renderer keeps its own', () => {
+  for (const ref of ['fothergilla','fothergilla.bluemist']){
+    const [k,v0]=ref.split('.'), b=plantDrawBox(plantDef(k,v0||null),k,1);
+    for (const sc of [1,2,6]) for (const bl of [1,2/3,1/3]) for (let s=1;s<=4;s++){
+      const {ell,str}=trussShapes(ref,{bloom:bl,seed:s*977,scale:sc});
+      for (const e of ell){ const rr=Math.max(e[3],e[4]), ex=e[5] ? rr : e[3], ey=e[5] ? rr : e[4];
+        assert(Math.abs(e[1])+ex<=b.halfW && e[2]-ey>=-b.top && e[2]+ey<=b.bot, `${ref} x${sc} b${bl.toFixed(2)} seed ${s}: a shape outside its sprite box`); }
+      for (const s2 of str) for (const e of s2.ends) for (let i=0;i<e.length;i+=2)
+        assert(Math.abs(e[i])<=b.halfW && e[i+1]>=-b.top && e[i+1]<=b.bot, `${ref} x${sc} seed ${s}: a line outside its sprite box`);
+    }
+  }
+  const real=cymeBrushB, was=SHRUB_HABIT.on; let calls=0;
+  cymeBrushB=function(){ calls++; return real.apply(this,arguments); };
+  try {
+    trussShapes('fothergilla'); assert(calls>0,'the habit renderer draws brushes');
+    SHRUB_HABIT.on=false; calls=0;
+    const r=trussShapes('fothergilla');
+    assertEqual(calls,0,'the classic renderer does not'); assert(r.ell.length>0,'and still draws the shrub');
+  } finally { cymeBrushB=real; SHRUB_HABIT.on=was; }
+});
+
 test("a deciduous shrub's new growth turns with it in fall; an evergreen's goes on flushing", () => {
   const tones=c=>SHRUB_TONES.map(t=>shade(c,t));
   const has=(key,v,season,col)=>{ const m=ellipsesByFill(key,v,season,1), calls=plantDrawCalls(key,v,season,4242,1);

@@ -10163,7 +10163,8 @@ function cymeBloom(ctx,heads,L,col,eye,bud,seed,stalkCol,fol){
   const form=L.headForm||'flat', R0=L.headR||L.clusterR||3.5;
   // a head under ten device pixels across draws half the florets, a little
   // larger: they are texture at that size, and the bake costs by the shape
-  const tf=ctx&&ctx.getTransform ? ctx.getTransform() : null, ds=tf&&tf.a ? Math.hypot(tf.a,tf.b) : 1, fine=R0*ds>=10;
+  // (L.fineR: a fothergilla's brush shows its filaments from six)
+  const tf=ctx&&ctx.getTransform ? ctx.getTransform() : null, ds=tf&&tf.a ? Math.hypot(tf.a,tf.b) : 1, fine=R0*ds>=(L.fineR||10);
   const per=Math.max(1,Math.min(5,Math.round(L.headsAlong||2)));
   const from=L.headsFrom===undefined ? 0.45 : Math.max(0,Math.min(0.9,L.headsFrom));
   const f=fol||'#4f6b3f', tones=[mixCol(shade(f,-16),col,0.3),shade(col,-8),shade(col,-18),shade(col,0),shade(col,16),shade(col,26),
@@ -10242,6 +10243,7 @@ function cymeHeadB(x,y,R,form,T,eye,bud,k,L,stalkCol,fine){
   if (form==='truss'){ cymeTrussB(x,y,R,T,eye,k,L,fine); return; }
   if (form==='azalea'){ cymeAzaleaB(x,y,R,T,eye,k,L,fine); return; }
   if (form==='candle'||form==='grape'){ cymeRacemeB(x,y,R,T,eye,bud,k,L,fine,form==='grape'); return; }
+  if (form==='brush'){ cymeBrushB(x,y,R,T,k,L,fine); return; }
   const dome=form==='dome';
   const rx=R*(dome?0.95:1), ry=R*(dome ? (L.headAspect||0.78) : (L.headFlat||0.46));
   // the underside in the leaves' shadow, the body a little inside the florets,
@@ -10395,6 +10397,51 @@ function cymeRacemeB(x,y,R,T,eye,bud,k,L,fine,hang){
       fbEllipse(4,T[ti],px+LIT.x*r*0.2,py+LIT.y*r*0.18,r*0.7,r*0.6,0);
       if (eye && ((i*0.618034+k*0.53)%1)<0.45) fbEllipse(5,eye,px+(hang ? 0 : -r*0.1),py-r*0.25,r*0.26,r*0.2,0);
     }
+  }
+}
+/* a fothergilla's bottlebrush (headForm 'brush' on the bottlebrush style): a
+   dense head of white stamens with yellow anthers, about half as wide as it is
+   long, standing at the tip of its shoot. Built in the round: filaments leave
+   the axis all the way up and all the way round, the ones behind drawn before a
+   small core and the ones in front over it, most tipped with an anther
+   (L.antherCol), so the face is flecked and the outline is filaments. Far out
+   (cymeBloom's `fine`) a soft core and a ring of small tufts. T as cymeHeadB. */
+function cymeBrushB(x,y,R,T,k,L,fine){
+  const coarse=fine===false, h1=(k*0.618034)%1, h2=(k*0.377)%1;
+  const a=-Math.PI/2+(h1-0.5)*(L.brushLean||0.5)+Math.max(-1,Math.min(1,x/40))*(L.brushOut||0.25), c=Math.cos(a), s=Math.sin(a);
+  const len=R*2*(0.82+h2*0.36), W=len*(L.brushW||0.6), nx=-s, ny=c;
+  const bx=x, by=y+R*0.45, hw=W*0.5, anth=L.antherCol||'#e3d48a', anth2=shade(anth,-16);
+  // half-width at t along the axis: full from a quarter of the way up, rounded at the tip
+  const prof=t=>Math.sqrt(Math.max(0,Math.sin(Math.PI*Math.min(1,0.12+t*0.92))));
+  const ax=t=>[bx+c*len*t, by+s*len*t];
+  const [mx,my]=ax(0.5);
+  if (coarse){
+    fbEllipse(1,T[2],mx-LIT.x*hw*0.15,my-LIT.y*hw*0.15,len*0.46,hw*0.8,a);
+    fbEllipse(2,T[1],mx,my,len*0.44,hw*0.74,a);
+    fbEllipse(3,T[3],mx+LIT.x*hw*0.25,my+LIT.y*hw*0.25,len*0.32,hw*0.5,a);
+    for (let i=0;i<9;i++){
+      const th=i*0.698+k*1.1, u=Math.cos(th), v=Math.sin(th);
+      const px=mx+c*u*len*0.44+nx*v*hw*0.82, py=my+s*u*len*0.44+ny*v*hw*0.82;
+      fbEllipse(3,T[cymeTone(nx*v+c*u*0.4,ny*v+s*u*0.4,0)],px,py,hw*0.3,hw*0.27,0);
+    }
+    for (let i=0;i<3;i++){ const th=i*2.1+k, t=0.3+0.4*((i*0.618+k*0.3)%1), [px,py]=ax(t); fbEllipse(5,anth,px+nx*Math.cos(th)*hw*0.4,py+ny*Math.cos(th)*hw*0.4,hw*0.13,hw*0.11,0); }
+    return;
+  }
+  // the core: the shade among the stamens, smaller than the head
+  fbEllipse(1,T[2],mx-LIT.x*hw*0.1,my-LIT.y*hw*0.1,len*0.42,hw*0.5,a);
+  fbEllipse(2,T[1],mx+LIT.x*hw*0.08,my+LIT.y*hw*0.08,len*0.36,hw*0.4,a);
+  const n=Math.round(Math.min(96,30+len*5)), lw=Math.max(0.18,W*0.035);
+  for (let i=0;i<n;i++){
+    const t=(i+0.5)/n, ph=i*2.39996+k*1.7, cu=Math.cos(ph), dz=Math.sin(ph);
+    const r=hw*prof(t)*(1.0+0.3*((i*0.37+k*0.11)%1)), [x0,y0]=ax(t);
+    // out round the axis, a little upward and bowed; one toward the viewer drops on screen
+    const ex=x0+nx*cu*r+c*r*0.3, ey=y0+ny*cu*r+s*r*0.3+dz*r*0.32;
+    const sx=x0+nx*cu*r*0.15, sy=y0+ny*cu*r*0.15, qx=(sx+ex)/2+c*r*0.12, qy=(sy+ey)/2+s*r*0.12;
+    if (dz<-0.3){ fbLine(0,T[2],lw,sx,sy,qx,qy,ex,ey); continue; }
+    const l=cu*(nx*LIT.x+ny*LIT.y)+(t-0.5)*0.6+dz*0.25;
+    fbLine(4,T[l>0.35 ? 5 : l>-0.1 ? 4 : 3],lw,sx,sy,qx,qy,ex,ey);
+    const ah=(i*0.618034+k*0.53)%1;
+    if (ah<0.62) fbEllipse(5,ah<0.31 ? anth : anth2,ex,ey,lw*1.25,lw*1.1,0);
   }
 }
 /* The fruit of a flat head hangs where the head was (fruitStyle 'cyme',
@@ -18137,7 +18184,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
               flo(ctx,tx2+Math.cos(a)*rr,ty2-cr*0.35+Math.sin(a)*rr*0.28,1.55,
                 shade(S.bloom,(rnd()-0.5)*10),{squash:0.9}); }
           });
-        } else if (sh && L.headForm && (L.bloomStyle==='raceme'||L.bloomStyle==='pendantRaceme')){
+        } else if (sh && L.headForm && (L.bloomStyle==='raceme'||L.bloomStyle==='pendantRaceme'||L.bloomStyle==='bottlebrush')){
           // a raceme drawn as a whole spike at each flowering tip (cymeRacemeB)
           cymeBloom(ctx,heads,L,S.bloom,S.eye,L.budCol||S.eye,seed,L.stalkCol||shade(S.fol||'#5d6b45',-22),S.fol);
         } else if (['raceme','droopingRaceme','pendantRaceme','shortSpike'].includes(L.bloomStyle)){

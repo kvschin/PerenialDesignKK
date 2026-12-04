@@ -5727,7 +5727,7 @@ const PLANTS = {
     }},
   fothergilla:{ name:'Dwarf Fothergilla', latin:'Fothergilla gardenii', form:'bush', type:'shrub', h:30, cw:44, heightIn:36,
     space:30, spread:48, zones:[5,8], _legacyNative:true, sun:'part', moist:'moist', phen:'cool', grow:4,
-    look:{bloomFirst:true, fallMix:['#e0b03c','#c03a2f','#8a2a40'], art2:true, habit:'mound', leafShape:'ovate', leafHW:1.0, leafTeeth:0.12, leafTeethN:7, twigN:9, bloomStyle:'bottlebrush', flowerN:10},
+    look:{bloomFirst:true, fallMix:['#e0b03c','#c03a2f','#8a2a40'], art2:true, habit:'mound', leafShape:'ovate', leafHW:1.0, leafTeeth:0.12, leafTeethN:7, twigN:9, bloomStyle:'bottlebrush', headForm:'brush', headR:3.6, headsAlong:2, headsFrom:0.6, headShare:0.85, fineR:6, brushW:0.72, antherCol:'#e3d48a', flowerN:10},
     blurb:'A compact acid-soil shrub with fragrant white bottlebrushes before leaf-out and a fall mixture of yellow, orange, and scarlet that no single paint chip can summarize.',
     sea:{Spring:{fol:'#78925a',bloom:'#f2eee3'}, Summer:{fol:'#587649'}, Fall:{fol:'#d26a35',seed:'#6e5944'}, Winter:{seed:'#5c4c3d',twig:'#6c5746'}},
     cv:{

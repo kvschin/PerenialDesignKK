@@ -10800,6 +10800,24 @@ leafy branching"), weigela (NC State: "after the leaves emerge") and tree peony.
 blueberry and the currants flower as their leaves come out and keep the generic ramp. Only those
 12 choices' leaf-out moves (every tree and shrub compared), fall is untouched, and nothing is
 drawn differently at a given stage, so a frame costs what it did.
+*Fothergilla's bottlebrush* (0.9.230; `cymeBrushB`, draw.js; headForm `brush` on the `bottlebrush`
+style). Dwarf fothergilla flowers in dense terminal spikes 1-2 in long of white stamens with yellow
+anthers (MBG). The bottlebrush pass drew a 16-unit stalk with a ladder of strokes and dots, about 8
+in on the drawn shrub, which read as a white feather. A bottlebrush style that names a `headForm`
+goes through the cyme head machinery as the racemes do (`headR` 3.6, `headsAlong` 2, `headShare`
+0.85), each head built in the round: filaments leave the axis all the way up and all the way round,
+the ones behind drawn before a small cream core and the ones in front over it, about 60% tipped
+with an anther in `antherCol`, so the face is flecked and the outline is filaments. A brush is
+`brushW` (0.72) as wide as it is long and 2-5 in on the drawn shrub, about twice the real size, or
+it would not read at garden scale; it stands up, leaning by up to `brushLean` and out with the side
+of the shrub by `brushOut`. Far out it is a soft core, a ring of nine tufts and three anthers.
+`fineR` is the head size in device pixels at which cymeBloom switches to the close-up drawing (10
+by default; the brush 6, so its filaments show from about 110% zoom on a 1.5x screen). Dropped on
+the way: a glossy egg with a yellow fringe (it read as pussy willow), then a solid core with short
+filaments (a corn cob). The classic renderer keeps the old drawing. No other plant draws
+differently (every species and cultivar compared call for call against the build before). Cost of
+a bake in bloom (headless Chrome, software raster, both tab orders): about 0.3 ms more at normal
+zoom, about 1.5 ms more at 3x (0.8 -> 2.3-2.8 ms).
 
 **Flowering mats and pussytoes (0.9.122).** *The mossphlox habit drew a stem a full plant
 height for every flower* (moss phlox, aubretia, rock rose, periwinkle, trailing bellflower,
