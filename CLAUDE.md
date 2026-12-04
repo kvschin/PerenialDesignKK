@@ -295,14 +295,14 @@ changed" that skin slid down with the lenses. Now a glasses pixel is grey or
 dark, or a darker rim pixel within 2px of one, and only the one connected
 piece; the rest is the summer COVER (`peek-summer-cover.webp`, under the
 glasses), which stays put and fades out as they come down (opacity, its
-fade-in delayed until they are back up). **On a phone he does it on his own**
-(0.9.232; `tipPeek`, `PEEK_TIP`, `peekIsPhone`, `.peek-tip`): nothing hovers
-there, so nobody would ever see the hat or the glasses. Every 22 to 36 seconds
-(the first a little after the menu appears) he lifts his hat in spring or
-lowers his glasses in summer for 1.7 s, never during a wink or a change of
-season, with the hover's own transforms. A phone is a screen that cannot hover
-(`(hover: none)`) whose shorter side is under `PHONE_ZOOM_MAX_SIDE`, so a
-tablet keeps the desktop's manners, which Kevin chose. None of the motion
+fade-in delayed until they are back up). **On a phone or tablet he does it on
+his own** (0.9.232 phones, 0.9.235 tablets; `tipPeek`, `PEEK_TIP`,
+`peekCannotHover`, `.peek-tip`): nothing hovers there, so nobody would ever see
+the hat or the glasses. Every 22 to 36 seconds (the first a little after the
+menu appears) he lifts his hat in spring or lowers his glasses in summer for
+1.7 s, never during a wink or a change of season, with the hover's own
+transforms. Only whether the screen can hover decides (`(hover: none)`), not
+its size: an iPad with a trackpad hovers, and answers the hover instead. None of the motion
 with less motion. He is decoration: `aria-hidden`, empty alt, no pointer.
 Firefox kept the title canvas accelerated (`ff-accel-check --menu`, 578
 frames), and WebKit draws every season's layers in place. A

@@ -16311,7 +16311,7 @@ test('the title kid is decoration, moves only with motion on, and his flower lea
 
 test('the title kid dresses for the border\'s season, ducks to change, and winks now and then', () => {
   const root = document.getElementById('menuPeek'), menu = document.getElementById('menuScreen');
-  const saved = { rm: globalThis.reducedMotion, phone: globalThis.peekIsPhone, season: menuSeason, held: menu.classList.contains('hidden'), random: Math.random };
+  const saved = { rm: globalThis.reducedMotion, phone: peekCannotHover, season: menuSeason, held: menu.classList.contains('hidden'), random: Math.random };
   const layer = id => document.getElementById(id);
   const reset = () => { peek.duck = false; peek.gen++; root.classList.remove('peek-duck', 'peek-wait', 'winking'); peek.winking = false; };
   try {
@@ -16375,7 +16375,7 @@ test('the title kid dresses for the border\'s season, ducks to change, and winks
     assert(!peek.winking, 'nor while he is changing');
     peek.duck = false;
     // on a phone he tips his hat, or lowers his glasses, on his own now and then
-    const tips = (s, phone) => { globalThis.peekIsPhone = () => phone; applyPeekArt(s); tipPeek(null);
+    const tips = (s, phone) => { globalThis.peekCannotHover = () => phone; applyPeekArt(s); tipPeek(null);
       let n = 0, on = false, held = 0, start = 0;
       for (let t = 0; t < 120000; t += 33) { tipPeek(t);
         if (peek.tipping && !on){ n++; start = t; } if (!peek.tipping && on) held = Math.max(held, t - start); on = peek.tipping;
@@ -16385,15 +16385,17 @@ test('the title kid dresses for the border\'s season, ducks to change, and winks
     assert(spring.n >= 3 && spring.n <= 6 && summer.n >= 3, 'every half minute or so in two minutes: ' + spring.n + ', ' + summer.n);
     assert(Math.abs(spring.held - PEEK_TIP.MS) < 40, 'held a moment: ' + spring.held);
     assertEqual(tips('Fall', true).n + tips('Winter', true).n, 0, 'only spring and summer have anything to tip');
-    assertEqual(tips('Spring', false).n + tips('Summer', false).n, 0, 'and not where a pointer can hover, or on a tablet');
-    globalThis.peekIsPhone = () => true; applyPeekArt('Spring'); tipPeek(null); tipPeek(0); tipPeek(peek.tipAt);
+    assertEqual(tips('Spring', false).n + tips('Summer', false).n, 0, 'and not where a pointer can hover');
+    assert(saved.phone.toString().includes("matchMedia('(hover: none)')") && !/innerWidth|innerHeight|PHONE_ZOOM/.test(saved.phone.toString()),
+      'a phone and a tablet alike: only whether the screen can hover decides, not its size');
+    globalThis.peekCannotHover = () => true; applyPeekArt('Spring'); tipPeek(null); tipPeek(0); tipPeek(peek.tipAt);
     assert(peek.tipping, 'tipping');
     winkPeek(null); winkPeek(0); winkPeek(peek.winkAt + 1); assert(!peek.winking, 'no wink while his hat is up');
     applyPeekArt('Summer'); assert(!peek.tipping && !root.classList.contains('peek-tip') && peek.tipAt === 0, 'a change of season puts it back');
     setPeekWink(true); tipPeek(0); tipPeek(peek.tipAt);
     assert(!peek.tipping, 'and no tip during a wink');
   } finally {
-    globalThis.reducedMotion = saved.rm; globalThis.peekIsPhone = saved.phone; Math.random = saved.random;
+    globalThis.reducedMotion = saved.rm; globalThis.peekCannotHover = saved.phone; Math.random = saved.random;
     setPeekTip(false); setPeekWink(false); reset();
     if (saved.held) menu.classList.add('hidden'); else menu.classList.remove('hidden');
     applyPeekArt(saved.season); setMenuSeason(saved.season, false);

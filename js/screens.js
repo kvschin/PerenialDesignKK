@@ -4437,19 +4437,20 @@ function winkPeek(t){
   }
   if (t>=peek.winkAt && !peek.tipping){ setPeekWink(true); peek.winkUntil=t+PEEK_WINK.MS; }
 }
-/* On a phone nothing hovers, so nobody would ever see him lift his hat to Your
-   gardens or lower his sunglasses to look over them (0.9.232). There he does
-   it on his own now and then, on the border's frames like the wink: the first
-   a little after the menu appears, then every 22 to 36 seconds, held 1.7 s,
-   never during a wink or a change of season. The .peek-tip class takes the
-   hover's own transforms (styles.css). Only spring and summer have anything
-   to tip. A phone is a screen that cannot hover whose shorter side is under
-   PHONE_ZOOM_MAX_SIDE (view.js): a tablet keeps the desktop's manners. */
+/* On a phone or a tablet nothing hovers, so nobody would ever see him lift his
+   hat to Your gardens or lower his sunglasses to look over them (0.9.232 for
+   phones, 0.9.235 for tablets too). There he does it on his own now and then,
+   on the border's frames like the wink: the first a little after the menu
+   appears, then every 22 to 36 seconds, held 1.7 s, never during a wink or a
+   change of season. The .peek-tip class takes the hover's own transforms
+   (styles.css). Only spring and summer have anything to tip. It asks the
+   screen's primary pointer, so an iPad with a trackpad, which can hover,
+   answers the hover instead. */
 const PEEK_TIP={FIRST:8000, GAP:22000, JITTER:14000, MS:1700};
 let peekHoverNone=null;
-function peekIsPhone(){
+function peekCannotHover(){
   if (peekHoverNone===null) peekHoverNone=typeof matchMedia==='function' ? matchMedia('(hover: none)') : false;
-  return !!(peekHoverNone && peekHoverNone.matches) && Math.min(innerWidth,innerHeight)<PHONE_ZOOM_MAX_SIDE;
+  return !!(peekHoverNone && peekHoverNone.matches);
 }
 function setPeekTip(on){
   if (!!peek.tipping===on) return;
@@ -4458,7 +4459,7 @@ function setPeekTip(on){
 }
 function tipPeek(t){
   const A=PEEK_ART[peek.season];
-  if (t==null || !A || !(A.hat || A.glasses) || peek.duck || !peekIsPhone()){ setPeekTip(false); peek.tipAt=0; return; }
+  if (t==null || !A || !(A.hat || A.glasses) || peek.duck || !peekCannotHover()){ setPeekTip(false); peek.tipAt=0; return; }
   if (!peek.tipAt){ peek.tipAt=t+PEEK_TIP.FIRST+Math.random()*PEEK_TIP.JITTER*.4; return; }
   if (peek.tipping){
     if (t>=peek.tipUntil){ setPeekTip(false); peek.tipAt=t+PEEK_TIP.GAP+Math.random()*PEEK_TIP.JITTER; }
