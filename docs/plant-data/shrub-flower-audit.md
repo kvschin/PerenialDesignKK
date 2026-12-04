@@ -181,7 +181,7 @@ they can be fixed a few at a time rather than one by one.
    greenish florets or no flowers for the hollies, `stemAxil` with `trumpet` for
    flame acanthus, `scattered` with `daisy` and `single` for damianita and
    Apache plume, `catkin` for fragrant sumac).
-3. **Flowers along the stems are capped at about 120 a shrub** (the `bareStem`
+3. **Fixed in 0.9.220 for forsythia.** **Flowers along the stems are capped at about 120 a shrub** (the `bareStem`
    and `stemAxil` pass, `draw.js:17671`). Forsythia needs ten times that, bigger.
    Spicebush and winter jasmine pass under the cap.
 4. **A raceme is a ladder of spaced bells** (`draw.js:17704`: 10 flowers along
@@ -192,7 +192,7 @@ they can be fixed a few at a time rather than one by one.
 5. **A truss is 9 funnels in one overlapping ring** (`draw.js:17682`), which
    reads as a single flower. Catawba rhododendron fails on it, swamp azalea
    needs work; skimmia and mountain laurel pass.
-6. **Fruit drawn in flower.** The berry pass draws whenever the season has a
+6. **Fixed in 0.9.218.** **Fruit drawn in flower.** The berry pass draws whenever the season has a
    `seed` colour (`draw.js:17821`), so a shrub whose flowers and ripe fruit
    share a season shows both on the day it flowers. The smokebush plumes, the
    plumed achenes and the dry heads already wait for the bloom to end; berries
