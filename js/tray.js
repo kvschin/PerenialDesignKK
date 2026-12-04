@@ -1326,7 +1326,23 @@ function chooseFillMode(on){
 function refreshCanvasTools(){ buildCanvasTools(); }
 // The top bar carries the view/select controls. Desktop/tablet show the full
 // buttons; phones collapse them into the compact View Tools menu.
-function visibleEl(el){ return !!(el && getComputedStyle(el).display!=='none'); }
+/* The ANCESTORS count too. Phones hide the full buttons by hiding their group
+   (.top-tools-full{display:none}), not each button, so asking only the button
+   answered "visible" for a Layers button that was not on screen. The Layers
+   menu then hung itself off that button's empty box, which is (0,0): pinned
+   6px from the top of the screen, its first rows under the status bar, and
+   Escape handed focus to a button nobody could see. checkVisibility asks the
+   whole chain in one style pass; the walk is for a browser without it (iOS
+   before 17.4). A stub that answers anything but a boolean is not believed. */
+function visibleEl(el){
+  if (!el || getComputedStyle(el).display==='none') return false;
+  if (typeof el.checkVisibility==='function'){
+    const v=el.checkVisibility(); if (typeof v==='boolean') return v;
+  }
+  for (let n=el.parentElement; n && n.nodeType===1; n=n.parentElement)
+    if (getComputedStyle(n).display==='none') return false;
+  return true;
+}
 function syncTopTools(){
   // Select moved to the canvas rail (see buildCanvasTools) — it sets game.tool,
   // so it belongs with the other modal tools rather than beside Rotate and Layers.

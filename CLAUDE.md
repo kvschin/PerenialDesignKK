@@ -5028,6 +5028,14 @@ Rough order of the logic, top to bottom (the numbering predates the split):
     require every overlay off and switched them off when pressed, so turning on
     the shade map un-checked "All" with every layer still showing, and pressing
     it to get a layer back took the overlay away. Overlays have their own rows.
+    **On a phone it hangs off the View tools button, and `visibleEl` asks the
+    ANCESTORS** (0.9.226). The phone tier hides the full Layers button by hiding
+    its group (`.top-tools-full{display:none}`), and `visibleEl` asked only the
+    button's own display, so it said visible: the menu was pinned under a 0x0
+    box at the screen's top-left corner, its first rows under the iPhone status
+    bar, and Escape focused a button nobody could see. It asks
+    `checkVisibility()` now, else walks the parents. Any "which of these two
+    buttons is on screen" check has the same trap.
     `render` skips hidden layers (`layerShown`:
     landscape gates terrain+doorstep+houses+fences, bulbs gate the bulb pass,
     perennials/woody split plants via `plantLayerOf`); the shade overlay

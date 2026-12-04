@@ -9214,6 +9214,28 @@ test('the Layers flyout re-renders in place, keeping its scroll and focus', () =
   assert(/innerHeight-top/.test(String(placeLayerMenu)), 'it may use the height below its button');
 });
 
+test('a button inside a hidden group is not visible, so the phone Layers menu hangs off the menu button', () => {
+  /* Phones hide the top bar's Layers button by hiding its GROUP
+     (.top-tools-full{display:none}). visibleEl asked the button alone, said
+     yes, and renderLayerMenu pinned the menu under that button's empty box,
+     i.e. at the top-left corner of the screen, under the status bar. */
+  const saveGCS = getComputedStyle;
+  const el = (display, parent, extra) => Object.assign({ nodeType: 1, _d: display, parentElement: parent || null }, extra);
+  try {
+    getComputedStyle = e => ({ display: e._d, getPropertyValue: () => '' });
+    const hiddenGroup = el('none', el('flex'));
+    assertEqual(visibleEl(el('flex', hiddenGroup)), false, 'hidden by an ancestor, with no checkVisibility to ask');
+    assertEqual(visibleEl(el('flex', el('flex', el('block')))), true, 'every ancestor shown');
+    assertEqual(visibleEl(el('none', el('flex'))), false, 'hidden itself');
+    assertEqual(visibleEl(el('flex', el('flex'), { checkVisibility: () => false })), false, 'the browser says no');
+    assertEqual(visibleEl(el('flex', hiddenGroup, { checkVisibility: () => undefined })), false,
+      'a checkVisibility that answers no boolean is not believed');
+    assertEqual(visibleEl(null), false, 'no element');
+  } finally { getComputedStyle = saveGCS; }
+  assert(/visibleEl\(document\.getElementById\('btnLayersTool'\)\)/.test(String(renderLayerMenu)),
+    'the Layers menu still picks its button by asking visibleEl');
+});
+
 test('the library has one door on the dock, pressed while it is open', () => {
   const oldMM = matchMedia;
   try {
