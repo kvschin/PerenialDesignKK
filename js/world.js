@@ -1520,6 +1520,9 @@ function bloomWindowLevel(day,start,end){
   const span=end-start, rise=Math.min(3,span*0.32), fall=Math.min(4,span*0.34);
   return Math.min(smoothBloom((d-start)/rise),smoothBloom((end-d)/fall));
 }
+// the day a window's bloom is first full (bloomWindowLevel reaches BLOOM_FULL,
+// 0.74 of the way up its rise)
+function bloomFullDay(w){ return w[0]+Math.min(3,(w[1]-w[0])*0.32)*0.74; }
 /* Within a single, deliberately staggered bloom season, retain the familiar
    rise/peak/fade. Across a month- or season-spanning run, use one annual
    rise/hold/fade instead, so it cannot blink off at a seasonal boundary. */
@@ -1812,8 +1815,13 @@ function treeLeafOut(P){
    is read off the foliage being THERE, not its colour. A shrub comes into leaf
    a few days ahead of the canopy above it, the understorey's head start, and
    one that flowers on bare stems (a forsythia, `bloomStyle:'bareStem'` with a
-   spring bloom) only as its flowers pass their peak. The clipped topiary is a
-   solid block and draws no stages. */
+   spring bloom, or a shrub saying `look.bloomFirst`: dwarf fothergilla, whose
+   bottlebrushes come "before the leaves appear", MBG) only as its flowers pass
+   their peak. One that flowers in leaf (`look.leafFirst`: lilac, the
+   viburnums, bridal wreath, weigela) is in full leaf by the day its spring
+   bloom is full: the bloom months put that day in mid-April, where the
+   generic ramp left them flowering on bare branches for two or three weeks
+   (0.9.227). The clipped topiary is a solid block and draws no stages. */
 const _shrubLeafOut=new WeakMap();
 function woodyLeafOut(P){
   if (!P) return null;
@@ -1827,9 +1835,13 @@ function woodyLeafOut(P){
   if (su.fol && !wi.fol){
     const t=LEAF_OUT[P.phen]||LEAF_OUT.mid;
     let s=t.s-0.8;
-    if (sp.bloom && (!sp.fol || L.bloomStyle==='bareStem')){
+    if (sp.bloom && (!sp.fol || L.bloomStyle==='bareStem' || L.bloomFirst)){
       const w=bloomWindowsFor(P).find(([a])=>a<DAYS_PER_SEASON);
       if (w) s=Math.min(10, Math.max(s, (w[0]+Math.min(w[1],DAYS_PER_SEASON))/2));
+    } else if (sp.bloom && L.leafFirst){
+      // in full leaf by the day its spring bloom is full
+      const w=bloomWindowsFor(P).find(([a])=>a<DAYS_PER_SEASON);
+      if (w) s=Math.max(1, Math.min(s, bloomFullDay(w)-(t.f-t.s)));
     }
     const spring=sp.fol || (green(su.fol) ? mixCol(su.fol,'#bfd98b',0.5) : shade(su.fol,22));
     const first=green(spring) ? mixCol(spring,'#dfe6a2',0.4) : shade(spring,16);

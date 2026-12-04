@@ -5422,7 +5422,7 @@ const PLANTS = {
   koreanspice:{ name:'Koreanspice Viburnum', latin:'Viburnum carlesii', form:'bush', type:'shrub', h:48, cw:60, heightIn:60,
     group:'viburnum', groupLabel:'Viburnum', chip:'Koreanspice',
     space:54, spread:66, zones:[4,8], _legacyNative:false, sun:'part', moist:'medium', phen:'mid', grow:4, bloomMonths:[4,5],
-    look:{habit:'round', fallMix:['#a8403a','#6a3048'], art2:true, leafShape:'ovate', leafHW:1.0, leafTeeth:0.10, leafTeethN:6, bloomStyle:'cyme', headForm:'dome', headR:3.8, headsAlong:2, budCol:'#c45c72', budShare:0.32, clusterR:5, twigN:8, berryN:3},
+    look:{leafFirst:true, habit:'round', fallMix:['#a8403a','#6a3048'], art2:true, leafShape:'ovate', leafHW:1.0, leafTeeth:0.10, leafTeethN:6, bloomStyle:'cyme', headForm:'dome', headR:3.8, headsAlong:2, budCol:'#c45c72', budShare:0.32, clusterR:5, twigN:8, berryN:3},
     blurb:"You'll smell it before you see it — round pink buds open to white domes with a clove sweetness that carries across the yard. Worth the one week it perfumes April.",
     sea:{Spring:{fol:'#6f8a5a',bloom:'#f0dfe0'}, Summer:{fol:'#5d7a4c'}, Fall:{fol:'#8a3f4a',seed:'#2f3038'}, Winter:{seed:'#4a4038'}}},
   doublefile:{ name:'Doublefile Viburnum', latin:'Viburnum plicatum f. tomentosum', form:'bush', type:'shrub', h:64, cw:104, heightIn:96,
@@ -5437,7 +5437,7 @@ const PLANTS = {
   blackhaw:{ name:'Blackhaw Viburnum', latin:'Viburnum prunifolium', form:'bush', type:'shrub', h:95, cw:90, heightIn:156,
     group:'viburnum', groupLabel:'Viburnum', chip:'Blackhaw',
     space:96, spread:108, zones:[3,9], _legacyNative:true, sun:'part', moist:'medium', phen:'mid', grow:5, bloomMonths:[4,5],
-    look:{habit:'upright', fallMix:['#a8403a','#b86a3a','#6e3445'], art2:true, leafShape:'ovate', leafHW:0.9, leafTeeth:0.09, leafTeethN:8, bloomStyle:'cyme', headForm:'flat', headR:4.8, headsAlong:3, clusterR:5, twigN:10, berryN:4},
+    look:{leafFirst:true, habit:'upright', fallMix:['#a8403a','#b86a3a','#6e3445'], art2:true, leafShape:'ovate', leafHW:0.9, leafTeeth:0.09, leafTeethN:8, bloomStyle:'cyme', headForm:'flat', headR:4.8, headsAlong:3, clusterR:5, twigN:10, berryN:4},
     blurb:'Big, tough, and nearly a small tree — white spring cymes and blue-black fruit that sweetens after frost. The most drought-proof of the native viburnums.',
     sea:{Spring:{fol:'#6f8f5a',bloom:'#eef0e2'}, Summer:{fol:'#5d7a4c'}, Fall:{fol:'#8a4552',seed:'#3a4560'}, Winter:{seed:'#4a4640'}}},
 
@@ -5445,7 +5445,7 @@ const PLANTS = {
   lilac:{ name:'Common Lilac', latin:'Syringa vulgaris', form:'bush', type:'shrub', h:84, cw:84, heightIn:144,
     group:'lilac', groupLabel:'Lilac', chip:'Common',
     space:96, spread:108, zones:[3,7], _legacyNative:false, sun:'full', moist:'medium', phen:'mid', grow:5, bloomMonths:[4,5],
-    look:{habit:'vase', art2:true, leafShape:'cordate', leafHW:1.3, leafLong:2.2, bloomStyle:'panicle', clusterR:8, twigN:8},
+    look:{leafFirst:true, habit:'vase', art2:true, leafShape:'cordate', leafHW:1.3, leafLong:2.2, bloomStyle:'panicle', clusterR:8, twigN:8},
     blurb:'The dooryard lilac your grandmother grew — two weeks of fragrance every May, then a plain green shrub the other fifty. Wants full sun and moving air to dodge mildew.',
     sea:{Spring:{fol:'#6f8a5a',bloom:'#9a7ab8'}, Summer:{fol:'#5d7a4c'}, Fall:{fol:'#8a8a5e'}, Winter:{seed:'#7a6a52'}},
     cv:{
@@ -5489,7 +5489,7 @@ const PLANTS = {
   bridalwreath:{ name:'Bridal Wreath Spirea', latin:'Spiraea x vanhouttei', form:'bush', type:'shrub', h:62, cw:88, heightIn:84,
     group:'spirea', groupLabel:'Spirea', chip:'Bridal Wreath',
     space:72, spread:96, zones:[3,8], _legacyNative:false, sun:'full', moist:'medium', phen:'mid', grow:3, bloomMonths:[4,5],
-    look:{habit:'fountain', fallMix:['#c88a3a','#9a483a'], art2:true, leafShape:'lance', leafHW:0.7, leafLong:2.4, leafTeeth:0.10, leafTeethN:6, bloomStyle:'spray', twigN:12},
+    look:{leafFirst:true, habit:'fountain', fallMix:['#c88a3a','#9a483a'], art2:true, leafShape:'lance', leafHW:0.7, leafLong:2.4, leafTeeth:0.10, leafTeethN:6, bloomStyle:'spray', twigN:12},
     blurb:'The old fountain-shaped bridal wreath — arching canes that vanish under white flower clusters in May. Give it room to weep; sheared into a box it never looks right.',
     sea:{Spring:{fol:'#7a9a5a',bloom:'#f0f2e8'}, Summer:{fol:'#5d7a4c'}, Fall:{fol:'#b06a4a'}, Winter:{seed:'#6a5a48'}}},
 
@@ -5612,7 +5612,7 @@ const PLANTS = {
     }},
   weigela:{ name:'Weigela', latin:'Weigela florida', form:'bush', type:'shrub', h:60, cw:96, heightIn:96,
     space:84, spread:120, zones:[4,8], _legacyNative:false, sun:'full', moist:'medium', phen:'mid', grow:4,
-    look:{fallMix:['#a8904a','#7e6a48'], art2:true, habit:'arching', leafShape:'ovate', leafHW:0.86, leafLong:2.8, leafTeeth:0.12, leafTeethN:6, twigN:11, bloomStyle:'stemAxil', flowerShape:'trumpet', flowerN:6},
+    look:{leafFirst:true, fallMix:['#a8904a','#7e6a48'], art2:true, habit:'arching', leafShape:'ovate', leafHW:0.86, leafLong:2.8, leafTeeth:0.12, leafTeethN:6, twigN:11, bloomStyle:'stemAxil', flowerShape:'trumpet', flowerN:6},
     blurb:'A broad arching shrub lined with rose-pink trumpets in late spring, with a few returning later. Hummingbirds find the tubes before people do.',
     sea:{Spring:{fol:'#708e57',bloom:'#d96f86'}, Summer:{fol:'#557447',bloom:'#cf647f'}, Fall:{fol:'#9b824d',seed:'#78644b'}, Winter:{seed:'#665545'}},
     cv:{
@@ -5727,7 +5727,7 @@ const PLANTS = {
     }},
   fothergilla:{ name:'Dwarf Fothergilla', latin:'Fothergilla gardenii', form:'bush', type:'shrub', h:30, cw:44, heightIn:36,
     space:30, spread:48, zones:[5,8], _legacyNative:true, sun:'part', moist:'moist', phen:'cool', grow:4,
-    look:{fallMix:['#e0b03c','#c03a2f','#8a2a40'], art2:true, habit:'mound', leafShape:'ovate', leafHW:1.0, leafTeeth:0.12, leafTeethN:7, twigN:9, bloomStyle:'bottlebrush', flowerN:10},
+    look:{bloomFirst:true, fallMix:['#e0b03c','#c03a2f','#8a2a40'], art2:true, habit:'mound', leafShape:'ovate', leafHW:1.0, leafTeeth:0.12, leafTeethN:7, twigN:9, bloomStyle:'bottlebrush', flowerN:10},
     blurb:'A compact acid-soil shrub with fragrant white bottlebrushes before leaf-out and a fall mixture of yellow, orange, and scarlet that no single paint chip can summarize.',
     sea:{Spring:{fol:'#78925a',bloom:'#f2eee3'}, Summer:{fol:'#587649'}, Fall:{fol:'#d26a35',seed:'#6e5944'}, Winter:{seed:'#5c4c3d',twig:'#6c5746'}},
     cv:{
@@ -10749,7 +10749,7 @@ const PLANTS = {
   treepeony:{ name:'Tree Peony', latin:'Paeonia × suffruticosa', synonyms:['Paeonia suffruticosa','Moutan','Mudan'], form:'bush', type:'shrub', h:45, cw:48, heightIn:54,
     space:48, spread:48, zones:[4,8], nativeTo:[], provenance:'hybrid', sun:'full', moist:'medium', phen:'cool', grow:6,
     roles:['deerOk','rabbitOk'], bloomMonths:[4,5],
-    look:{fallMix:['#a8743e','#8a5a3a'], art2:true, habit:'open', compound:'pinnate', leafShape:'ovate', leafHW:0.9, leafLong:2.6, leafN:34, twigN:7, bloomStyle:'scattered', flowerShape:'camellia', flowerN:8, flowerScale:2.4},
+    look:{leafFirst:true, fallMix:['#a8743e','#8a5a3a'], art2:true, habit:'open', compound:'pinnate', leafShape:'ovate', leafHW:0.9, leafLong:2.6, leafN:34, twigN:7, bloomStyle:'scattered', flowerShape:'camellia', flowerN:8, flowerScale:2.4},
     blurb:'Flowers six to eight inches across, pink to white with a purple blotch at the base of each petal, on a woody shrub that keeps its stems through winter. Mudan, the king of flowers: grown in China for its opulence since the Tang dynasty. Plant it where it can stay, since it resents being moved, and leave its wood unpruned.',
     sea:{Spring:{fol:'#7a8a56',bloom:'#eab0c8',eye:'#7a2a5a'}, Summer:{fol:'#5d7a50'}, Fall:{fol:'#9a7a4a',seed:'#6a5040'}, Winter:{twig:'#7a6a58'}}},
   chinesewisteria:{ name:'Chinese Wisteria', latin:'Wisteria sinensis', form:'climber', type:'vine', noCutback:true,

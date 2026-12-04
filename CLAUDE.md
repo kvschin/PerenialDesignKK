@@ -10750,6 +10750,21 @@ far out (sprinkles). No other plant draws differently (every species and cultiva
 call against 0.9.224). Cost of a bake in bloom (headless Chrome, software raster): cherry laurel
 about 2 -> 4.3 ms, Portuguese laurel 1.8 -> 3.4, summersweet and 'Otto Luyken' about the same,
 Texas mountain laurel cheaper.
+*Flowering before the leaves, and in leaf* (0.9.227; `look.bloomFirst`, `look.leafFirst`,
+`woodyLeafOut` and `bloomFullDay`, world.js). A shrub's leaves come on the generic ramp for its
+`phen` (a mid shrub's buds break about April 11, full leaf about May 7), and the bloom months put the
+day a spring bloom is first full (`bloomFullDay`: BLOOM_FULL, 0.74 of the way up the ramp's rise)
+in mid-April, so lilac, Koreanspice, blackhaw, bridal wreath and weigela came into full bloom on
+bare branches, and dwarf fothergilla, which flowers "before the leaves appear" (MBG), was in nearly
+full leaf (cause 7 of the audit). `bloomFirst` puts a shrub on the bare-stem rule forsythia uses
+(leaves only as the bloom passes its peak): fothergilla and 'Blue Mist', brushes on bare stems
+through April and leaves from late April into May. `leafFirst` moves the ramp earlier, the same length, so
+the shrub is in full leaf on the day its bloom is full (buds break about March 18, full leaf about
+April 13): lilac and its cultivars, Koreanspice, blackhaw, bridal wreath (MBG: flowers "cover the
+leafy branching"), weigela (NC State: "after the leaves emerge") and tree peony. Highbush
+blueberry and the currants flower as their leaves come out and keep the generic ramp. Only those
+12 choices' leaf-out moves (every tree and shrub compared), fall is untouched, and nothing is
+drawn differently at a given stage, so a frame costs what it did.
 
 **Flowering mats and pussytoes (0.9.122).** *The mossphlox habit drew a stem a full plant
 height for every flower* (moss phlox, aubretia, rock rose, periwinkle, trailing bellflower,

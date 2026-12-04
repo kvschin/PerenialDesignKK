@@ -61,6 +61,19 @@ recognise its bloom from the drawing?
   `cherry-laurel.png`, `portuguese-laurel.png`, `texas-mountain-laurel.png`,
   `racemes-closeup.png`). At garden scale the laurels' flowers are small round
   marks, not the open cups of the real plant.
+- **0.9.227, flowering before the leaves, and in leaf** (cause 7 below).
+  Dwarf fothergilla and 'Blue Mist' carry their bottlebrushes on bare stems
+  through April and leaf out from late April into May (`look.bloomFirst`). Lilac and its
+  cultivars, Koreanspice, blackhaw, bridal wreath, weigela and tree peony are
+  in full leaf on the day their bloom is full (`look.leafFirst`), where they
+  came into full bloom on bare branches in mid-April (worse than the
+  three-quarters out written below: that was at the middle of the bloom).
+  Highbush blueberry and the currants flower as their leaves come and keep
+  the usual timing. Fragrant sumac was already fixed in 0.9.217
+  (`docs/shrub-flower-audit/fothergilla-leafout.png`, `lilac-leafout.png`,
+  `viburnum-leafout.png`, `spirea-weigela-peony-leafout.png`). Still open:
+  fothergilla's bottlebrush reads as a hollow feather, which shows more on
+  bare stems.
 
 The grades below are the audit as it was taken on 0.9.215.
 
@@ -220,7 +233,7 @@ they can be fixed a few at a time rather than one by one.
    low Oregon grape and California coffeeberry in June. Right as it is for
    fruit held over from last year: dwarf sweet box, heavenly bamboo, skimmia,
    the witch hazels' capsules.
-7. **Blooming before the leaves.** `woodyLeafOut` (`world.js:1704`) holds back
+7. **Fixed in 0.9.227** (fragrant sumac in 0.9.217). **Blooming before the leaves.** `woodyLeafOut` (`world.js:1704`) holds back
    the leaves only for a `bareStem` bloomer, so fothergilla and fragrant sumac,
    which flower before they leaf out, are drawn in leaf. In the other
    direction, common lilac, Koreanspice, blackhaw and bridal wreath reach full

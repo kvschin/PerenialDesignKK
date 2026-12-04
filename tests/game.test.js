@@ -5972,6 +5972,58 @@ test("a shrub's leaf stage changes sizes and which leaves draw, never its shape"
   assert(ell(half)>ell(full2), 'the fallen leaves lie on the ground under a dropping shrub');
 });
 
+/* Shrubs that flower before their leaves come, and shrubs that flower in leaf
+   (0.9.227, the shrub flower audit's cause 7): with the generic ramp, lilac,
+   the viburnums, bridal wreath and weigela came into full bloom in mid-April
+   on bare branches, and dwarf fothergilla, which flowers "before the leaves
+   appear" (MBG), was in nearly full leaf. */
+const LEAF_FIRST=['lilac','lilac.charlesjoly','lilac.presidentgrevy','lilac.sensation','koreanspice','blackhaw','bridalwreath','weigela','weigela.alexandra','treepeony'];
+test('a shrub that flowers in leaf is in full leaf by the day its bloom is full', () => {
+  // the day bloomFullDay names is the day the bloom ramp reaches full
+  for (const w of [[5.33,16],[10.67,21.33],[0,10.67],[5.33,48],[2,4]]){
+    const l=bloomWindowLevel(bloomFullDay(w),w[0],w[1]);
+    assert(Math.abs(l-BLOOM_FULL)<0.01, `full on day ${bloomFullDay(w).toFixed(2)} of ${w}: ${l.toFixed(3)}`);
+  }
+  for (const ref of LEAF_FIRST){
+    const [k,v]=ref.split('.'), P=plantDef(k,v||null), lo=woodyLeafOut(P);
+    assert(P.look.leafFirst, ref+': flowers in leaf');
+    const w=bloomWindowsFor(P).find(([a])=>a<DAYS_PER_SEASON), full=bloomFullDay(w);
+    assertEqual(treeLeafStage(lo,full),LEAF_FULL,ref+': in full leaf when its bloom is full');
+    assert(treeLeafStage(lo,full-1)>=LEAF_FULL-1, ref+': nearly so a few days before');
+    // buds break in March, not in winter; the same ramp as any shrub, only earlier
+    assert(lo.s>=2.5 && lo.s<full, `${ref}: buds break on day ${lo.s.toFixed(2)}`);
+    const t=LEAF_OUT[P.phen]; assert(Math.abs((lo.f-lo.s)-(t.f-t.s))<1e-9, ref+': the usual length of leaf-out');
+  }
+  // shrubs that flower as their leaves come keep the usual timing
+  for (const k of ['highbushblueberry','redfloweringcurrant','goldencurrant','arrowwood','misskimlilac']){
+    const P=plantDef(k,null), t=LEAF_OUT[P.phen];
+    assert(!P.look.leafFirst && !P.look.bloomFirst, k+': unflagged');
+    assert(Math.abs(woodyLeafOut(P).s-(t.s-0.8))<1e-9, k+': the usual leaf-out');
+  }
+  // and in the garden, on the day the lilac's bloom is full
+  game.dayOffset=Math.floor(bloomFullDay(bloomWindowsFor(plantDef('lilac',null))[0]));
+  assert(leafStageNow(plantDef('lilac',null),'Spring')>=LEAF_FULL-1, 'the lilac in the garden is in leaf');
+  assertEqual(leafStageNow(plantDef('fothergilla',null),'Spring'),0, 'the fothergilla beside it is bare');
+});
+
+test('dwarf fothergilla flowers on bare stems, then leafs out', () => {
+  for (const ref of ['fothergilla','fothergilla.bluemist']){
+    const [k,v]=ref.split('.'), P=plantDef(k,v||null), lo=woodyLeafOut(P);
+    assert(P.look.bloomFirst && P.sea.Spring.fol, ref+': flowers before its leaves, which keep their spring colour');
+    const w=bloomWindowsFor(P).find(([a])=>a<DAYS_PER_SEASON);
+    assertEqual(treeLeafStage(lo,bloomFullDay(w)),0,ref+': bare when its bloom is full');
+    assertEqual(treeLeafStage(lo,(w[0]+Math.min(w[1],DAYS_PER_SEASON))/2-0.5),0,ref+': and still as it passes its peak');
+    assert(treeLeafStage(lo,DAYS_PER_SEASON-0.5)>=LEAF_FULL, ref+': in leaf by the end of May');
+    assertEqual(lo.cols[LEAF_FULL],P.sea.Spring.fol,ref+': in its own spring colour');
+  }
+  // the two flags mean something only on a deciduous habit shrub that flowers in spring
+  for (const k of PLANT_KEYS){ const P=plantDef(k,null), L=P.look||{};
+    if (!L.leafFirst && !L.bloomFirst) continue;
+    assert(!(L.leafFirst && L.bloomFirst), k+': one or the other');
+    assert(woodyLeafOut(P) && P.sea.Spring.bloom, k+': a deciduous shrub that flowers in spring');
+  }
+});
+
 test('a hydrangea stands bare with its dried heads in winter', () => {
   for (const k of ['hydrangea','smoothhydrangea','bigleaflace','smoothlace','serratahydrangea','panniclehydrangea','oakleafhydrangea']){
     assert(!PLANTS[k].sea.Winter.fol, k+': no winter leaves (it is deciduous)');
