@@ -2010,7 +2010,7 @@ function enterGarden(){
   cancelPendingSkip(); // nor land a Skip meant for it
   game.tool='hand'; game.toolVar=null; game.clockSuspended=false; game.startTs=Date.now();
   game.previewMode=game.previewMode||'established';
-  game.woodyAge='mature';                       // designers plan around existing/mature trees
+  game.woodySize=1;                             // trees and shrubs plant at their mature height until a smaller one is chosen
   game.pausedAt=Date.now();                     // a planner opens with the clock held
   document.body.classList.add('design-mode');
   resetZoomFloor(); userZoom=1; calcZoom();   // this garden's own floor is found when it is fitted or restored

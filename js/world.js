@@ -525,7 +525,7 @@ const game = {
   challenge:null,                                    // optional saved daily brief, self-review and completion
   drift:false,                                       // plant in clusters, Oudolf style
   matrix:false,                                      // scatter at real spacing across a painted region (flows around what's there)
-  woodyAge:'new',                                    // age trees/shrubs plant at: new | young | mature (design defaults mature)
+  woodySize:1,                                       // where along a tree's/shrub's sizes the brush plants: 0 smallest, 1 mature (woodySizeChoices)
   freePlanting:false,                                // herbaceous plants can sit off the tile center
   closePlanting:false,                               // perennials at twice the catalog's density (CLOSE_PLANTING)
   edgeStyle:'organic',                               // terrain edge look: organic (smoothed) | formal (crisp tiles)
@@ -948,7 +948,8 @@ function winterDaysBefore(d){ // winter days in [0,d); works for negative d
 function growingDays(d0,d1){
   return (d1-d0)-(winterDaysBefore(d1)-winterDaysBefore(d0));
 }
-function plantEstab(p){ // perennials: 10 growing days; woody: grow years
+function plantEstab(p){ // perennials: 10 growing days; woody: grow years, or the size chosen
+  const z=fixedWoodySize(p); if (z>=0) return z;
   const P=PLANTS[p.s]||{};
   const horizon=P.grow ? P.grow*(YEAR_DAYS-DAYS_PER_SEASON) : 10;
   return Math.max(0, Math.min(1, growingDays(p.d, absDay())/horizon));
@@ -1038,6 +1039,7 @@ function establishedPreviewActive(){
    the drawing.
    A new garden opens in late summer for this reason (NEW_GARDEN_DAY). */
 function displayPlantGrowth(p){
+  const z=fixedWoodySize(p); if (z>=0) return z;     // a tree or shrub at the size chosen
   return establishedPreviewActive() ? seasonGrowth(p.s) : plantGrowth(p);
 }
 /* The day of the year a new garden opens on: the first on which every
@@ -1046,30 +1048,130 @@ function displayPlantGrowth(p){
    gardener with a cut-back crown for everything planted. Planting at full size
    and watching it die back and come up again is the better order anyway. */
 const NEW_GARDEN_DAY = Math.max(PHEN.cool.f, PHEN.mid.f, PHEN.warm.f);
-function matureWoodyDraft(key,v){
-  const p={s:key,d:woodyPlantedDay(plantDef(key,v),'mature'),t:0};
+function matureWoodyDraft(key,v){ return woodyDraft(key,v,1); }
+/* A tree or shrub at the size the gardener chose (0.9.221). */
+function woodyDraft(key,v,sz){
+  const def=plantDef(key,v), p={s:key,d:woodyPlantedDay(def,sz),t:0};
   if (v) p.v=v;
+  if (isWoodyDef(def)) p.sz=Math.max(0,Math.min(1,+sz||0));
   return p;
 }
-/* age-at-placement (T10): backdate the planting day so a tree that already
-   exists in the yard is modeled at its real age. plantEstab counts GROWING
-   days (winters skipped), so backdating by whole YEAR_DAYS credits exactly
-   that many years — Mature = the species' full `grow` horizon (estab 1),
-   Young = about half. Non-woody plants always plant new. */
-const WOODY_AGES=['new','young','mature'];
-function normalizeWoodyAge(a){ return WOODY_AGES.includes(a)?a:'new'; }
-function woodyPlantedDay(def,age){
-  age=normalizeWoodyAge(age);
-  if (!isWoodyDef(def) || age==='new') return absDay();
-  const years=def.grow||5;
-  return absDay() - (age==='mature'?years:Math.ceil(years/2))*YEAR_DAYS;
+/* A TREE OR SHRUB IS PLANTED AT A SIZE AND STAYS IT (0.9.221). `sz` on its
+   record is its growth, 0..1, which is what plantEstab answers for it, worked
+   out from the height chosen through the drawing's own sapling floor
+   (woodySizeFromFt). The clock does not grow it. A design is judged at the size
+   it is drawn, and a tree that grew a little at every Skip made checking the
+   bloom year by year a moving target; somebody drawing their own yard has a
+   10 ft serviceberry, not one that will be 20 ft by the time they have looked
+   at four springs. The shade it casts, its footprint, its plan circle and its
+   card all follow the size, in both views: Today and Established differ by the
+   herbaceous plants' establishment alone now.
+   A record without one (an older save before it is opened, a hand-made test
+   record) still establishes by the clock, as it always did; opening a garden
+   gives every tree and shrub the size it is drawn at (freezeWoodySizes).
+   `d` is still backdated by the years that size stands for, so an older build
+   reading the save draws it near that size and grows it on from there. */
+function fixedWoodySize(p){
+  const z=p&&p.sz;
+  if (typeof z!=='number' || !(z>=0 && z<=1)) return -1;
+  const P=PLANTS[p.s];
+  return P && (P.type==='tree' || P.type==='shrub') ? z : -1;
+}
+function woodyPlantedDay(def,sz){
+  if (!isWoodyDef(def)) return absDay();
+  if (sz==='mature') sz=1;                        // the old age words, from a dev tool
+  else if (sz==='young') sz=0.5;
+  const z=Math.max(0,Math.min(1,+sz||0));
+  return absDay() - Math.round(z*(def.grow||5))*YEAR_DAYS;
+}
+/* The drawing stands a tree at 0.12 of its mature height the day it is planted
+   and a shrub at 0.25 (drawPlant's sapling floor, plantHFactor), then grows the
+   rest in proportion. So a height is a size through that floor, both ways. */
+function woodyMatureFt(def){ return Math.max(1,(def.heightIn||def.h||60)/12); }
+function woodyFloorShare(def){ return isTreeDef(def) ? 0.12 : 0.25; }
+function woodySizeFromFt(def,ft){
+  const f=woodyFloorShare(def);
+  return Math.max(0,Math.min(1,(ft/woodyMatureFt(def)-f)/(1-f)));
+}
+function woodyFtFromSize(def,sz){
+  const f=woodyFloorShare(def);
+  return woodyMatureFt(def)*(f+(1-f)*Math.max(0,Math.min(1,sz)));
+}
+/* The heights a tree or shrub is offered at: what a nursery sells it at, a few
+   steps between, and mature. The steps are round numbers in the gardener's own
+   units (a ladder of them), spaced about evenly by ratio, so a serviceberry is
+   6, 10, 15 and 20 ft and a white oak 11, 20, 30, 50 and 90 ft. Nothing is
+   offered below the drawing's sapling floor, and a label is read back off the
+   size it stands for, so it says the height that is drawn. */
+const WOODY_LADDER_FT=[1,1.5,2,3,4,5,6,8,10,15,20,25,30,40,50,60,80,100,120,150,200];
+const WOODY_LADDER_M=[0.3,0.5,0.75,1,1.5,2,2.5,3,4,5,6,8,10,12,15,20,25,30,40,50,60];
+function woodySizeChoices(def){
+  if (!isWoodyDef(def)) return [];
+  const M=woodyMatureFt(def), tree=isTreeDef(def), floor=woodyFloorShare(def)*M;
+  const ladder=metricUnits() ? WOODY_LADDER_M.map(m=>m/M_PER_FT) : WOODY_LADDER_FT;
+  const near=(ft,lo)=>{ let best=-1, bd=Infinity;
+    for (const v of ladder){ if (v<lo || v>=M*0.88) continue;
+      const d=Math.abs(Math.log(v/ft)); if (d<bd){ bd=d; best=v; } }
+    return best; };
+  const want=tree ? Math.min(8,Math.max(3,M*0.3)) : Math.min(3,Math.max(1,M*0.35));
+  let lo=near(Math.max(want,floor),floor*0.92);
+  if (lo<0) lo=floor;
+  const fts=[lo], base=Math.max(lo,floor);       // spaced from the height that is really drawn
+  const k=Math.max(1,Math.min(4,Math.round(Math.log(M/base)/Math.log(1.5))));
+  for (let i=1;i<k;i++){
+    const v=near(base*Math.pow(M/base,i/k),0);
+    if (v>0 && v>fts[fts.length-1]*1.15 && v<M/1.15) fts.push(v);
+  }
+  if (M>fts[fts.length-1]*1.08) fts.push(M); else fts[fts.length-1]=M;
+  return fts.map(ft=>{ const sz=ft>=M ? 1 : woodySizeFromFt(def,ft), h=woodyFtFromSize(def,sz);
+    return {sz, ft:h, label:fmtFeet(h, metricUnits()||h>=5 ? 0 : 1)}; });
+}
+/* The brush keeps WHERE along its plant's sizes it is (game.woodySize, 0 the
+   smallest, 1 mature), not a height: species differ, and switching from a
+   serviceberry to an oak should keep "the second size" rather than "10 ft". */
+function woodySizeIndex(choices,pos){
+  if (!choices.length) return -1;
+  const q=Number.isFinite(pos) ? Math.max(0,Math.min(1,pos)) : 1;
+  return Math.round(q*(choices.length-1));
+}
+function woodyBrushChoice(def){
+  const c=woodySizeChoices(def), i=woodySizeIndex(c,game.woodySize);
+  return i<0 ? null : c[i];
+}
+/* Opening a garden saved before sizes existed gives each tree and shrub the
+   size it was DRAWN at in the view the garden was saved in, so nothing moves:
+   mature under Established, which drew every tree and shrub full grown, and
+   its real establishment at the saved clock under Today. Inactive planting
+   schemes too. A new record object each time, made before anything has cached
+   one. Nothing is marked changed: the next save writes the sizes, and until
+   then a reopen at the same saved clock works out the same numbers. */
+function freezeWoodySizes(){
+  const est=establishedPreviewActive();
+  const fix=map=>{ let n=0; if (!map) return 0;
+    for (const k in map){ const p=map[k];
+      if (!p || p.removed || p.sz!==undefined) continue;
+      const P=PLANTS[p.s]; if (!P || !(P.type==='tree' || P.type==='shrub')) continue;
+      map[k]=Object.assign({},p,{sz:est ? 1 : Math.round(plantEstab(p)*1000)/1000}); n++;
+    }
+    return n; };
+  let n=fix(game.plants);
+  for (const sc of game.schemes||[]) if (sc && sc.plants) n+=fix(sc.plants);
+  return n;
+}
+/* What a placed tree or shrub's card says its size is, and which of its
+   choices that is (or -1 between them). */
+function woodySizeChoiceAt(choices,sz){
+  for (let i=0;i<choices.length;i++) if (Math.abs(choices[i].sz-sz)<0.004) return i;
+  return -1;
 }
 /* the display lens for establishment-derived facts (canopy reach, shade
    washes/stunting, plan circles, footprint styling, the plant card): real
    establishment normally, maturity under the design "Established" preview.
+   A tree or shrub at a chosen size is that size in both.
    Placement RULES never read this — legality must not change with a view
    toggle — they use plantEstab via shadeAt/ensureShadeMap(real). */
 function effectiveEstab(p){
+  const z=fixedWoodySize(p); if (z>=0) return z;
   return establishedPreviewActive() ? 1 : plantEstab(p);
 }
 function shrubClaimsTile(cx,cy,p,x,y,mature){
@@ -1933,7 +2035,7 @@ function treeIndex(){
     if (!p || p.removed) continue;
     if (!isTreeDef(plantDef(p.s,p.v))) continue;   // the same predicate treeShadeInfo uses
     list.push({k,p});
-    sig+=k+':'+p.s+':'+(p.v||'')+':'+(p.d||0)+';';
+    sig+=k+':'+p.s+':'+(p.v||'')+':'+(p.d||0)+':'+(p.sz===undefined?'':p.sz)+';';
   }
   const treesRev = sig===treeIndexCache.sig ? treeIndexCache.treesRev : treeIndexCache.treesRev+1;
   treeIndexCache={rev:game.plantsRev, ref:game.plants, list, sig, treesRev};

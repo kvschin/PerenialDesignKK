@@ -1855,9 +1855,12 @@ woodyage:{ loop:10500, rest:0.88,
     gsScatter(st,['dropseed','sedge'],[[0,5],[6,5],[1,0],[5,0]]);
     return st; },
   run(st,u){
-    const i=Math.min(2,Math.floor(u*3)), f=gEase(gAt((u*3)%1,0.05,0.5));
-    st.chrome={options:['New','Young','Mature'],on:i,tapping:gAt((u*3)%1,0,0.22)};
-    const to=[0.06,0.5,1][i], from=[0.06,0.06,0.5][i];
+    // the brush bar's own height chips for this plant (woodySizeChoices), each
+    // tapped in turn; the tree grows to the height pressed and stays there
+    const sizes=woodySizeChoices(plantDef('serviceberry')), n=sizes.length;
+    const i=Math.min(n-1,Math.floor(u*n)), f=gEase(gAt((u*n)%1,0.05,0.5));
+    st.chrome={options:sizes.map(c=>c.label),on:i,tapping:gAt((u*n)%1,0,0.22)};
+    const to=sizes[i].sz, from=sizes[Math.max(0,i-1)].sz;
     const g=from+(to-from)*f;
     gsPlant(st,3,3,'serviceberry',g);
     // The dashed mature crown is the ring every woody rule really measures,
@@ -3112,11 +3115,11 @@ function guideChapters(){
             'It floods the region sharing the tapped tile’s material and stops where that changes.',
             'It works with a plant on the brush too, not only a material.',
             'The whole fill is one undo step.']},
-      {id:'woodyage', demo:'woodyage', title:'Trees and shrubs, at an age',
-       lead:'A woody plant takes years, so you choose which year you are looking at.',
-       how:['The Age chips — New, Young, Mature — set how old the plant is when you place it.',
-            'Gardens open in the Established preview, showing everything grown. Switch to Today in the time menu.',
-            'What you SEE follows the preview. What is LEGAL never does: the rules always plan for maturity.']},
+      {id:'woodyage', demo:'woodyage', title:'Trees and shrubs, at a height',
+       lead:'A tree or shrub goes in at the height you choose, and stays it while you look through the years.',
+       how:['The height chips in the brush bar run from what a nursery sells to mature. Pick one before you plant.',
+            'Tap a planted tree or shrub to change its height from its card.',
+            'Its shade, its spread on the plan and its card all follow the height you set.']},
       {id:'footprint', demo:'footprint', title:'Mature spread',
        lead:'A shrub stands on one tile, and the faint disc around it is the ground it will cover when grown.',
        how:['Anything can go inside that disc. Plant too close and the toast says so: the shrub will crowd it as it fills in.',

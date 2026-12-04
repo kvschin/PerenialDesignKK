@@ -9395,7 +9395,7 @@ test('entering a garden starts paused on the established preview', () => {
   enterGarden();
   assert(game.pausedAt, 'the planner starts with time paused');
   assertEqual(game.previewMode, 'established', 'the established preview is kept');
-  assertEqual(game.woodyAge, 'mature', 'woody brushes plant at mature size');
+  assertEqual(game.woodySize, 1, 'woody brushes plant at their mature height');
 });
 
 test('draw tool restores the last plant or material after other tools', () => {
@@ -14094,31 +14094,145 @@ test('grass cultivar width scaling follows spread independently of height', () =
     'cultivar drawn-width ratio follows mature spread instead of mature height');
 });
 
-test('age-at-placement backdates woody planting so establishment is immediate', () => {
+/* A tree or shrub goes in at a HEIGHT and stays it (0.9.221). The brush offers
+   what a nursery sells, a step or two, and mature; the record carries the size. */
+test('a tree goes in at the height the brush is set to, and the clock does not grow it', () => {
   setup(31, 31);
-  const treeKey = firstOfType('tree'), def = plantDef(treeKey, null);
+  const treeKey = 'serviceberry', def = plantDef(treeKey, null), sizes = woodySizeChoices(def);
   game.tool = treeKey; game.toolVar = null;
-  // mature: full establishment the moment it lands
-  game.woodyAge = 'mature';
+  // mature: full grown the moment it lands, casting real shade (rules map, not a preview)
+  game.woodySize = 1;
   assertEqual(placePlantAt(10, 10), 'plant', 'mature tree places');
-  assertEqual(plantEstab(game.plants['10,10']), 1, 'mature-placed tree is fully established');
-  // young: roughly half grown
-  game.woodyAge = 'young';
-  assertEqual(placePlantAt(20, 10), 'plant', 'young tree places');
-  const est = plantEstab(game.plants['20,10']);
-  assert(est >= 0.4 && est <= 0.8, `young-placed tree is part grown (got ${est})`);
-  // new: starts from zero
-  game.woodyAge = 'new';
-  assertEqual(placePlantAt(10, 20), 'plant', 'new tree places');
-  assertEqual(plantEstab(game.plants['10,20']), 0, 'new-placed tree starts unestablished');
-  // herbaceous plants ignore the age seg entirely
-  game.woodyAge = 'mature';
+  assertEqual(game.plants['10,10'].sz, 1, 'it carries its size');
+  assertEqual(plantEstab(game.plants['10,10']), 1, 'and is full grown');
+  assert(!!shadeAt(10, 9), 'a mature tree drives true shade at once');
+  // the smallest height
+  game.woodySize = 0;
+  assertEqual(placePlantAt(20, 10), 'plant', 'a small tree places');
+  const small = game.plants['20,10'];
+  assertEqual(small.sz, sizes[0].sz, 'it carries the smallest size offered');
+  assert(Math.abs(woodyFtFromSize(def, small.sz) - sizes[0].ft) < 1e-9, 'and is drawn at the height its chip says');
+  // a middle one: the nearest of this plant's choices to where the brush stands
+  game.woodySize = 0.5;
+  assertEqual(placePlantAt(10, 20), 'plant', 'a middle tree places');
+  const mid = game.plants['10,20'], want = sizes[woodySizeIndex(sizes, 0.5)].sz;
+  assertEqual(mid.sz, want, 'the middle size');
+  // years go by: a sized tree stays its size in both views
+  const before = [small, mid].map(p => [plantEstab(p), displayPlantGrowth(p), effectiveEstab(p)].join());
+  game.elapsedMs += YEAR_DAYS * 6 * DAY_MS;
+  for (const mode of ['today', 'established']){
+    game.previewMode = mode;
+    assertEqual([small, mid].map(p => [plantEstab(p), displayPlantGrowth(p), effectiveEstab(p)].join()).join('|'),
+      before.join('|'), 'a sized tree does not grow, in the ' + mode + ' view');
+  }
+  game.previewMode = 'today';
+  // a record with no size still establishes by the clock, as every save did before
+  const legacy = { s: treeKey, d: absDay() - YEAR_DAYS, t: 1 };
+  assert(plantEstab(legacy) > 0 && plantEstab(legacy) < 1, 'a record without a size grows as it always did');
+  // herbaceous plants ignore the height setting entirely
   const forb = Object.keys(PLANTS).find(k => PLANTS[k].type === 'forb' && PLANTS[k].sun === 'full' && !PLANTS[k].hidden);
   game.tool = forb;
   assertEqual(placePlantAt(20, 20), 'plant', 'forb places');
-  assertEqual(game.plants['20,20'].d, absDay(), 'herbaceous planting day is today regardless of the age seg');
-  // a mature-placed tree casts REAL shade immediately (rules-map, not preview)
-  assert(!!shadeAt(10, 9), 'mature-placed tree drives true-establishment shade at once');
+  assertEqual(game.plants['20,20'].d, absDay(), 'herbaceous planting day is today');
+  assertEqual(game.plants['20,20'].sz, undefined, 'and a perennial carries no size');
+});
+
+test('every tree and shrub offers heights from a small one to mature, each label the height drawn', () => {
+  const prior = unitsPref;
+  try {
+    for (const units of ['imperial', 'metric']){
+      setUnitsPref(units);
+      for (const k of PLANT_KEYS){ const P = PLANTS[k]; if (!isWoodyDef(P)) continue;
+        for (const v of [null, ...Object.keys(P.cv || {})]){
+          const D = plantDef(k, v), c = woodySizeChoices(D), id = k + ':' + (v || '') + ' ' + units;
+          assert(c.length >= 2, id + ' offers at least a small size and mature');
+          assertEqual(c[c.length - 1].sz, 1, id + ' ends at mature');
+          assert(c.every((x, i) => !i || x.ft > c[i - 1].ft), id + ' rises');
+          assertEqual(new Set(c.map(x => x.label)).size, c.length, id + ' labels are all different');
+          assert(c[0].ft >= woodyFloorShare(D) * woodyMatureFt(D) - 1e-9, id + ' never below what the drawing can show');
+          for (const x of c) assert(Math.abs(woodyFtFromSize(D, x.sz) - x.ft) < 1e-9, id + ' a chip says the height it draws');
+        }
+      }
+    }
+    setUnitsPref('imperial');
+    assertEqual(woodySizeChoices(PLANTS.serviceberry).map(c => c.label).join(','), '6 ft,10 ft,15 ft,20 ft',
+      'a serviceberry is offered at nursery size, two round steps, and mature');
+    assertEqual(woodySizeChoices(PLANTS.whiteoak).map(c => c.label).join(','), '11 ft,20 ft,30 ft,50 ft,90 ft',
+      'an oak is offered from the drawing\'s sapling up');
+  } finally { setUnitsPref(prior); }
+});
+
+test('a placed tree is resized from its card in one undo step, and its shade follows', () => {
+  setup(31, 31);
+  game.previewMode = 'established';
+  const sizes = woodySizeChoices(PLANTS.serviceberry);
+  setTile('plants', '15,15', woodyDraft('serviceberry', null, 1));
+  const mature = treeShadeInfo('15,15', game.plants['15,15']).r, rev0 = treeIndex().treesRev;
+  const was = game.plants['15,15'];
+  const next = resizeWoodyPlant('15,15', sizes[1].sz);
+  assert(next && next !== was, 'a new record');
+  assertEqual(game.plants['15,15'].sz, sizes[1].sz, 'at the size chosen');
+  assertEqual(was.sz, 1, 'the old record is not edited in place');
+  assert(treeIndex().treesRev !== rev0, 'the tree index sees the change, so the shade map is rebuilt');
+  const smaller = treeShadeInfo('15,15', game.plants['15,15']);
+  assert(!smaller || smaller.r < mature, 'a smaller tree reaches less far, in the Established view too');
+  assertEqual(undoStack.length, 1, 'one undo step');
+  assertEqual(resizeWoodyPlant('15,15', sizes[1].sz), game.plants['15,15'], 'the same size changes nothing');
+  assertEqual(undoStack.length, 1, 'and adds no undo step');
+  doUndo();
+  assertEqual(game.plants['15,15'].sz, 1, 'undo puts it back');
+  // a perennial has no size to change
+  setTile('plants', '5,5', { s: firstOfType('forb'), d: absDay(), t: 1 });
+  assertEqual(resizeWoodyPlant('5,5', 0.5), null, 'a perennial cannot be resized');
+});
+
+test('opening a garden saved before sizes keeps each tree and shrub at the size it was drawn', () => {
+  setup(31, 31);
+  const tree = 'serviceberry', shrub = firstOfType('shrub'), forb = firstOfType('forb');
+  const young = { s: tree, d: absDay() - YEAR_DAYS, t: 1 };   // part grown by the clock
+  const set = () => {
+    game.plants = { '3,3': Object.assign({}, young), '6,6': { s: shrub, d: absDay(), t: 1 },
+      '9,9': { s: forb, d: absDay(), t: 1 }, '12,12': { s: tree, d: absDay(), t: 1, sz: 0.4 } };
+  };
+  // Today drew it at its establishment, which is what it keeps
+  game.previewMode = 'today'; set();
+  const est = plantEstab(young);
+  assert(est > 0 && est < 1, 'the fixture is part grown');
+  freezeWoodySizes();
+  assertEqual(game.plants['3,3'].sz, Math.round(est * 1000) / 1000, 'a tree keeps the size Today drew');
+  assertEqual(game.plants['6,6'].sz, 0, 'a shrub planted today keeps its new size');
+  assertEqual(game.plants['9,9'].sz, undefined, 'a perennial is left alone');
+  assertEqual(game.plants['12,12'].sz, 0.4, 'a size already chosen is kept');
+  // Established drew every tree and shrub full grown
+  game.previewMode = 'established'; set();
+  const other = { '1,1': { s: tree, d: absDay(), t: 1 } };
+  game.schemes = [{ id: 'a', name: 'A', plants: null, bulbs: null }, { id: 'b', name: 'B', plants: other, bulbs: {} }];
+  freezeWoodySizes();
+  assertEqual(game.plants['3,3'].sz, 1, 'under Established it keeps its mature size');
+  assertEqual(game.schemes[1].plants['1,1'].sz, 1, 'an inactive planting scheme too');
+  // and the size survives a save and an import
+  setup(31, 31);
+  setTile('plants', '4,4', woodyDraft(tree, null, 0.43));
+  const env = { pocketPrairie: 1, v: 1, world: buildSaveBlob() };
+  assertEqual(gardenFileProblem(env), null, 'a garden with sizes imports');
+  assertEqual(env.world.plants['4,4'].sz, 0.43, 'the size is saved');
+  for (const bad of [-0.1, 1.5, 'big']){
+    const e = { pocketPrairie: 1, v: 1, world: buildSaveBlob() };
+    e.world.plants['4,4'] = Object.assign({}, e.world.plants['4,4'], { sz: bad });
+    assert(gardenFileProblem(e), 'a size of ' + bad + ' is refused');
+  }
+});
+
+test('a sized tree is drawn at its size in the scene, whichever view is on', () => {
+  setup(21, 21);
+  setTile('plants', '10,10', woodyDraft('serviceberry', null, 0.43));
+  for (const mode of ['today', 'established']){
+    game.previewMode = mode;
+    buildScene(800, 600);
+    const e = scene.ents.find(r => r.p === game.plants['10,10']);
+    assert(e, 'the tree is in the scene');
+    assertEqual(sceneEntGrowth(e), 0.43, 'drawn at its size in the ' + mode + ' view');
+  }
 });
 
 test('plant card mature size uses real tree heights (heightIn)', () => {
@@ -28477,7 +28591,7 @@ test('an uplight lights the tree or shrub it stands under', () => {
   setup(21, 21);
   const tree = PLANT_KEYS.find(k => PLANTS[k].type === 'tree' && PLANTS[k].form !== 'conifer');
   const shrub = PLANT_KEYS.find(k => PLANTS[k].type === 'shrub');
-  game.woodyAge = 'mature';
+  game.woodySize = 1;
   game.tool = tree; game.toolVar = null;
   assertEqual(placePlantAt(6, 6), 'plant', 'a tree');
   game.tool = shrub;

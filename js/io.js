@@ -913,7 +913,8 @@ function gardenFileProblem(env){
       if (layer==='plants' || layer==='bulbs'){
         if (typeof p.s!=='string' || (p.v!=null && typeof p.v!=='string') ||
             (p.dailySiteId!=null&&(typeof p.dailySiteId!=='string'||!/^[a-z0-9-]{1,40}$/.test(p.dailySiteId))) ||
-            !Number.isFinite(p.d) || ['ox','oy'].some(k=>!number(p,k))) return 'This garden contains an invalid plant record.';
+            !Number.isFinite(p.d) || ['ox','oy'].some(k=>!number(p,k)) ||
+            (p.sz!==undefined && !(typeof p.sz==='number' && p.sz>=0 && p.sz<=1))) return 'This garden contains an invalid plant record.';
         const ref=canonicalPlantRef(p.s,p.v), P=Object.prototype.hasOwnProperty.call(PLANTS,ref.s)&&PLANTS[ref.s];
         if (!P || (ref.v && (!P.cv || !Object.prototype.hasOwnProperty.call(P.cv,ref.v))))
           return 'This garden contains a plant or variety this version cannot read. Update SeedHead before importing it.';
@@ -1065,6 +1066,7 @@ async function loadSolo(id){
   game.startTs=Date.now();
   game.clockSuspended=false; game.pausedAt=0;
   game.dayOffset=s.dayOffset||0;
+  freezeWoodySizes();   // a tree or shrub saved before sizes keeps the size it was drawn at (0.9.221)
   game.worldName=s.name||'My garden';
   // saves from before the walkway became terrain get it seeded once,
   // so the old built-in path is finally shovel-able

@@ -756,7 +756,10 @@ function placePlantAt(x,y,opts){
   if (ornamentAt(x,y)) return null;
   if (crossingAt(x,y)) return null;                // a stepping stone or a deck is no place to plant
   if (pot && isTreeDef(def)) return null;          // a tree needs open ground
-  const np={s:game.tool,d:woodyPlantedDay(def,game.woodyAge),t:Date.now()};   // woody: age-at-placement (T10)
+  // a tree or shrub goes in at the size the brush is set to, and stays it (woodyDraft)
+  const wc=isWoodyDef(def)?woodyBrushChoice(def):null;
+  const np=wc ? woodyDraft(game.tool,game.toolVar,wc.sz) : {s:game.tool,d:absDay()};
+  np.t=Date.now();
   if (game.toolVar) np.v=game.toolVar;
   // a marginal on dry ground falls through to the perennial rules below
   if (plantedOnWater(def,terr)){
@@ -2528,6 +2531,42 @@ function matureSizeText(P,html){
   return `${say(h)} H ${x} ${say(w)} W`;
 }
 function yearsToSizeText(P){ return P.grow ? `~${P.grow} yrs to size` : ''; }
+/* A placed tree or shrub's size, changed from its card (0.9.221). One undo
+   step, and a NEW record, so the scene, the shade map and the tree index all
+   see it (a plant record is never edited in place). Returns the new record, the
+   old one if nothing changed, or null. */
+function resizeWoodyPlant(k,sz){
+  const p=game.plants[k]; if (!p || p.removed) return null;
+  const def=plantDef(p.s,p.v); if (!isWoodyDef(def)) return null;
+  const z=Math.max(0,Math.min(1,+sz||0));
+  if (fixedWoodySize(p)===z) return p;
+  let next=null;
+  withUndo(()=>{ next=Object.assign({},p,{sz:z,d:woodyPlantedDay(def,z)}); setTile('plants',k,next); });
+  return next;
+}
+/* What a tree's or shrub's card says about its size, and the row of heights
+   it can be set to. */
+function woodySizeStatus(P,p){
+  const z=fixedWoodySize(p), M=woodyFtFromSize(P,1), mature=fmtFeet(M,M<5?1:0);
+  if (z<0) return '';
+  if (z>=0.999) return `Shown at its mature height, ${mature}.`;
+  const h=woodyFtFromSize(P,z);
+  return `Shown at ${fmtFeet(h,metricUnits()||h>=5?0:1)}. Mature: ${mature}.`;
+}
+function woodySizeRow(P,p,k,onResize){
+  const sizes=woodySizeChoices(P), at=woodySizeChoiceAt(sizes,fixedWoodySize(p));
+  const row=document.createElement('div'); row.className='seg card-sizes';
+  row.setAttribute('role','group'); row.setAttribute('aria-label',`Height of this ${P.type}`);
+  sizes.forEach((c,i)=>{
+    const b=document.createElement('button'); b.type='button';
+    b.className='seg-opt'+(i===at?' on':''); b.setAttribute('aria-pressed',i===at?'true':'false');
+    b.title=i===sizes.length-1?`Set it to its mature height, ${c.label}`:`Set it to ${c.label}`;
+    const sp=document.createElement('span'); sp.textContent=c.label; b.appendChild(sp);
+    b.onclick=()=>{ const next=resizeWoodyPlant(k,c.sz); if (next && next!==p){ hapticFeedback('place'); onResize(next); } };
+    row.appendChild(b);
+  });
+  return row;
+}
 function crownTilesText(P){
   if (!isWoodyDef(P)) return '';
   const n=Math.max(1,Math.round(woodyRadiusTiles(P)*2));
@@ -2597,7 +2636,9 @@ function showPlantCard(p,px2,py2){
   const yr=isWoodyDef(P) ? 1 : seasonGrowth(p.s);
   const seasonal=isWoodyDef(P) ? '' : P.type==='bulb' ? (yr<=0.02 ? ' Under ground now.' : '')
     : (yr<0.95 ? ` Cut back for spring: ${Math.round(yr*100)}% regrown.` : '');
-  const status=(establishedPreviewActive()
+  // a tree or shrub stands at the size chosen for it, so its card says that size and offers the others
+  const sizedWoody=fixedWoodySize(p)>=0 && focusKey!==null;
+  const status=sizedWoody ? woodySizeStatus(P,p) : (establishedPreviewActive()
     ? (g>=100?'Shown grown in.':`Shown grown in - ${g}% established today.`)
     : (g>=100?'Fully established.':`Establishing - ${g}% grown.`))+seasonal;
   const nativeRelationHere=nativeRelation(P,activeFilters().nativeRegion);
@@ -2615,6 +2656,7 @@ function showPlantCard(p,px2,py2){
   const close=()=>hidePlantCard();
   xb.onclick=close;
   el.prepend(xb);
+  if (sizedWoody && el.appendChild) el.appendChild(woodySizeRow(P,p,focusKey,next=>showPlantCard(next,px2,py2)));
   el.appendChild(plantGuidanceButton({s:p.s,v:p.v||null},true));
   if (typeof isFavorite==='function' && typeof el.appendChild==='function'){
     const fb=document.createElement('button'); fb.type='button'; fb.className='card-action';

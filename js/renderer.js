@@ -4795,7 +4795,7 @@ function drawTreePlacementGhost(ctx,W,H,x,y,key,v){
   if (!layerShown('woody')) return false;
   const def=plantDef(key,v);
   if (!isTreeDef(def)) return false;
-  const draft=matureWoodyDraft(key,v), sh=treeShadeInfo(`${x},${y}`,draft);
+  const c=woodyBrushChoice(def), draft=woodyDraft(key,v,c?c.sz:1), sh=treeShadeInfo(`${x},${y}`,draft);
   if (!sh || sh.r<=0) return false;
   const [sx,sy]=screenOf(x,y,W,H), cy=sy+TILE_H/2;
   drawTreeShadeSweepGhost(ctx,sh,sx,cy);
@@ -5744,6 +5744,7 @@ function drawEditFx(ctx,W,H,season,sway,now){
    Under Established the answer is one a SPECIES, so a running clock asks it
    once a species a frame and not once a plant (seasonGrowthNow). */
 function sceneEntGrowth(e){
+  if (e.p.sz!==undefined){ const z=fixedWoodySize(e.p); if (z>=0) return z; }   // a tree or shrub at its chosen size
   const at=gardenClockStamp(), est=establishedPreviewActive();
   if (e._gAt===at && e._gE===est) return e._g;
   e._gAt=at; e._gE=est;

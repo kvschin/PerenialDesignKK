@@ -149,7 +149,7 @@ globalThis.__makeGarden=function(R,L){
      the whole planting after any plant edit: fine for a gardener's stroke, minutes
      for ten thousand placements. A plant that is neither cannot change either
      list, so its edit is marked as seen (the estate: over five minutes to seconds). */
-  const put=(ref,x,y,age)=>{ const p=ref.split(':'); game.tool=p[0]; game.toolVar=p[1]||null; game.woodyAge=age||'mature';
+  const put=(ref,x,y,age)=>{ const p=ref.split(':'); game.tool=p[0]; game.toolVar=p[1]||null; game.woodySize=age==='young'?0.5:age==='new'?0:1;
     const P=PLANTS[p[0]], tree=isTreeDef(P), shrub=isShrubDef(P);
     if (!tree){ treeIndex(); if (!shrub) shrubIndex(); }
     const r=placePlantAt(x,y,{});
@@ -169,7 +169,7 @@ globalThis.__makeGarden=function(R,L){
        The checks here are the ones that apply to a trunk: open ground, a free tile. */
     const k=K(x,y), tz=zoneAt(x,y);
     if (tz==='path'||tz==='pond'||tz==='patio'||tz==='fence'||game.plants[k]) return false;
-    const rec={s:p[0],d:woodyPlantedDay(P,'mature'),t:1}; if (p[1]) rec.v=p[1];
+    const rec=woodyDraft(p[0],p[1]||null,1); rec.t=1;
     setTile('plants',k,rec);
     trees.push({x,y,sep,ref}); counts.tree++; return true;
   };

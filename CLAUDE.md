@@ -2042,6 +2042,38 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    `shadeMapKey` carry the preview flag so shade trees/stunting rebuild on
    toggle. The plant card reports establishment, and since 0.9.196 what the
    season is doing where that is why a plant looks small.
+   **A tree or shrub is planted at a HEIGHT and stays it** (0.9.221; `sz` on the
+   record, `fixedWoodySize`, `woodyDraft`, `woodySizeChoices`, `woodySizeFromFt`/
+   `woodyFtFromSize`, `woodyBrushChoice`, `freezeWoodySizes`, world.js;
+   `resizeWoodyPlant`, `woodySizeRow`, commands.js; `chooseWoodySize`, tray.js).
+   Kevin: watching trees get bigger every year made a design hard to judge,
+   especially stepping through the years to check the bloom, and somebody
+   drawing their yard has a 10 ft serviceberry, not one heading for 20 ft. The
+   brush's New/Young/Mature became HEIGHT chips: what a nursery sells (a tree
+   3-8 ft, a shrub 1-3 ft, never below the drawing's sapling floor of 0.12 of
+   mature for a tree and 0.25 for a shrub), round steps between (a ladder of
+   round numbers in the reader's units, about evenly by ratio), and mature: a
+   serviceberry 6, 10, 15, 20 ft, a white oak 11, 20, 30, 50, 90 ft. A chip's
+   label is read back off the size it stands for, so it says the height drawn.
+   `game.woodySize` is WHERE along a plant's chips the brush is (0 smallest, 1
+   mature), so switching species keeps "the second size", not "10 ft".
+   The record's `sz` is the growth 0..1 for that height through the floor, and
+   `plantEstab`, `effectiveEstab`, `displayPlantGrowth` and `sceneEntGrowth`
+   all answer it, in BOTH views: the clock never grows a sized tree, and Today
+   and Established now differ by the herbaceous plants alone. So its shade, plan
+   circle, footprint and card follow the height chosen, and a sized tree bakes
+   one sprite bucket for good. Its card says "Shown at 10 ft. Mature: 20 ft."
+   and carries the same chips, which resize it as one undo step through a NEW
+   record (the tree index signature carries `sz`). `d` is still backdated by the
+   years the size stands for, so an older build draws it near that size. A
+   record without `sz` (a hand-made test record, `stressGarden`) establishes by
+   the clock as before. **Opening a garden saved before this freezes each tree
+   and shrub at the size it was DRAWN** (`freezeWoodySizes`, from `loadSolo`
+   once the clock is restored, active and inactive schemes): 1 under
+   Established, which drew woody plants full grown, its real establishment at
+   the saved clock under Today. Nothing is marked changed; the next save writes
+   them. An import refuses an `sz` outside 0..1. Not done: shade by canopy
+   density (a birch or a serviceberry casts light shade), which is the next step.
    **The Established view lives through the year** (0.9.196; `seasonGrowth`,
    `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
    `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;
@@ -7892,8 +7924,9 @@ Rough order of the logic, top to bottom (the numbering predates the split):
     the brush. The table is the fact — asking it is both shorter and correct by
     default for the next tool that joins a tab. A test pins all seventeen.
     Its style toggles — Draw/Drift/Matrix and
-    Grid/Free for herbaceous plants, an **Age** seg (New/Young/Mature →
-    `game.woodyAge`/`chooseWoodyAge`, T10) in their place for woody brushes,
+    Grid/Free for herbaceous plants, a **Height** seg (`woodySizeChoices` →
+    `game.woodySize`/`chooseWoodySize`, 0.9.221; it was T10's New/Young/Mature
+    Age seg) in their place for woody brushes,
     plus the shared disc **size** dots for the sizable
     material/elevation brushes, and the **Fill** chip — dock in the palette as
     the `#brushBar` segmented controls (`renderBrushBar`), not a floating flyout.
@@ -12661,7 +12694,9 @@ way shrub reservations always have (`shrubFootprintTiles(..., mature=true)`).
     (New/Young/Mature) replaces the no-op Grid/Free for woody brushes:
     `game.woodyAge` + `chooseWoodyAge` + `woodyPlantedDay(def,age)` backdate
     `d` by whole `YEAR_DAYS` (growing-day exact: Mature = full `grow` years
-    → estab 1, Young ≈ half); entering a garden defaults it to Mature. A
+    → estab 1, Young ≈ half); entering a garden defaults it to Mature.
+    (0.9.221 replaced the Age seg with height chips and a fixed size on the
+    record, `sz`: see the note in §9.) A
     mature-placed tree drives TRUE-establishment shade at once, and (per T9)
     full-sun underplanting still places with the amber warn. **Sprite
     safety**: `makePlantSprite` clamps giant bakes to ≤1024px instead of

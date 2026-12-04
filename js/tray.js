@@ -1305,8 +1305,8 @@ function choosePlacementMode(free){
   applyBrushOption();
   updateActiveToolStatus();
 }
-function chooseWoodyAge(age){
-  game.woodyAge=normalizeWoodyAge(age);
+function chooseWoodySize(pos){
+  game.woodySize=Number.isFinite(+pos) ? Math.max(0,Math.min(1,+pos)) : 1;
   applyBrushOption();
   updateActiveToolStatus();
 }
@@ -3864,7 +3864,7 @@ function verifyTrayCache(){
     ['drift',       ()=>{ const o=g.drift; g.drift=!o; return ()=>{ g.drift=o; }; }],
     ['brushSize',   ()=>{ const o=g.brushSize; g.brushSize=(o===5?3:5); return ()=>{ g.brushSize=o; }; }],
     ['eraseMode',   ()=>{ const o=g.eraseMode; g.eraseMode=(o==='all'?'plant':'all'); return ()=>{ g.eraseMode=o; }; }],
-    ['woodyAge',    ()=>{ const o=g.woodyAge; g.woodyAge=(o==='mature'?'new':'mature'); return ()=>{ g.woodyAge=o; }; }],
+    ['woodySize',   ()=>{ const o=g.woodySize; g.woodySize=(o===1?0:1); return ()=>{ g.woodySize=o; }; }],
     ['edgeStyle',   ()=>{ const o=g.edgeStyle; g.edgeStyle=(o==='organic'?'formal':'organic'); return ()=>{ g.edgeStyle=o; }; }],
     ['pathColor',   ()=>{ const o=g.pathColor; g.pathColor=(o==='warm'?'lime':'warm'); return ()=>{ g.pathColor=o; }; }],
     ['bedStyle',    ()=>{ const o=g.bedStyle; g.bedStyle=(o==='soil'?'gravel':'soil'); return ()=>{ g.bedStyle=o; }; }],
@@ -5515,13 +5515,17 @@ function renderBrushBar(){
     ]);
     placingAction.classList.add('placing-placement');
   }
+  /* A tree or shrub goes in at a HEIGHT, and stays it (woodySizeChoices,
+     0.9.221): what a nursery sells it at, a step or two between, and mature.
+     It used to be New / Young / Mature, and a tree planted New grew a little at
+     every Skip. */
   if (P && woody){
-    const age=normalizeWoodyAge(game.woodyAge);
-    parts.push(seg([
-      {label:'New',    on:age==='new',    title:'Plant a young start — it grows in over the years', click:()=>chooseWoodyAge('new')},
-      {label:'Young',  on:age==='young',  title:'Plant about half grown', click:()=>chooseWoodyAge('young')},
-      {label:'Mature', on:age==='mature', title:'Plant at mature size — for trees and shrubs already in the yard', click:()=>chooseWoodyAge('mature')},
-    ]));
+    const sizes=woodySizeChoices(plantDef(game.tool,game.toolVar)), at=woodySizeIndex(sizes,game.woodySize), last=sizes.length-1;
+    const s=seg(sizes.map((c,i)=>({label:c.label, on:i===at,
+      title:i===last?`Plant at its mature height, ${c.label}`:i===0?`Plant at ${c.label}, about what a nursery sells`:`Plant at ${c.label}`,
+      click:()=>chooseWoodySize(last>0?i/last:1)})));
+    s.classList.add('woody-sizes'); s.setAttribute('role','group'); s.setAttribute('aria-label','Height to plant at');
+    parts.push(s);
   }
   // brush size (disc): materials + elevation only — plants keep their spacing
   if (meta.sizable){
@@ -5608,7 +5612,8 @@ function toolGuide(){
   if (P){
     const D=plantDef(game.tool,game.toolVar), mode=game.matrix?'Matrix':game.drift?'Drift':'Draw';
     const action=game.fillMode?'Tap a connected region to fill it':game.matrix?'Drag across the planting region':game.drift?'Tap or drag to form a natural cluster':'Tap once or drag to paint';
-    const placement=isWoodyDef(P)?` — ${cap(game.woodyAge)} size`:` — ${game.freePlanting?'Free':'Grid'} placement`;
+    const wc=isWoodyDef(P)?woodyBrushChoice(D):null;
+    const placement=wc?` — planted at ${wc.label}`:` — ${game.freePlanting?'Free':'Grid'} placement`;
     return {k:D.name,v:`${mode} — ${action}${placement}`};
   }
   const guides={

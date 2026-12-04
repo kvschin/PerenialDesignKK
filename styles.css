@@ -2264,6 +2264,9 @@ body.has-stale #updateBar{top:calc(150px + env(safe-area-inset-top))}
 #plantCard h3{font-family:'Fraunces',serif;font-size:19px}
 #plantCard .latin{font-style:italic;color:var(--bronze);font-size:12px;margin-bottom:6px}
 #plantCard p{font-size:12.5px;color:var(--text-secondary);line-height:1.5}
+/* A tree or shrub is shown at a height chosen for it, and its card sets it (woodySizeRow, 0.9.221). */
+#plantCard .card-sizes{display:flex;margin-top:8px;max-width:100%}
+#plantCard .card-sizes .seg-opt{flex:1 1 auto;justify-content:center}
 
 .replace-plant-panel{width:min(94vw,540px);max-width:540px;display:flex;flex-direction:column;max-height:calc(100dvh - 28px)!important;overflow:hidden!important}
 .replace-scope{width:100%}.replace-scope .seg-opt{flex:1;justify-content:center}.replace-scope .seg-opt:disabled{opacity:var(--disabled-opacity)}

@@ -85,10 +85,10 @@ test('a brush-bar toggle with a plant armed repaints the bar, not the catalog or
 
   setTool(woody, null);
   buildToolTray(true);
-  const w = counting(['buildToolTrayInner', 'buildCanvasTools'], () => { chooseWoodyAge('young'); });
-  assertEqual(w.buildToolTrayInner, 0, 'Age: no catalog rebuild');
-  assertEqual(w.buildCanvasTools, 0, 'Age: no rail rebuild');
-  assertEqual(game.woodyAge, 'young', 'the age took');
+  const w = counting(['buildToolTrayInner', 'buildCanvasTools'], () => { chooseWoodySize(0.5); });
+  assertEqual(w.buildToolTrayInner, 0, 'Height: no catalog rebuild');
+  assertEqual(w.buildCanvasTools, 0, 'Height: no rail rebuild');
+  assertEqual(game.woodySize, 0.5, 'the height took');
 });
 
 test('a brush-bar toggle keeps what re-arming used to do: Fill off, menus shut, label current', () => {
@@ -247,7 +247,7 @@ test('the catalog signature ignores the brush bar, the selection and the rail me
   const flips = [
     ['fillMode', true, false], ['matrix', true, false], ['drift', true, false],
     ['freePlanting', true, false], ['brushSize', 7, 1], ['eraseMode', 'bulb', 'all'],
-    ['woodyAge', 'new', 'mature'], ['selMode', 'copy', 'move'], ['toolMenu', 'layers', null],
+    ['woodySize', 0, 1], ['selMode', 'copy', 'move'], ['toolMenu', 'layers', null],
     ['sel', { x0: 1, y0: 1, x1: 3, y1: 3 }, null], ['selItems', [{ x: 1, y: 1 }], null],
   ];
   for (const [k, a, b] of flips){
