@@ -10719,6 +10719,29 @@ draws at the tips in fall and winter, one cluster where each truss was. No other
 differently (every species and cultivar compared call for call against 0.9.221). Cost of a bake
 in bloom (headless Chrome, software raster, both tab orders): Catawba 2.1-2.4 -> 4.1-4.8 ms at
 1.5 and 3 scale, the same far out; swamp azalea and the off-season within noise.
+*Racemes as candles and grape clusters* (0.9.225; `cymeRacemeB`, draw.js; headForm `candle` and
+`grape` on a `raceme` or `pendantRaceme` style). Summersweet flowers in narrow upright racemes 2-6
+in long and cherry laurel in upright 5 in racemes from the leaf axils (MBG), Portuguese laurel in
+erect or spreading racemes 6-10 in long, and Texas mountain laurel in hanging clusters of purple pea
+flowers. The raceme pass drew each as a ladder of about ten spaced bells on a line, which read as
+specks (cause 4 of the audit). A raceme style that names a `headForm` now goes through the cyme head
+machinery (`cymeBloom`: `headsAlong`, `headsFrom`, `headShare`, `headR`), each head one spike: a
+shaded core (a rotated ellipse along its axis), then flowers along it, spread across it by
+`racemeW` of its length and narrowing to its end (a candle as 1-0.55t^1.5, a cluster as 1-0.72t),
+lit by where they sit, the end still in bud (`budCol`; the last 22% of a candle, 18% of a cluster,
+or `budShare`). A candle stands up from its twig and a cluster hangs from it, leaning by up to
+`racemeLean`, and `racemeOut` leans a Portuguese laurel's candles out with the side of the shrub
+they are on (by the head's x against 40 units). Close up each flower has a highlight and some carry
+the season's `eye` (Texas mountain laurel's white mark); far out (cymeBloom's `fine`, a head under
+ten device pixels) a spike is eight plain flowers, which at normal zoom includes summersweet's.
+Cherry laurel carries three candles along each shoot, 'Otto Luyken' smaller ones (`headR` 5). The
+style stays a raceme, so the leaves keep their timing; the classic renderer and every raceme without
+a `headForm` (pieris, salal, low Oregon grape, Vine Hill manzanita) keep the old drawing. Dropped on
+the way: several candles fanned from one tip (they read as V shapes and crowns), and candles leaning
+far out (sprinkles). No other plant draws differently (every species and cultivar compared call for
+call against 0.9.224). Cost of a bake in bloom (headless Chrome, software raster): cherry laurel
+about 2 -> 4.3 ms, Portuguese laurel 1.8 -> 3.4, summersweet and 'Otto Luyken' about the same,
+Texas mountain laurel cheaper.
 
 **Flowering mats and pussytoes (0.9.122).** *The mossphlox habit drew a stem a full plant
 height for every flower* (moss phlox, aubretia, rock rose, periwinkle, trailing bellflower,

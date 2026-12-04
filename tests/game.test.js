@@ -5817,6 +5817,109 @@ test('skimmia and mountain laurel keep the shared truss; the trusses stay in the
   } finally { cymeTrussB=real; SHRUB_HABIT.on=was; }
 });
 
+/* The raceme shrubs (0.9.225): summersweet's and the laurels' upright candles
+   and Texas mountain laurel's hanging grape clusters (headForm 'candle' and
+   'grape' on a raceme style), where a raceme was a ladder of spaced flowers or
+   a thin string (the shrub flower audit, cause 4). What a spike stages: a core
+   in shade (a rotated ellipse along its axis), flowers in the bloom's tones,
+   buds at its end and, close up, the season's eye on some flowers. */
+const RACEMES=['summersweet','summersweet.hummingbird','summersweet.rubyspice','cherrylaurel','cherrylaurel.ottoluyken','portugueselaurel','texasmountainlaurel'];
+function racemeShapes(ref,o){
+  const r=trussShapes(ref,o), L=r.P.look, core=mixCol(r.T0,shade(r.S.bloom,-18),0.45);
+  const cores=r.ell.filter(e=>e[0]===core && e[5]!==0), buds=r.ell.filter(e=>e[0]===L.budCol);
+  const flowers=r.ell.filter(e=>r.tones.includes(e[0])), eyes=r.S.eye ? r.ell.filter(e=>e[0]===r.S.eye) : [];
+  // where a shape sits along the spike it belongs to (the core nearest its axis):
+  // -1 at the base end of the core and +1 at its tip end; and how far off the axis
+  const along=(e,off)=>{ let best=null, bd=1e9;
+    for (const c of cores){ const dx=e[1]-c[1], dy=e[2]-c[2], cs=Math.cos(c[5]), sn=Math.sin(c[5]);
+      const p=(dx*cs+dy*sn)/c[3], q=Math.abs(-dx*sn+dy*cs);
+      if (Math.abs(p)<=1.4 && q<bd){ bd=q; best=off ? [p,q/c[3]] : p; } }
+    return best; };
+  return Object.assign(r,{L,cores,buds,flowers,eyes,along});
+}
+
+test('summersweet and the laurels flower in upright candles, Texas mountain laurel in hanging clusters', () => {
+  for (const ref of RACEMES){
+    const r=racemeShapes(ref,{scale:3}), L=r.L, hang=L.headForm==='grape';
+    assertEqual(L.headForm,ref==='texasmountainlaurel' ? 'grape' : 'candle',ref+': its raceme');
+    // the style stays a raceme, so the leaves keep their timing and the classic renderer its ladder
+    assert(L.bloomStyle==='raceme'||L.bloomStyle==='pendantRaceme', ref+': still a raceme style');
+    assert(r.cores.length>=12, `${ref}: ${r.cores.length} spikes in full bloom`);
+    // each spike a long narrow core along its axis, standing up or hanging
+    const base=hang ? Math.PI/2 : -Math.PI/2, give=(L.racemeLean||0.3)/2+(L.racemeOut||0)+1e-9;
+    for (const c of r.cores){
+      assert(c[3]>c[4]*2.5, `${ref}: a spike, not a ball (${c[3].toFixed(1)} by ${c[4].toFixed(1)})`);
+      assert(Math.abs(c[5]-base)<=give, `${ref}: a spike ${hang?'hangs':'stands'} (${c[5].toFixed(2)})`);
+    }
+    // flowers along it, and the end of each still in bud
+    assert(r.flowers.length>=r.cores.length*8, `${ref}: ${r.flowers.length} flower shapes on ${r.cores.length} spikes`);
+    const bp=r.buds.map(e=>r.along(e)).filter(p=>p!==null);
+    assert(r.buds.length>=r.cores.length*2 && bp.length===r.buds.length, `${ref}: ${r.buds.length} buds on ${r.cores.length} spikes`);
+    assert(bp.filter(p=>p>0.4).length>=bp.length*0.85, `${ref}: buds at the end of the spike`);
+    // narrowing to that end: the flowers at its base spread wider than those toward its tip
+    const fp=r.flowers.map(e=>r.along(e,true)).filter(a=>a!==null);
+    const mean=a=>a.reduce((s,x)=>s+x[1],0)/Math.max(1,a.length);
+    const wb=mean(fp.filter(a=>a[0]<-0.2)), wt=mean(fp.filter(a=>a[0]>0.2));
+    assert(wb>wt*1.2, `${ref}: the spike narrows to its end (${wb.toFixed(3)} at its base, ${wt.toFixed(3)} toward it)`);
+  }
+  // the colours: summersweet and the laurels white with pale green buds, 'Ruby Spice' pink,
+  // Texas mountain laurel violet with darker buds and a white mark on some flowers
+  const tx=racemeShapes('texasmountainlaurel',{scale:3});
+  assert(tx.eyes.length>=tx.cores.length*2, `Texas mountain laurel: ${tx.eyes.length} white marks`);
+  assert(colorParts(tx.L.budCol)[0]<colorParts(tx.S.bloom)[0], 'Texas mountain laurel: darker buds');
+  assert(colorParts(plantDef('summersweet','rubyspice').sea.Summer.bloom)[1]<colorParts(plantDef('summersweet',null).sea.Summer.bloom)[1]-30, "'Ruby Spice' is pink");
+  // 'Otto Luyken' carries smaller candles than the species
+  const med=a=>{ const s=a.map(c=>c[3]).sort((x,y)=>x-y); return s[s.length>>1]; };
+  assert(med(racemeShapes('cherrylaurel.ottoluyken',{scale:3}).cores)<med(racemeShapes('cherrylaurel',{scale:3}).cores)*0.75, "'Otto Luyken': smaller candles");
+  // cherry laurel's run along each shoot: more spikes than flowering tips
+  assert(racemeShapes('cherrylaurel',{scale:3}).cores.length>racemeShapes('summersweet',{scale:3}).cores.length*1.6, 'cherry laurel: several candles a shoot');
+});
+
+test("a Portuguese laurel's candles lean out with the side of the shrub they are on", () => {
+  const r=racemeShapes('portugueselaurel',{scale:3});
+  const side=r.cores.filter(c=>Math.abs(c[1])>20), out=side.filter(c=>Math.sign(c[1])*Math.cos(c[5])>0.1).length;
+  assert(side.length>=6 && out>=side.length*0.8, `${out} of ${side.length} candles on its sides lean out`);
+  const sw=racemeShapes('summersweet',{scale:3});
+  const sside=sw.cores.filter(c=>Math.abs(c[1])>12), sout=sside.filter(c=>Math.sign(c[1])*Math.cos(c[5])>0.1).length;
+  assert(sout<sside.length*0.6, `summersweet's stand up (${sout} of ${sside.length} lean out)`);
+});
+
+test('a raceme far out is a few flowers a spike, with no highlights or marks', () => {
+  for (const ref of RACEMES){
+    const far=racemeShapes(ref,{scale:0.5}), near=racemeShapes(ref,{scale:3});
+    assertEqual(far.cores.length,near.cores.length,ref+': the same spikes');
+    assertEqual(far.flowers.length+far.buds.length,far.cores.length*8,ref+': eight shapes a spike far out');
+    assert(near.flowers.length+near.buds.length>far.cores.length*16, ref+': more close up');
+    assertEqual(far.eyes.length,0,ref+': no marks far out');
+  }
+});
+
+test('the raceme shrubs stay in their sprite box; other racemes keep the ladder', () => {
+  for (const ref of RACEMES){
+    const [k,v0]=ref.split('.'), b=plantDrawBox(plantDef(k,v0||null),k,1);
+    for (const sc of [1,3]) for (const bl of [1,2/3,1/3]) for (let s=1;s<=4;s++){
+      const {ell,str}=trussShapes(ref,{bloom:bl,seed:s*977,scale:sc});
+      for (const e of ell){ const rr=Math.max(e[3],e[4]), ex=e[5] ? rr : e[3], ey=e[5] ? rr : e[4];
+        assert(Math.abs(e[1])+ex<=b.halfW && e[2]-ey>=-b.top && e[2]+ey<=b.bot, `${ref} x${sc} b${bl.toFixed(2)} seed ${s}: a shape outside its sprite box`); }
+      for (const s2 of str) for (const e of s2.ends) for (let i=0;i<e.length;i+=2)
+        assert(Math.abs(e[i])<=b.halfW && e[i+1]>=-b.top && e[i+1]<=b.bot, `${ref} seed ${s}: a line outside its sprite box`);
+    }
+  }
+  const real=cymeRacemeB, realB=cymeBloom, was=SHRUB_HABIT.on; let calls=0, heads=0;
+  cymeRacemeB=function(){ calls++; return real.apply(this,arguments); };
+  cymeBloom=function(){ heads++; return realB.apply(this,arguments); };
+  try {
+    trussShapes('summersweet'); trussShapes('texasmountainlaurel'); assert(calls>0,'the habit renderer draws spikes');
+    calls=0; heads=0;
+    for (const k of ['pieris','salal','loworegongrape','vinehillmanzanita']){
+      assert(!plantDef(k,null).look.headForm, k+': no head form'); trussShapes(k); }
+    assertEqual(calls+heads,0,'pieris, salal, Oregon grape and manzanita keep their racemes');
+    SHRUB_HABIT.on=false; calls=0;
+    const r=trussShapes('summersweet');
+    assertEqual(calls,0,'the classic renderer does not'); assert(r.ell.length>0,'and still draws the shrub');
+  } finally { cymeRacemeB=real; cymeBloom=realB; SHRUB_HABIT.on=was; }
+});
+
 test("a deciduous shrub's new growth turns with it in fall; an evergreen's goes on flushing", () => {
   const tones=c=>SHRUB_TONES.map(t=>shade(c,t));
   const has=(key,v,season,col)=>{ const m=ellipsesByFill(key,v,season,1), calls=plantDrawCalls(key,v,season,4242,1);

@@ -49,6 +49,18 @@ recognise its bloom from the drawing?
   (`headForm:'azalea'`). Skimmia and mountain laurel keep the shared truss
   (`docs/shrub-flower-audit/rhododendron.png`, `swamp-azalea.png`). Not
   changed: the catalog gives swamp azalea as 10 ft tall where MBG gives 3-5 ft.
+- **0.9.225, candles and grape clusters** (cause 4 below). Summersweet,
+  'Hummingbird' and 'Ruby Spice' carry one slender candle at each flowering
+  tip, cherry laurel three fat upright candles along each shoot ('Otto Luyken'
+  smaller ones), Portuguese laurel long candles held up and out with the side
+  of the shrub, and Texas mountain laurel hanging bunches of violet pea flowers
+  with darker buds at their ends and a white mark on some flowers
+  (`headForm:'candle'` and `'grape'`). Each opens from its base, so the end is
+  still in bud. Pieris, salal, low Oregon grape and Vine Hill manzanita keep
+  their racemes (`docs/shrub-flower-audit/summersweet.png`,
+  `cherry-laurel.png`, `portuguese-laurel.png`, `texas-mountain-laurel.png`,
+  `racemes-closeup.png`). At garden scale the laurels' flowers are small round
+  marks, not the open cups of the real plant.
 
 The grades below are the audit as it was taken on 0.9.215.
 
@@ -192,7 +204,7 @@ they can be fixed a few at a time rather than one by one.
 3. **Fixed in 0.9.220 for forsythia.** **Flowers along the stems are capped at about 120 a shrub** (the `bareStem`
    and `stemAxil` pass, `draw.js:17671`). Forsythia needs ten times that, bigger.
    Spicebush and winter jasmine pass under the cap.
-4. **A raceme is a ladder of spaced bells** (`draw.js:17704`: 10 flowers along
+4. **Fixed in 0.9.225.** **A raceme is a ladder of spaced bells** (`draw.js:17704`: 10 flowers along
    18 units, bell-shaped by default). Summersweet, cherry laurel, Portuguese
    laurel and Texas mountain laurel have dense candles or grape clusters, and
    the two laurels have open cup flowers, not bells. Sweetspire, pieris and the

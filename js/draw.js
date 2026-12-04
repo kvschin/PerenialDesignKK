@@ -10217,6 +10217,7 @@ function cymeHeadB(x,y,R,form,T,eye,bud,k,L,stalkCol,fine){
   if (form==='compound'){ cymeCompoundB(x,y,R,T,k,L,fine); return; }
   if (form==='truss'){ cymeTrussB(x,y,R,T,eye,k,L,fine); return; }
   if (form==='azalea'){ cymeAzaleaB(x,y,R,T,eye,k,L,fine); return; }
+  if (form==='candle'||form==='grape'){ cymeRacemeB(x,y,R,T,eye,bud,k,L,fine,form==='grape'); return; }
   const dome=form==='dome';
   const rx=R*(dome?0.95:1), ry=R*(dome ? (L.headAspect||0.78) : (L.headFlat||0.46));
   // the underside in the leaves' shadow, the body a little inside the florets,
@@ -10335,6 +10336,40 @@ function cymeAzaleaB(x,y,R,T,eye,k,L,fine){
         fbLine(5,sc,0.3,ex,ey,ex+Math.cos(sa+0.15*q)*sl*0.55,ey+Math.sin(sa+0.15*q)*sl*0.55,sx,sy);
         fbEllipse(6,shade(sc,-30),sx,sy,0.34,0.28,0);
       }
+    }
+  }
+}
+// a raceme seen at garden scale (headForm 'candle' or 'grape' on a raceme
+// style): a spike of small flowers along one axis, either standing up from the
+// twig (summersweet, the laurels) or hanging from it (Texas mountain laurel).
+// Its core is in shade under the flowers; the flowers open from the base, so
+// the end of the spike is still in bud (budCol). T as cymeHeadB.
+function cymeRacemeB(x,y,R,T,eye,bud,k,L,fine,hang){
+  const coarse=fine===false, core=mixCol(T[0],T[2],0.45);
+  const h1=(k*0.618034)%1, h2=(k*0.377)%1;
+  // a spike on the side of the shrub leans out with it (racemeOut)
+  const out=(L.racemeOut||0)*Math.max(-1,Math.min(1,x/40))*(hang ? -1 : 1);
+  const a=(hang ? Math.PI/2 : -Math.PI/2)+(h1-0.5)*(L.racemeLean||0.3)+out, c=Math.cos(a), s=Math.sin(a);
+  const len=R*2*(0.82+h2*0.36), W=len*(L.racemeW||0.2);
+  const bx=x-c*R*0.2, by=hang ? y-R*0.25 : y+R*0.5, nx=-s, ny=c;
+  fbEllipse(1,core,bx+c*len*0.45,by+s*len*0.45,len*0.5,W*(hang ? 0.55 : 0.7)*0.62,a);
+  const m=coarse ? 8 : Math.round(Math.min(30,10+len*1.2)), rf=W*(coarse ? 0.44 : 0.34);
+  const buds=L.budShare===undefined ? (hang ? 0.18 : 0.22) : L.budShare;
+  const lx=nx*LIT.x+ny*LIT.y, la=c*LIT.x+s*LIT.y;
+  for (let i=0;i<m;i++){
+    const t=(i+0.5)/m;
+    // a candle narrows to its tip; a grape cluster is widest where it hangs from
+    const taper=hang ? 1-0.72*t : 1-0.55*Math.pow(t,1.5);
+    const side=(((i*0.618034+k*0.29)%1)-0.5)*2;
+    const w=W*taper*0.5, px=bx+c*len*t+nx*side*w, py=by+s*len*t+ny*side*w;
+    const l=side*lx*0.9+(t-0.5)*la*0.5+(((i*0.37+k*0.11)%1)-0.5)*0.5;
+    const ti=l>0.35 ? 5 : l>0.05 ? 4 : l>-0.3 ? 3 : 2;
+    if (t>1-buds){ fbEllipse(3,bud||T[1],px,py,rf*0.62*taper+0.2,rf*0.56*taper+0.2,0); continue; }
+    const r=rf*(0.75+taper*0.35);
+    fbEllipse(3,T[Math.max(1,ti-1)],px,py,r,r*0.88,0);
+    if (!coarse){
+      fbEllipse(4,T[ti],px+LIT.x*r*0.2,py+LIT.y*r*0.18,r*0.7,r*0.6,0);
+      if (eye && ((i*0.618034+k*0.53)%1)<0.45) fbEllipse(5,eye,px+(hang ? 0 : -r*0.1),py-r*0.25,r*0.26,r*0.2,0);
     }
   }
 }
@@ -18076,6 +18111,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
               flo(ctx,tx2+Math.cos(a)*rr,ty2-cr*0.35+Math.sin(a)*rr*0.28,1.55,
                 shade(S.bloom,(rnd()-0.5)*10),{squash:0.9}); }
           });
+        } else if (sh && L.headForm && (L.bloomStyle==='raceme'||L.bloomStyle==='pendantRaceme')){
+          // a raceme drawn as a whole spike at each flowering tip (cymeRacemeB)
+          cymeBloom(ctx,heads,L,S.bloom,S.eye,L.budCol||S.eye,seed,L.stalkCol||shade(S.fol||'#5d6b45',-22),S.fol);
         } else if (['raceme','droopingRaceme','pendantRaceme','shortSpike'].includes(L.bloomStyle)){
           const n=L.flowerN||10, down=L.bloomStyle==='droopingRaceme'||L.bloomStyle==='pendantRaceme';
           // on the habit renderer a big shrub carries proportionately bigger racemes
