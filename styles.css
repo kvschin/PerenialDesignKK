@@ -353,12 +353,16 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
    his box (.menu-peek) ends exactly on it and CLIPS there, so whatever moves
    inside (the rise, the duck) goes behind the ledge rather than showing below
    the button; the negative insets leave room above and to the sides for the
-   shadow and the swaying flower. The drawing is 340/360 as tall as it is wide
-   and the bottom 7% of its width hangs below the box, which hides the icon's
-   own ledge bar (the bottom 3.5% of the drawing), so what shows is .8744 of his
-   width. The band between the title and the button must hold that and 2px:
-   the tagline's min-height reserves it, less the tagline's margin (16px) and
-   the shell's row gap (22px); where the tagline is hidden the title block's
+   shadow, the swaying flower and the spring hat's brim. The box is his HEAD:
+   670 px of the icon's 1044 px drawing, from x 172 and y 318, so what shows is
+   .8744 of its width (the ledge is at y 904 of the drawing). Every layer of
+   every season is one canvas, x 8 to 948 and y 294 to 956 of the drawing
+   (wider for the brim, taller for the winter seedhead), set over the box by
+   the three numbers on the img rule: -164/670 left, 940/670 wide, and -24/670
+   up (a margin, because a margin's percentage is of the WIDTH). The band
+   between the title and the button must hold .8744 of his width and 2px: the
+   tagline's min-height reserves it, less the tagline's margin (16px) and the
+   shell's row gap (22px); where the tagline is hidden the title block's
    padding does. Change one of those and the band no longer fits him. */
 .menu-shell{--peek-w:136px;--peek-r:30px}
 .menu-card{position:relative}
@@ -366,27 +370,49 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
   height:calc(var(--peek-w)*.8744);pointer-events:none;user-select:none;-webkit-user-select:none;
   clip-path:inset(-40% -40% 0 -40%);filter:drop-shadow(0 4px 8px rgba(0,0,0,.28))}
 .menu-peek-lean,.menu-peek-rise{position:absolute;inset:0}
-.menu-peek img{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
-/* the pivot is where the stem leaves his hair, in the drawing's own box */
-.menu-peek-flower{transform-origin:55.97% 36.55%;will-change:transform}
-.menu-title-block .menu-tagline{max-width:calc(100% - var(--peek-w) - var(--peek-r) - 18px);
+.menu-peek img{position:absolute;left:-24.478%;top:0;margin-top:-3.582%;width:140.299%;height:auto;display:block}
+.menu-peek img[hidden]{display:none}
+/* the flower turns where its stem leaves his hair or hat, which is set for
+   each season from PEEK_ART (screens.js); the hat tips from its right brim */
+.menu-peek-flower{will-change:transform}
+.menu-peek-hat{transform-origin:99.47% 70.54%}
+.menu-peek-wink{opacity:0}
+.menu-peek.winking .menu-peek-wink{opacity:1}
+/* The tagline keeps clear of the spring hat's brim too, which reaches 23% of
+   his width to the left of his head, so the text does not move with the season. */
+.menu-title-block .menu-tagline{max-width:calc(100% - var(--peek-w)*1.231 - var(--peek-r) - 12px);
   min-height:calc(var(--peek-w)*.8744 + 2px - 16px - 22px)}
 /* He peeks up from behind the ledge each time the menu appears (a screen that
    is shown again goes from display:none, which starts the animation over), and
    answers the button he is looking over: up a little when it is hovered or
-   focused, ducking when it is pressed. Hover only where a pointer can hover, or
-   a tap would leave him standing up. Transform only, and none of it with less
+   focused, ducking when it is pressed. In spring he lifts his hat to it, and in
+   summer he lowers his sunglasses and looks over them. When the border turns
+   to another season he ducks (.peek-duck), changes behind the ledge, and the
+   class coming off starts the peek-up again. .peek-wait holds the first peek-up
+   until his pictures have loaded. Hover only where a pointer can hover, or a
+   tap would leave him standing up. Transform only, and none of it with less
    motion. */
 :root:not([data-motion="reduce"]) .menu-peek-rise{animation:peekRise 780ms 380ms both}
+:root:not([data-motion="reduce"]) .menu-peek.peek-wait .menu-peek-rise{animation-play-state:paused}
+:root:not([data-motion="reduce"]) .menu-peek.peek-duck .menu-peek-rise{animation:peekDuck 240ms cubic-bezier(.5,0,.75,0) both}
 :root:not([data-motion="reduce"]) .menu-peek-lean{transition:transform 240ms var(--ease-standard)}
-@media (hover:hover){ :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-lean{transform:translateY(-5%)} }
+:root:not([data-motion="reduce"]) .menu-peek-hat,
+:root:not([data-motion="reduce"]) .menu-peek-glasses{transition:transform 300ms var(--ease-standard)}
+@media (hover:hover){
+  :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-lean{transform:translateY(-5%)}
+  :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-hat{transform:translateY(-10%) rotate(-7deg)}
+  :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-glasses{transform:translateY(8%)} }
 :root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-lean{transform:translateY(-5%)}
+:root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-hat{transform:translateY(-10%) rotate(-7deg)}
+:root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-glasses{transform:translateY(8%)}
 :root:not([data-motion="reduce"]) #btnDesign:active~.menu-peek .menu-peek-lean{transform:translateY(16%);transition-duration:110ms}
+/* from 106%: the winter seedhead stands a little above his box */
 @keyframes peekRise{
-  0%{transform:translateY(100%);animation-timing-function:cubic-bezier(.2,.75,.3,1)}
+  0%{transform:translateY(106%);animation-timing-function:cubic-bezier(.2,.75,.3,1)}
   58%{transform:translateY(-6%);animation-timing-function:ease-in-out}
   80%{transform:translateY(1.5%);animation-timing-function:ease-in-out}
   100%{transform:none}}
+@keyframes peekDuck{to{transform:translateY(106%)}}
 .menu-action{min-height:94px;width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;
   padding:9px 16px 9px 9px;border-radius:var(--radius-panel);border:1.5px solid var(--border-quiet);
   background:linear-gradient(180deg,rgba(var(--paper-rgb),.80),rgba(var(--paper-rgb),.90));color:var(--text-primary);text-align:left;

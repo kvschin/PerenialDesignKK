@@ -39,7 +39,7 @@
    subpath — GitHub Pages serves this from /PerenialDesignKK/. */
 'use strict';
 
-const VERSION = '0.9.222';
+const VERSION = '0.9.223';
 const CACHE = 'seedhead-v' + VERSION;
 /* The app was Pocket Prairie until 0.9.173 and its caches were named for it.
    Activation retires those too, or every returning visitor would keep the last
@@ -92,8 +92,20 @@ const PRECACHE = [
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
-  './icons/title-peek.webp',
-  './icons/title-peek-flower.webp',
+  // the kid over Your gardens: a kid and a flower a season, the spring hat, the
+  // summer glasses and two winks (PEEK_ART, screens.js)
+  './icons/peek-spring.webp',
+  './icons/peek-spring-flower.webp',
+  './icons/peek-spring-hat.webp',
+  './icons/peek-summer.webp',
+  './icons/peek-summer-flower.webp',
+  './icons/peek-summer-glasses.webp',
+  './icons/peek-fall.webp',
+  './icons/peek-fall-flower.webp',
+  './icons/peek-winter.webp',
+  './icons/peek-winter-flower.webp',
+  './icons/peek-wink.webp',
+  './icons/peek-winter-wink.webp',
   /* ---- plant photographs ----
      Every photograph declared in js/plants.js belongs in this list, and a test
      asserts it (see "every plant photograph is precached"). That is not

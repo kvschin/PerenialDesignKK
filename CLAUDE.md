@@ -238,24 +238,55 @@ and a picture moving when its screen goes away is put back at rest at once.
 `ff-accel-check.cjs --menu` has a hover phase: the title canvas stayed
 accelerated, the steps' median 0ms and p95 3ms in Firefox.
 **The kid from the app icon peeks over Your gardens** (0.9.219; `.menu-peek`,
-`swayPeekFlower`, `PEEK_SWAY_DEG`; `icons/title-peek.webp` and
-`icons/title-peek-flower.webp`, the icon's drawing cut in two where the stem
-leaves his hair, both precached). The top of that button is his ledge: his box
+`swayPeekFlower`, `PEEK_SWAY_DEG`). The top of that button is his ledge: his box
 ends on it and CLIPS there (a `clip-path` whose bottom inset is 0), so he rises
-and ducks behind it and never shows below the button. The tagline wraps beside
-him in the original Fraunces, and its `min-height` reserves the band he needs
-(`.8744` of his width: the drawing's 340/360 less the 7% hung below the ledge;
-the title block's padding where the tagline is hidden; he is hidden under 520px
-tall). Three wrappers, one movement each: he peeks up when the menu appears (a
-CSS animation, replayed because a shown screen leaves `display:none`); he leans
-up when Your gardens is hovered or focused and ducks while it is pressed
+and ducks behind it and never shows below the button. The box is his HEAD: 670
+px of the icon's 1044 px drawing from x 172, y 318, and the ledge is at y 904
+of it, so `.8744` of his width shows. The tagline wraps beside him in the
+original Fraunces, and its `min-height` reserves that band (the title block's
+padding where the tagline is hidden; he is hidden under 520px tall). Three
+wrappers, one movement each: he peeks up when the menu appears (a CSS
+animation, replayed because a shown screen leaves `display:none`); he leans up
+when Your gardens is hovered or focused and ducks while it is pressed
 (`#btnDesign:hover~.menu-peek`, which is why he comes AFTER the buttons in the
 markup); and his flower, a layer pivoting at the stem, leans up to about 6° in
 the border's own gust at his place on the screen, written from `menuRender`
 only on frames it draws and only when the angle moves a tenth of a degree
-(about 22 writes a second). None of it with less motion. He is decoration:
-`aria-hidden`, empty alt, no pointer. Firefox kept the title canvas accelerated
-(`ff-accel-check --menu`, 572 frames) and WebKit draws both WebP layers. A
+(about 22 writes a second). **He dresses for the border's season** (0.9.223;
+`PEEK_ART`, `dressPeek`, `applyPeekArt`, `winkPeek`, `PEEK_WINK`, screens.js;
+`icons/peek-*.webp`, twelve files, 203KB, all precached), from six drawings
+she made on the icon's own canvas, his face on the same pixels in each: a sun
+hat and the coneflower in bud in spring, sunglasses and the flower out in
+summer, leaves in his hair and the flower gone to seed in fall, a knit hat and
+snow on the seedhead in winter. Each season is a kid and a flower layer; spring
+adds the HAT as a layer (what the hat drawing changed from the no-hat one), which
+he lifts to Your gardens (from its right brim), and summer the GLASSES (what the
+sunglasses drawing changed from the icon), which he lowers to look over them.
+Her wink drawing changed only the eyes, so the wink is that patch over the face:
+one patch for spring and fall, one cut round the winter hat and its hair, none
+in summer. Every layer is ONE canvas (x 8 to 948, y 294 to 956 of the drawing:
+wider for the brim, taller for the winter seedhead), set over the box by the
+`.menu-peek img` rule, so nothing moves with the season; `img[hidden]` needs its
+own `display:none`, since that rule says `display:block`. The tagline's
+`max-width` keeps clear of the brim (23% of his width left of his head) in every
+season, so the text does not reflow when the border turns. A season change
+(`setMenuSeason` calls `dressPeek`) is a duck (`.peek-duck`, 240ms) and a change
+behind the ledge; taking the class off restarts the peek-up, delay and all, and
+a season asked for while he is down is the one he comes back in. With less
+motion, or off the menu, the pictures simply change; the first dressing holds
+the peek-up until they have loaded (`.peek-wait`). He winks on the border's own
+frames, a few seconds after the menu appears and then every 16 to 30 seconds,
+for 340ms. The layers were cut by a script that floods each flower from its
+head and never past a cut across the stem (spring's cut is where the stem
+leaves the HAT, and it keeps only pixels the hat drawing shows), clears the
+faint dust her eraser left, and checks that the layers stack back into each
+drawing: every season within a soft edge pixel. One curl of the no-hat drawing
+pokes out beside the crown where the hat drawing has sky, and a layer cannot
+hide what is under it, so the spring kid leaves that curl out (383 pixels,
+showing only as a missing curl while the hat is lifted). None of the motion
+with less motion. He is decoration: `aria-hidden`, empty alt, no pointer.
+Firefox kept the title canvas accelerated (`ff-accel-check --menu`, 578
+frames), and WebKit draws every season's layers in place. A
 **key** (`#menuKey`) names the six plants that carry most of the border, each
 row opening the Plant Library at that plant (`openPlantLibraryAt`), beside four
 season dots that turn the border by hand (`setMenuSeason`; the choice is

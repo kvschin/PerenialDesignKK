@@ -173,11 +173,18 @@ if ('serviceWorker' in navigator)
            one movement each: the lean answers the button, the rise is his
            peek-up when the menu appears, and the flower is a layer of its own
            that sways in the border's wind (swayPeekFlower, screens.js).
+           He dresses for the border's season, so every layer's picture is set
+           by dressPeek (screens.js, PEEK_ART), not here: the wink, the spring
+           hat and the summer glasses are layers of their own, shown only in
+           the seasons that have them. Stacked in this order, flower on top.
            Decoration only: no alt text, and no pointer, so a tap on him is a
            tap on the button. -->
-      <span class="menu-peek" aria-hidden="true"><span class="menu-peek-lean"><span class="menu-peek-rise">
-        <img class="menu-peek-kid" src="icons/title-peek.webp" width="360" height="340" alt="" draggable="false" decoding="async">
-        <img class="menu-peek-flower" id="menuPeekFlower" src="icons/title-peek-flower.webp" width="360" height="340" alt="" draggable="false" decoding="async">
+      <span class="menu-peek" id="menuPeek" aria-hidden="true"><span class="menu-peek-lean"><span class="menu-peek-rise">
+        <img class="menu-peek-kid" id="menuPeekKid" width="505" height="356" alt="" draggable="false" decoding="async">
+        <img class="menu-peek-wink" id="menuPeekWink" width="505" height="356" alt="" draggable="false" decoding="async" hidden>
+        <img class="menu-peek-hat" id="menuPeekHat" width="505" height="356" alt="" draggable="false" decoding="async" hidden>
+        <img class="menu-peek-glasses" id="menuPeekGlasses" width="505" height="356" alt="" draggable="false" decoding="async" hidden>
+        <img class="menu-peek-flower" id="menuPeekFlower" width="505" height="356" alt="" draggable="false" decoding="async">
       </span></span></span>
     </div>
     <!-- The key: what is planted in the border behind the menu, named the way a

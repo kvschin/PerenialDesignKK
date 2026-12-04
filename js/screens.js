@@ -3907,6 +3907,7 @@ function setMenuSeason(season, remember){
      and the first paint of a visit already has the season's colour. */
   document.documentElement.style.setProperty('--menu-accent',MENU_SCENES[season].accent);
   syncMenuSeasonChrome();
+  dressPeek(season);       // the kid over Your gardens changes with it
 }
 /* Opening the app starts on the season after the last one shown, so the next
    visit carries on from there. Within a visit the border turns on its own
@@ -4298,6 +4299,7 @@ function menuRender(t){
   menuDrawnSig=sig;
   menuDrawBorder(b,t,menuShadeA,still);
   swayPeekFlower(still || !target ? null : t);
+  winkPeek(still || !target ? null : t);
   if (menuFade){
     const e=Math.min(1,Math.max(0,(t-menuFade.t0)/menuFade.ms));
     if (e<1 && menuFadeCv){
@@ -4326,13 +4328,110 @@ function swayPeekFlower(t){
   if (t!=null){
     if (P.vw!==VW || P.vh!==VH || !(P.x>=0)){   // measured once a window size, not per frame
       const r=typeof P.el.getBoundingClientRect==='function' ? P.el.getBoundingClientRect() : null;
-      if (r && r.width>0){ P.x=r.left+r.width*.56; P.vw=VW; P.vh=VH; } else P.x=VW*.5;
+      const art=PEEK_ART[peek.season], px=art ? art.pivot[0]/100 : .56;
+      if (r && r.width>0){ P.x=r.left+r.width*px; P.vw=VW; P.vh=VH; } else P.x=VW*.5;
     }
     const k=(.62*Math.sin(t*.0011-P.x*.0026)+.38*Math.sin(t*.0017+1.3))*.042;
     deg=Math.round(-k*PEEK_SWAY_DEG*10)/10;
   }
   if (deg===P.deg) return;
   P.deg=deg; P.el.style.transform=deg ? 'rotate('+deg+'deg)' : '';
+}
+/* He dresses for the border's season (0.9.223): a sun hat and the coneflower
+   in bud in spring, sunglasses and the flower out in summer, leaves in his hair
+   and the flower gone to seed in fall, a knit hat and snow on the seedhead in
+   winter. Each season is a kid and a flower, icons/peek-<season>.webp and
+   -flower.webp, cut from her drawings onto one canvas, so nothing about where
+   he stands changes with the season. `pivot` is where the flower's stem leaves
+   his hair or hat, in that canvas (the flower's transform-origin). Spring has
+   the hat as a layer of its own, which he lifts to Your gardens, and summer the
+   glasses, which he lowers; the rest of the hover is CSS. `wink` is the layer
+   of her winking drawing's eyes that fits the season: one for every face the
+   hats leave showing whole, one cut round the winter hat and its hair. Summer
+   has none: he does not wink behind sunglasses. */
+const PEEK_ART={
+  Spring:{pivot:[54.89,27.95], hat:'icons/peek-spring-hat.webp', wink:'icons/peek-wink.webp'},
+  Summer:{pivot:[57.34,38.52], glasses:'icons/peek-summer-glasses.webp'},
+  Fall:{pivot:[56.06,35.35], wink:'icons/peek-wink.webp'},
+  Winter:{pivot:[55.64,29.31], wink:'icons/peek-winter-wink.webp'},
+};
+/* How long he hides to change (the duck is 240ms), how long to wait for the
+   new pictures before coming up anyway, and the wink: the first a few seconds
+   after the menu appears, then one every 16 to 30 seconds, held 340ms. */
+const PEEK_DUCK_MS=250, PEEK_LOAD_MS=800;
+const PEEK_WINK={FIRST:5000, GAP:16000, JITTER:14000, MS:340};
+const peek={season:'', want:'', duck:false, gen:0, els:null, winking:false, winkAt:0, winkUntil:0};
+function peekEls(){
+  const E=peek.els;
+  if (E && E.root.isConnected) return E;
+  const root=$('menuPeek'); if (!root) return null;
+  peek.els={root, kid:$('menuPeekKid'), wink:$('menuPeekWink'), hat:$('menuPeekHat'),
+    glasses:$('menuPeekGlasses'), flower:$('menuPeekFlower')};
+  return peek.els;
+}
+// Set every layer's picture for a season; resolves once they can be drawn.
+function applyPeekArt(season){
+  const E=peekEls(), A=PEEK_ART[season]; if (!E || !A) return Promise.resolve();
+  const s=season.toLowerCase(), used=[];
+  const put=(img,src)=>{
+    if (!img) return;
+    if (!src){ img.hidden=true; return; }
+    if (img.getAttribute('src')!==src) img.setAttribute('src',src);
+    img.hidden=false; used.push(img);
+  };
+  put(E.kid,'icons/peek-'+s+'.webp'); put(E.flower,'icons/peek-'+s+'-flower.webp');
+  put(E.hat,A.hat); put(E.glasses,A.glasses); put(E.wink,A.wink);
+  if (E.flower) E.flower.style.transformOrigin=A.pivot[0]+'% '+A.pivot[1]+'%';
+  E.root.dataset.season=season;
+  peek.season=season; peekFlower.x=NaN;        // the wind is read at the new pivot
+  setPeekWink(false); peek.winkAt=0;
+  return Promise.all(used.map(img=>Promise.resolve(typeof img.decode==='function' ? img.decode() : null).catch(()=>{})));
+}
+function peekLoaded(p){ return Promise.race([p, new Promise(r=>setTimeout(r,PEEK_LOAD_MS))]); }
+/* Called by setMenuSeason. The first time, and whenever nobody would see the
+   change (less motion, or the menu not on screen), the pictures simply change;
+   the first time also holds the peek-up until they have loaded (.peek-wait).
+   On screen he ducks behind the ledge, changes there, and comes back up: taking
+   .peek-duck off restarts the peek-up, delay and all. A season asked for while
+   he is down is the one he comes back in. */
+function dressPeek(season){
+  const E=peekEls(); if (!E || !PEEK_ART[season]) return;
+  peek.want=season;
+  if (peek.duck) return;
+  if (season===peek.season) return;
+  const gen=++peek.gen;
+  if (!peek.season || reducedMotion() || !screenOpen('menuScreen')){
+    const first=!peek.season;
+    if (first) E.root.classList.add('peek-wait');
+    peekLoaded(applyPeekArt(season)).then(()=>{ if (gen===peek.gen) E.root.classList.remove('peek-wait'); });
+    return;
+  }
+  peek.duck=true; setPeekWink(false);
+  E.root.classList.add('peek-duck');
+  setTimeout(()=>{
+    peekLoaded(applyPeekArt(peek.want)).then(()=>{
+      if (gen!==peek.gen) return;
+      peek.duck=false; E.root.classList.remove('peek-duck');
+      if (peek.want!==peek.season) dressPeek(peek.want);
+    });
+  },PEEK_DUCK_MS);
+}
+function setPeekWink(on){
+  if (peek.winking===on) return;
+  peek.winking=on;
+  const E=peek.els; if (E && E.root) E.root.classList.toggle('winking',on);
+}
+/* Now and then he winks, on the border's own frames: `t` null (less motion, or
+   the menu not on screen) stops a wink and starts the count again. */
+function winkPeek(t){
+  const A=PEEK_ART[peek.season];
+  if (t==null || !A || !A.wink || peek.duck){ setPeekWink(false); peek.winkAt=0; return; }
+  if (!peek.winkAt){ peek.winkAt=t+PEEK_WINK.FIRST+Math.random()*PEEK_WINK.JITTER*.4; return; }
+  if (peek.winking){
+    if (t>=peek.winkUntil){ setPeekWink(false); peek.winkAt=t+PEEK_WINK.GAP+Math.random()*PEEK_WINK.JITTER; }
+    return;
+  }
+  if (t>=peek.winkAt){ setPeekWink(true); peek.winkUntil=t+PEEK_WINK.MS; }
 }
 
 /* ---- the menu's own chrome: the key, the season dots, the entry art ---- */

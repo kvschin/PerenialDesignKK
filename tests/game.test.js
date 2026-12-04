@@ -15702,35 +15702,59 @@ test('the three screens the menu opens share one header, with the way back in it
 });
 
 /* 0.9.219: the kid from the app icon peeks over Your gardens on the title
-   screen, his flower swaying in the border's wind. */
+   screen, his flower swaying in the border's wind. 0.9.223: he dresses for the
+   border's season, in layers cut from her drawings. */
 test('the title kid is decoration, moves only with motion on, and his flower leans in the border wind', () => {
   const html = readRepoFile('index.html'), css = readRepoFile('styles.css'), sw = readRepoFile('sw.js');
   const cardAt = html.indexOf('class="menu-card"'), peekAt = html.indexOf('class="menu-peek"');
   assert(peekAt > html.indexOf('id="btnDesign"', cardAt) && peekAt < html.indexOf('class="menu-key"'),
     'he is in the menu card AFTER Your gardens, so #btnDesign:hover ~ .menu-peek can reach him');
-  const peek = html.slice(peekAt, html.indexOf('</span></span></span>', peekAt));
-  assert(/^class="menu-peek" aria-hidden="true"/.test(peek), 'he is hidden from a screen reader');
-  const imgs = peek.match(/<img[^>]*>/g) || [];
-  assertEqual(imgs.length, 2, 'the kid and his flower, as two layers');
-  imgs.forEach(i => assert(/alt=""/.test(i) && /width="360" height="340"/.test(i), 'each is the whole drawing\'s box, with no alt text: ' + i));
-  assert(/id="menuPeekFlower"/.test(imgs[1]), 'the flower is the layer the wind turns');
-  ['icons/title-peek.webp', 'icons/title-peek-flower.webp'].forEach(f => {
+  const peekHtml = html.slice(peekAt, html.indexOf('</span></span></span>', peekAt));
+  assert(/^class="menu-peek" id="menuPeek" aria-hidden="true"/.test(peekHtml), 'he is hidden from a screen reader');
+  const imgs = peekHtml.match(/<img[^>]*>/g) || [];
+  assertEqual(imgs.map(i => (i.match(/id="(\w+)"/) || [])[1]).join(),
+    'menuPeekKid,menuPeekWink,menuPeekHat,menuPeekGlasses,menuPeekFlower', 'his layers, stacked kid first and flower on top');
+  imgs.forEach(i => {
+    assert(/alt=""/.test(i) && /width="505" height="356"/.test(i), 'each is the whole canvas, with no alt text: ' + i);
+    assert(!/\ssrc=/.test(i), 'no picture in the markup: the season sets every one (' + i + ')');
+  });
+  imgs.slice(1, 4).forEach(i => assert(/\shidden>$/.test(i), 'the wink, hat and glasses start hidden: ' + i));
+  // every picture any season asks for is in the repository and precached, and the old pair is gone
+  const files = new Set();
+  for (const s of SEASONS) {
+    const A = PEEK_ART[s]; assert(A && A.pivot.length === 2, s + ' has its art');
+    files.add('icons/peek-' + s.toLowerCase() + '.webp'); files.add('icons/peek-' + s.toLowerCase() + '-flower.webp');
+    ['hat', 'glasses', 'wink'].forEach(k => A[k] && files.add(A[k]));
+  }
+  assertEqual(files.size, 12, 'four kids, four flowers, a hat, a pair of glasses and two winks');
+  files.forEach(f => {
     assert(readRepoFile(f).length > 1000, f + ' is in the repository');
     assert(sw.includes("'./" + f + "'"), f + ' is precached, or the menu loses him offline');
   });
+  assert(!/title-peek/.test(sw + html + readRepoFile('js/screens.js')), 'the 0.9.219 pictures are not asked for any more');
   // never takes a tap, and clips at the ledge (bottom inset 0) but not above or beside it
   const rule = css.slice(css.indexOf('.menu-peek{'), css.indexOf('}', css.indexOf('.menu-peek{')));
   assert(/pointer-events:none/.test(rule) && /clip-path:inset\(-40% -40% 0 -40%\)/.test(rule), 'no pointer, and clipped at the button\'s top edge');
-  // what shows of him is his height less the 7% of his width that hangs below the ledge
-  assert(Math.abs(340 / 360 - 0.07 - 0.8744) < 1e-4, 'the .8744 in the CSS is the drawing\'s own shape');
+  // the box is his head, 670 px of her 1044 px drawing from x 172, y 318, and the
+  // ledge is at y 904 of it: .8744 of the box's width shows
+  assert(Math.abs((904 - 318) / 670 - 0.8744) < 1e-3, 'the .8744 in the CSS is where the ledge falls in her drawing');
   assert(/height:calc\(var\(--peek-w\)\*\.8744\)/.test(rule), 'his box is that tall');
+  // every layer is the canvas x 8 to 948, y 294 to 956 of her drawing, set over the box
+  const img = css.slice(css.indexOf('.menu-peek img{'), css.indexOf('}', css.indexOf('.menu-peek img{')));
+  const pct = v => (v * 100).toFixed(3) + '%';
+  assert(img.includes('left:' + pct((8 - 172) / 670)) && img.includes('width:' + pct(940 / 670)) &&
+    img.includes('margin-top:' + pct((294 - 318) / 670)), 'the layers register on his head: ' + img);
+  assert(css.includes('.menu-peek img[hidden]{display:none}'), 'a hidden layer is hidden, though the img rule says display:block');
   // every movement is behind the motion preference; the hover only where a pointer hovers
-  for (const m of css.matchAll(/animation:peekRise|\.menu-peek-lean\{transition|\.menu-peek \.menu-peek-lean\{transform/g)) {
+  const moves = [...css.matchAll(/animation:peek|animation-play-state|\.menu-peek-(?:lean|hat|glasses)\{transition|\.menu-peek-hat,|\.menu-peek \.menu-peek-(?:lean|hat|glasses)\{transform/g)];
+  assert(moves.length >= 12, 'the rise, the wait, the duck, the lean, the hat and the glasses: ' + moves.length);
+  for (const m of moves) {
     const line = css.slice(css.lastIndexOf('\n', m.index) + 1, m.index);
     assert(line.includes(':root:not([data-motion="reduce"])'), 'only with motion on: ' + line.trim().slice(0, 60));
   }
-  const hover = css.indexOf('#btnDesign:hover~.menu-peek');
-  assert(hover > 0 && css.slice(css.lastIndexOf('\n', hover) + 1, hover).startsWith('@media (hover:hover){'), 'the hover lean is in a (hover:hover) block');
+  const hoverBlock = css.slice(css.indexOf('@media (hover:hover){\n  :root:not([data-motion="reduce"]) #btnDesign:hover'), css.indexOf('#btnDesign:focus-visible~.menu-peek'));
+  ['lean', 'hat', 'glasses'].forEach(k => assert(hoverBlock.includes('#btnDesign:hover~.menu-peek .menu-peek-' + k), 'the ' + k + ' answers hover only where a pointer hovers'));
+  assert((css.match(/#btnDesign:hover~\.menu-peek/g) || []).length === 3, 'and nowhere else');
   const short = css.indexOf('@media (max-height:520px)');
   assert(css.slice(short, css.indexOf('\n}', short)).includes('.menu-peek{display:none}'), 'a phone on its side has no room for him');
   // the flower: the border's gust at his place, about six degrees at most, upright with less motion
@@ -15748,6 +15772,77 @@ test('the title kid is decoration, moves only with motion on, and his flower lea
   assertEqual(el.style.transform, '', 'with less motion, or off the menu, it stands upright');
   const screens = readRepoFile('js/screens.js');
   assert(/swayPeekFlower\(still \|\| !target \? null : t\)/.test(screens), 'menuRender passes null with motion reduced or the menu covered');
+  assert(/winkPeek\(still \|\| !target \? null : t\)/.test(screens), 'and to the wink the same');
+});
+
+test('the title kid dresses for the border\'s season, ducks to change, and winks now and then', () => {
+  const root = document.getElementById('menuPeek'), menu = document.getElementById('menuScreen');
+  const saved = { rm: globalThis.reducedMotion, season: menuSeason, held: menu.classList.contains('hidden'), random: Math.random };
+  const layer = id => document.getElementById(id);
+  const reset = () => { peek.duck = false; peek.gen++; root.classList.remove('peek-duck', 'peek-wait', 'winking'); peek.winking = false; };
+  try {
+    reset();
+    // each season's layers: its own kid and flower, the hat in spring, the glasses in summer, a wink but in summer
+    for (const s of SEASONS) {
+      applyPeekArt(s);
+      const lo = s.toLowerCase(), A = PEEK_ART[s];
+      assertEqual(layer('menuPeekKid').getAttribute('src'), 'icons/peek-' + lo + '.webp', s + ': his own kid');
+      assertEqual(layer('menuPeekFlower').getAttribute('src'), 'icons/peek-' + lo + '-flower.webp', s + ': his own flower');
+      assertEqual(layer('menuPeekFlower').style.transformOrigin, A.pivot[0] + '% ' + A.pivot[1] + '%', s + ': the flower turns where its stem leaves him');
+      assertEqual(layer('menuPeekHat').hidden, s !== 'Spring', s + ': the hat only in spring');
+      assertEqual(layer('menuPeekGlasses').hidden, s !== 'Summer', s + ': the glasses only in summer');
+      assertEqual(layer('menuPeekWink').hidden, s === 'Summer', s + ': no wink behind sunglasses');
+      assertEqual(peek.season, s);
+    }
+    assertEqual(PEEK_ART.Winter.wink !== PEEK_ART.Fall.wink && PEEK_ART.Spring.wink === PEEK_ART.Fall.wink, true,
+      'one wink fits every face the hats leave whole; winter has its own, cut round the hat');
+    // with less motion, or off the menu, the change is immediate
+    globalThis.reducedMotion = () => true; applyPeekArt('Fall');
+    dressPeek('Winter');
+    assertEqual(peek.season, 'Winter', 'with less motion he simply changes');
+    assert(!root.classList.contains('peek-duck') && !peek.duck, 'and does not duck');
+    globalThis.reducedMotion = () => false; menu.classList.add('hidden');
+    dressPeek('Spring');
+    assertEqual(peek.season, 'Spring', 'off the menu he simply changes too, as nobody is watching');
+    // on screen he ducks first, and changes behind the ledge (a timer the sandbox never runs)
+    menu.classList.remove('hidden');
+    dressPeek('Summer');
+    assert(peek.duck && root.classList.contains('peek-duck'), 'on screen he ducks');
+    assertEqual(peek.season, 'Spring', 'and has not changed yet');
+    dressPeek('Fall');
+    assertEqual(peek.want, 'Fall', 'a season asked for while he is down is the one he comes back in');
+    assert(/setTimeout\(\(\)=>\{\s*peekLoaded\(applyPeekArt\(peek\.want\)\)/.test(readRepoFile('js/screens.js')), 'the change is to the season wanted when he is down');
+    assert(/root\.classList\.remove\('peek-duck'\)/.test(readRepoFile('js/screens.js')), 'and taking the class off is what brings him back up');
+    reset();
+    assert(/dressPeek\(season\);/.test(readRepoFile('js/screens.js').slice(readRepoFile('js/screens.js').indexOf('function setMenuSeason'))), 'setMenuSeason dresses him');
+    // the wink: a few seconds after the menu appears, held a moment, then again 16 to 30 seconds on
+    Math.random = () => 0.5;
+    applyPeekArt('Fall'); winkPeek(null);
+    winkPeek(1000);
+    const first = peek.winkAt - 1000;
+    assert(first >= PEEK_WINK.FIRST && first <= PEEK_WINK.FIRST + PEEK_WINK.JITTER, 'the first is a few seconds in: ' + first);
+    winkPeek(peek.winkAt - 1); assert(!root.classList.contains('winking'), 'not before');
+    const at = peek.winkAt; winkPeek(at);
+    assert(root.classList.contains('winking') && peek.winking, 'he winks');
+    winkPeek(at + PEEK_WINK.MS - 1); assert(peek.winking, 'held for a moment');
+    winkPeek(at + PEEK_WINK.MS);
+    assert(!root.classList.contains('winking'), 'and opens his eye again');
+    const gap = peek.winkAt - (at + PEEK_WINK.MS);
+    assert(gap >= PEEK_WINK.GAP && gap <= PEEK_WINK.GAP + PEEK_WINK.JITTER, 'the next one a while later: ' + gap);
+    winkPeek(peek.winkAt); assert(peek.winking, 'winking again');
+    winkPeek(null);
+    assert(!peek.winking && !root.classList.contains('winking') && peek.winkAt === 0, 'less motion, or the menu covered, stops it and starts the count again');
+    applyPeekArt('Summer');
+    for (let t = 0; t < 120000; t += 33) winkPeek(t);
+    assert(!peek.winking, 'never in summer');
+    applyPeekArt('Winter'); peek.duck = true;
+    for (let t = 0; t < 120000; t += 33) winkPeek(t);
+    assert(!peek.winking, 'nor while he is changing');
+  } finally {
+    globalThis.reducedMotion = saved.rm; Math.random = saved.random; reset();
+    if (saved.held) menu.classList.add('hidden'); else menu.classList.remove('hidden');
+    applyPeekArt(saved.season); setMenuSeason(saved.season, false);
+  }
 });
 
 test('the guidebook has that header too, and its one back control goes where the reader came from', () => {
