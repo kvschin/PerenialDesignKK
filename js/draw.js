@@ -8375,6 +8375,16 @@ function drawFallenLeaves(ctx, fol, mix, shR, vs, fallen, seed){
 const TREE_BITS={K:2.5, FLORETS:2400, FRUIT:240};
 function treeBitScale(vs){ const fs=Math.min(TREE_BITS.K,vs); return {fs, g:(vs/fs)*(vs/fs)}; }
 const TB_MAX=TREE_BITS.FLORETS, TB_FLORETS=360;
+/* How a cluster tree's blossom sits on the wood (0.9.234; the tree audit's cause 1,
+   its second half). look.bloomArrange:
+     'along'  singles or pairs strung down the whole twig to its fork, hugging it:
+              peach, apricot, almond, flowering apricot, European plum, redbud
+     'umbel'  clusters on thin stalks from one point, hanging a little: the
+              cherries, American and Japanese plum (look.stalkCol, the stalks)
+   With none, a site is a round truss near the twig's tip, as before. A floret
+   spends the same random numbers whichever, so only where it lands changes.
+   Kevin approved it from a sample (Dec 2026). */
+const TB_STALK=new Float64Array(TB_MAX*4);
 const _tbX=new Float64Array(TB_MAX), _tbY=new Float64Array(TB_MAX), _tbR=new Float64Array(TB_MAX),
       _tbS=new Float64Array(TB_MAX), _tbB=new Uint8Array(TB_MAX);
 const TB_DROP=[-20,-8,4], TB_LIFT=[-6,8,16];
@@ -8391,7 +8401,8 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
   const col=S.bloom, style=L.bloomStyle||'cluster', shape=L.flowerShape, N=tips.length;
   if (!N) return;
   const tb=shape ? {fs:vs,g:1} : treeBitScale(vs), fr=(L.flowerSize||1.8)*tb.fs;
-  const k=shape ? 1 : Math.max(1,Math.min(12,Math.round(L.flowerCluster||(style==='cluster'?6:style==='catkin'?6:8))));
+  const arr=!shape && style==='cluster' ? L.bloomArrange||null : null;
+  const k=shape ? 1 : Math.max(1,Math.min(12,Math.round(L.flowerCluster||(arr==='along'?2:arr==='umbel'?4:style==='cluster'?6:style==='catkin'?6:8))));
   // a site's footprint: a truss of florets with sky between them; the long
   // styles are about two florets wide
   const rcl=shape ? fr*1.4 : style==='cluster' ? fr*0.9*Math.sqrt(k) : fr*2.4;
@@ -8405,7 +8416,7 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
   const full=Math.max(2,Math.min(shape ? 24 : Math.floor(Math.min(TREE_BITS.FLORETS,TB_FLORETS*tb.g)/k),Math.round(dens*0.6*crown.area/(Math.PI*rcl*rcl))));
   const nS=Math.max(1,Math.min(full,Math.round(full*blv)));
   const brnd=mulberry((seed^0xb1055)>>>0), W=crown.W||1, half=crown.half||1, rc=crown.rc;
-  let nF=0;
+  let nF=0, nSt=0;
   const sx=new Float64Array(nS), sy=new Float64Array(nS), sb=new Uint8Array(nS), sa=new Float64Array(nS),
     ux=new Float64Array(nS), uy=new Float64Array(nS), on=new Uint8Array(nS);
   for (let i=0;i<nS;i++){
@@ -8416,9 +8427,9 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
       // strung along the twig, a little to one side of it; a weeper's strand
       // (it carries its arch, t.length>4) rises over the arch first, so its
       // blossom is pulled down the part that hangs
-      const [ax,ay]=alongLimb(t[0],t[1],t.length>4 ? 0.55+0.45*Math.sqrt(u2) : Math.min(1,0.4+0.62*u2),t);
+      const [ax,ay]=alongLimb(t[0],t[1],arr==='along' ? 0.06+0.94*u2 : t.length>4 ? 0.55+0.45*Math.sqrt(u2) : Math.min(1,0.4+0.62*u2),t);
       let dx=t[0]-t[2], dy=t[1]-t[3]; const l=Math.sqrt(dx*dx+dy*dy)||1;
-      const off=(u4-0.5)*rcl*0.7;
+      const off=arr ? (u4-0.5)*fr*0.7 : (u4-0.5)*rcl*0.7;
       px=ax-dy/l*off; py=ay+dx/l*off; ux[i]=dx/l; uy[i]=dy/l; on[i]=1;
     } else {
       // on top of the clump at this tip
@@ -8446,11 +8457,22 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
       } else if (style==='pendantRaceme'){
         x=side*len*0.22*t*t+(v1-0.5)*fr*0.8; y=len*hang*t+(v2-0.5)*fr*0.4; r*=1.1-0.35*t;
       } else {
-        // scattered through an ellipse that lies along the twig on bare wood
-        // and flat on a clump: blossom with gaps in it, not a berry
-        const a=v1*6.283, rr=Math.sqrt(v2), A=on[i] ? rcl*1.35 : rcl, B=on[i] ? rcl*0.55 : rcl*0.6;
-        const p=Math.cos(a)*rr*A, q=Math.sin(a)*rr*B;
-        x=ux[i]*p-uy[i]*q; y=uy[i]*p+ux[i]*q;
+        if (arr==='along'){
+          // side by side down the twig, close against it
+          const p=(j-(k-1)/2)*fr*1.7+(v1-0.5)*fr*0.4, q=(v2-0.5)*fr*1.1;
+          x=ux[i]*p-uy[i]*q; y=uy[i]*p+ux[i]*q;
+        } else if (arr==='umbel'){
+          // fanned on stalks from one point, hanging a little
+          const ang=(k>1 ? j/(k-1)-0.5 : 0)*2.2+(v1-0.5)*0.5, lp=fr*(1.4+0.7*v2);
+          x=Math.sin(ang)*lp; y=Math.cos(ang)*lp*0.7-fr*0.2;
+          if (nSt<TB_STALK.length){ TB_STALK[nSt++]=px; TB_STALK[nSt++]=py; TB_STALK[nSt++]=px+x*0.82; TB_STALK[nSt++]=py+y*0.82; }
+        } else {
+          // scattered through an ellipse that lies along the twig on bare wood
+          // and flat on a clump: blossom with gaps in it, not a berry
+          const a=v1*6.283, rr=Math.sqrt(v2), A=on[i] ? rcl*1.35 : rcl, B=on[i] ? rcl*0.55 : rcl*0.6;
+          const p=Math.cos(a)*rr*A, q=Math.sin(a)*rr*B;
+          x=ux[i]*p-uy[i]*q; y=uy[i]*p+ux[i]*q;
+        }
       }
       _tbX[nF]=px+x; _tbY[nF]=py+y; _tbR[nF]=r; _tbS[nF]=sq; _tbB[nF]=sb[i]; nF++;
     }
@@ -8517,7 +8539,14 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
     }
     return;
   }
-  if (style==='cluster'){ drawBlossomFlorets(ctx,L,S,col,nF); return; }
+  if (style==='cluster'){
+    if (nSt){ // an umbel's stalks, under its flowers
+      ctx.save(); ctx.strokeStyle=L.stalkCol||'#7c8a55'; ctx.lineWidth=Math.max(0.35,fr*0.11); ctx.lineCap='butt'; ctx.beginPath();
+      for (let q=0;q<nSt;q+=4){ ctx.moveTo(TB_STALK[q],TB_STALK[q+1]); ctx.lineTo(TB_STALK[q+2],TB_STALK[q+3]); }
+      ctx.stroke(); ctx.restore();
+    }
+    drawBlossomFlorets(ctx,L,S,col,nF); return;
+  }
   // a panicle's or a raceme's florets, until those are redrawn (the audit's
   // cause 3): one fill a tone, shadow side first; only the lit side carries a
   // highlight, which at a floret's size is all a highlight can say

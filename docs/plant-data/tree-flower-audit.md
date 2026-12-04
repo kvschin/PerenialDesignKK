@@ -62,6 +62,17 @@ its fruit, from the drawing, and are they drawn in the right months?
   coffeetree, honeylocust, desert willow), samaras (the maples, elm), tuliptree's
   cones, cottonwood's cotton; and acorns are still round knobs. Not done: apple
   and pear flowering as their leaves expand.
+- **0.9.234, where the blossom sits** (cause 1, its second half).
+  `look.bloomArrange`: peach, apricot, almond, flowering apricot, European plum
+  and redbud carry their flowers in pairs strung down the whole twig, close
+  against it ('along'), where every cluster tree knotted its blossom near the
+  twig tips; the cherries and the American, Japanese and hybrid plums hang
+  theirs in umbels of four on thin stalks ('umbel'). Kevin approved it from a
+  sample (`docs/tree-flower-audit/arrangement/`). Apple, pear, crabapple and
+  hawthorn keep the round truss, which is their corymb. Sources in
+  `tree-blossom-sources.json`, under `arrangement`. Not done: redbud's clusters
+  on the trunk and old limbs (it is drawn along its twigs only), and Carolina
+  cherry laurel's racemes (cause 3).
 
 The grades below are the audit as it was taken on 0.9.227.
 
@@ -422,9 +433,8 @@ arborvitae cones are tiny, as the real ones are.
 1. Done in 0.9.229. Cause 2 (flower and fruit size in real inches): one change,
    every tree, and it makes causes 1 and 8 affordable.
 2. Cause 1 (a petalled blossom) with its per-tree data: 42 trees, the most-seen
-   flowers in the garden. The look and its data were done in 0.9.231; the
-   arrangement (umbels on long stalks, singles along the twig, racemes, flowers
-   on old wood) is still to do.
+   flowers in the garden. The look and its data were done in 0.9.231, the
+   arrangement in 0.9.234. Carolina cherry laurel's racemes belong with cause 3.
 3. The data corrections and cause 7's timing: no drawing code, many trees.
    Done in 0.9.233, but for the fruit that waits on its shape (item 4).
 4. Cause 6 (fruit shapes): pods, samaras and acorns first, since those are the

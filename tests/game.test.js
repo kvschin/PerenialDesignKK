@@ -4319,6 +4319,48 @@ test('a tree in blossom is flat flowers, with the centres, buds and doubles its 
   assert(of(tl,shade(TL.bloom,TB_LIFT[2])).length>0,'a panicle keeps its lit florets');
 });
 
+test('a tree\'s blossom sits on the wood as the tree carries it: along the twig, or in umbels on stalks', () => {
+  /* The tree audit's cause 1, second half (0.9.234): every cluster tree knotted
+     its blossom near the twig tips. look.bloomArrange 'along' strings pairs
+     down the whole twig (peach, apricot, redbud); 'umbel' hangs clusters on
+     thin stalks (the cherries, American plum). */
+  const rec=(log)=>{ const st=[]; let cur=null; return new Proxy({}, { get:(o,p)=>p in o ? o[p]
+      : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop(){}})
+      : p==='save' ? ()=>st.push([o.globalAlpha,o.strokeStyle]) : p==='restore' ? ()=>{ [o.globalAlpha,o.strokeStyle]=st.pop(); }
+      : p==='beginPath' ? ()=>{ cur={m:[],l:[],e:[]}; }
+      : p==='moveTo' ? (x,y)=>cur&&cur.m.push([x,y]) : p==='lineTo' ? (x,y)=>cur&&cur.l.push([x,y])
+      : p==='ellipse' ? (...a)=>cur&&cur.e.push(a)
+      : p==='stroke' ? ()=>log.push({k:'stroke',col:o.strokeStyle,...cur})
+      : p==='fill' ? ()=>{ if (!(o.globalAlpha<1)) log.push({k:'fill',col:o.fillStyle,...cur}); }
+      : ()=>{},
+    set:(o,p,v)=>{ o[p]=v; return true; } }); };
+  const blossom=(k,v)=>{ let got=null; const real=drawTreeBlossom;
+    drawTreeBlossom=function(...a){ got=a; };
+    try { drawPlant(rec([]),0,0,k,1,'Spring',4242,0,v||null,1,undefined,0); } finally { drawTreeBlossom=real; }
+    const log=[]; got[0]=rec(log); real(...got); return {log,L:got[1],S:got[2],tips:got[4]}; };
+  const florets=(b)=>[0,1,2].reduce((s,t)=>s.concat(b.log.filter(f=>f.k==='fill'&&f.col===shade(b.S.bloom,TB_DROP[t]+2)).reduce((a,f)=>a.concat(f.e),[])),[]);
+  const stalks=(b)=>b.log.filter(f=>f.k==='stroke'&&f.col===(b.L.stalkCol||'#7c8a55')).reduce((a,f)=>a.concat(f.l),[]);
+  // an umbel: a stalk to every flower, ending most of the way to it
+  const sc=blossom('sweetcherry'), scF=florets(sc), scS=stalks(sc);
+  assertEqual(plantDef('sweetcherry').look.bloomArrange,'umbel','sweet cherry flowers in umbels');
+  assert(scF.length>20,'sweet cherry flowers ('+scF.length+')');
+  assertEqual(scS.length,scF.length,'a stalk for every flower');
+  // along the twig: pairs, no stalks, and down the twig, not only at its tip
+  const pe=blossom('peach'), peF=florets(pe);
+  assertEqual(plantDef('peach').look.bloomArrange,'along','peach flowers along the twig');
+  assertEqual(stalks(pe).length,0,'no stalks on a peach');
+  assert(peF.length%2===0,'peach flowers come in pairs');
+  // nearer the fork: the median floret sits further from its twig tip than a truss's does
+  const fromTip=(b,F)=>{ const d=F.map(e=>Math.min(...b.tips.map(t=>Math.hypot(e[0]-t[0],e[1]-t[1])))); d.sort((a,c)=>a-c); return d[d.length>>1]; };
+  const P=plantDef('peach'), was=P.look.bloomArrange;
+  try { P.look.bloomArrange=undefined; const truss=blossom('peach');
+    assert(fromTip(pe,peF)>fromTip(truss,florets(truss))*1.15,'strung down the twig, not knotted at the tip');
+    assertEqual(stalks(truss).length,0,'a truss has no stalks');
+  } finally { P.look.bloomArrange=was; }
+  // a tree with no arrangement keeps its trusses
+  assertEqual(stalks(blossom('apple')).length,0,'apple: no stalks');
+});
+
 test('a tree whose fruit follows its flowers has none under them, and the audit\'s fruit seasons hold', () => {
   /* The tree audit's cause 7 (0.9.233): the tree fruit pass drew whenever a
      season had a seed colour, so a red maple was in samaras under its own

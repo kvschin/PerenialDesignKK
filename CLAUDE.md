@@ -2196,8 +2196,14 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    Panicles and racemes (cause 3), named flower shapes (cause 4) and the classic
    tree keep their drawing; a cluster tree with no data is flat florets in its
    colour. A value with no source for its own taxon is marked an estimate in the
-   sources file. Not done: the arrangement half of cause 1 (umbels on long
-   stalks, singles along the twig, flowers on old wood).
+   sources file. **Where the blossom sits** is `look.bloomArrange` (0.9.234;
+   `TB_STALK`): `'along'` strings pairs down the whole twig to its fork, close
+   against it (peach, apricot, almond, flowering apricot, European plum, redbud);
+   `'umbel'` hangs clusters of four on thin stalks (`stalkCol`) from one point
+   (the cherries, American, Japanese and hybrid plum). Without it a site is a
+   round truss near the tip. A floret spends the same random numbers whichever,
+   so only where it lands changes. Kevin approved it from a sample. Cost: the
+   stalks add 0.1-1 ms to an umbel tree's bloom bake, nothing elsewhere.
    **A tree's fruit can wait for its flowers** (0.9.233; `heldT`, `fFrom`, `fCol`
    in drawPlant's tree fruit pass; the audit's cause 7). `look.fruitAfter` on a
    habit tree is the shrubs' rule (0.9.218, `heldFruit`): no fruit before this
