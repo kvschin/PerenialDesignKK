@@ -8352,7 +8352,29 @@ function drawFallenLeaves(ctx, fol, mix, shR, vs, fallen, seed){
    several hundred costs a handful of fills.
    Its own seeded stream with a fixed number of draws per site, so a site
    keeps its place as the bloom rises and fades and only the count changes. */
-const TB_MAX=400, TB_FLORETS=360;
+/* The size of a tree's flowers and fruit (0.9.228; the tree audit's cause 2).
+   A floret's radius was flowerSize*vs and a fruit's seedR*vs, vs being the
+   tree's drawn width over its art width. 0.9.224 drew trees at their real
+   height and took vs from about 3 to about 7, so every blossom and fruit
+   doubled: a cherry blossom drew 12 in across, an apple 18 in, a holly berry
+   10 in, several times a coneflower's head beside it. Flowers and fruit are
+   now drawn at their art size times TREE_BITS.K, whatever the tree's scale,
+   and there are more of them, by g = (vs/K)^2, so each tree shows the colour
+   it did: the blossom pass's density already asks for more florets as they
+   shrink and its caps rise by g, and a tree's fruit count is multiplied by g.
+   Shrunk alone, a cherry looked out of bloom and holly berries vanished.
+   K 2.5 was picked from sample sheets (Kevin, Dec 2026): a cherry blossom
+   about 4.5 in, an apple 7 in, a holly berry 3 in. A tree whose vs is under K
+   keeps its size and count. Habit trees only: ?habit=0 is the classic tree.
+   A tree whose flower is a named flowerShape (dogwood, the magnolias,
+   tuliptree, pomegranate, desert willow) keeps its flowers as they were, by
+   his choice: at K they came out many and small, where a southern magnolia's
+   are few and big, until those shapes are redrawn (the audit's cause 4).
+   FLORETS bounds the dearest blooms, the evergreens that were already at the
+   old cap (bay laurel, olive), at about 6ms a bake. */
+const TREE_BITS={K:2.5, FLORETS:2400, FRUIT:240};
+function treeBitScale(vs){ const fs=Math.min(TREE_BITS.K,vs); return {fs, g:(vs/fs)*(vs/fs)}; }
+const TB_MAX=TREE_BITS.FLORETS, TB_FLORETS=360;
 const _tbX=new Float64Array(TB_MAX), _tbY=new Float64Array(TB_MAX), _tbR=new Float64Array(TB_MAX),
       _tbS=new Float64Array(TB_MAX), _tbB=new Uint8Array(TB_MAX);
 const TB_DROP=[-20,-8,4], TB_LIFT=[-6,8,16];
@@ -8368,17 +8390,19 @@ const TB_SHAPES={
 function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed){
   const col=S.bloom, style=L.bloomStyle||'cluster', shape=L.flowerShape, N=tips.length;
   if (!N) return;
-  const fr=(L.flowerSize||1.8)*vs;
+  const tb=shape ? {fs:vs,g:1} : treeBitScale(vs), fr=(L.flowerSize||1.8)*tb.fs;
   const k=shape ? 1 : Math.max(1,Math.min(12,Math.round(L.flowerCluster||(style==='cluster'?6:style==='catkin'?6:8))));
   // a site's footprint: a truss of florets with sky between them; the long
   // styles are about two florets wide
   const rcl=shape ? fr*1.4 : style==='cluster' ? fr*0.9*Math.sqrt(k) : fr*2.4;
   const len=style==='panicle' ? fr*(3.8+k*0.32) : style==='pendantRaceme' ? fr*(3.4+k*0.4) : fr*4.6;
   const dens=(L.flowerN||(S.fol?10:14))/30;
-  // capped at TB_FLORETS a tree: a cherry asks for ~250, and the big nut and
-  // shade trees for up to 1400, which bought nothing at garden scale but 7ms a
-  // bake. A named flowerShape is a dozen fills a flower, so it stops at 24.
-  const full=Math.max(2,Math.min(shape?24:Math.floor(TB_FLORETS/k),Math.round(dens*0.6*crown.area/(Math.PI*rcl*rcl))));
+  // capped at TB_FLORETS a tree, at the size florets had before 0.9.228: the
+  // big nut and shade trees asked for up to 1400, which bought nothing at
+  // garden scale but 7ms a bake. The cap rises by g as the florets shrink
+  // (TREE_BITS), so a capped tree keeps the colour it had. A named
+  // flowerShape is a dozen fills a flower, so it stops at 24.
+  const full=Math.max(2,Math.min(shape ? 24 : Math.floor(Math.min(TREE_BITS.FLORETS,TB_FLORETS*tb.g)/k),Math.round(dens*0.6*crown.area/(Math.PI*rcl*rcl))));
   const nS=Math.max(1,Math.min(full,Math.round(full*blv)));
   const brnd=mulberry((seed^0xb1055)>>>0), W=crown.W||1, half=crown.half||1, rc=crown.rc;
   let nF=0;
@@ -17232,7 +17256,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       // a smoketree's plumes hang on into early fall, faded, and go as the leaves do
       if (!blooming) treeSmoke(ctx,L,tips,crown,S.seed,seed,0.85,0.6*(trDrop ? trLa : 1),true);
     } else if (S.seed && mature){ // fruit/nuts, cottonwood fluff; oak's held leaves use fol
-      const seeds=L.seedN===undefined?8:Math.max(0,Math.round(L.seedN)), seedR=(L.seedR||1.4)*vs;
+      // a habit tree's fruit at its own size and more of it (TREE_BITS); the classic tree as it was
+      const tb=habit ? treeBitScale(vs) : {fs:vs,g:1};
+      const seeds=Math.min(TREE_BITS.FRUIT,Math.round((L.seedN===undefined?8:Math.max(0,L.seedN))*tb.g)), seedR=(L.seedR||1.4)*tb.fs;
       if (L.fruitShape){
         /* Fruit must not jump when bloom rises or fades, so it gets its own RNG
            stream instead of inheriting however many draws the flower pass used.

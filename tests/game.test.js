@@ -4170,7 +4170,9 @@ test('orchard fruit uses a deterministic bounded glyph budget and respects fruit
   try{
     drawTreeFruit=(...args)=>calls.push(args.slice(1));
     drawPlant(document.createElement('canvas').getContext('2d'),24,42,'apple',1,'Fall',12345,0,undefined,1);
-    assertEqual(calls.length,PLANTS.apple.look.seedN,'fruitCluster never multiplies the authored total');
+    // the authored total, times what the fruit's smaller size asks for (TREE_BITS), and no more
+    const A=plantDef('apple'), g=treeBitScale((woodyVisualCw(A)||100)/(A.cw||100)).g;
+    assertEqual(calls.length,Math.round(PLANTS.apple.look.seedN*g),'fruitCluster never multiplies the authored total');
     const first=JSON.stringify(calls);
     calls.length=0;
     drawPlant(document.createElement('canvas').getContext('2d'),24,42,'apple',1,'Fall',12345,0,undefined,1);
@@ -4182,6 +4184,57 @@ test('orchard fruit uses a deterministic bounded glyph budget and respects fruit
     assertEqual(calls.length,0,'a fruitless olive paints no inherited winter fruit');
   } finally { drawTreeFruit=original; }
   assert(roleSummary('apple',12).includes('Orchard'),'orchard roles are readable and searchable');
+});
+
+test('a tree draws its flowers and fruit at their own size, and more of them, so it shows the colour it did', () => {
+  /* 0.9.224 drew trees at their real height, and flowers and fruit, sized by
+     the tree's drawing scale, doubled with them: a cherry blossom 12 in across,
+     a holly berry 10 in. They are sized by TREE_BITS.K now, and there are more,
+     so the colour a tree shows is the same (the tree audit, cause 2). Setting K
+     past a tree's scale is the old drawing, which is what these compare with. */
+  const noop=()=>{};
+  const rec=log=>{ const st=[]; return new Proxy({}, { get:(o,p)=>p in o ? o[p]
+      : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop:noop})
+      : p==='save' ? ()=>st.push(o.globalAlpha) : p==='restore' ? ()=>{ o.globalAlpha=st.pop(); }
+      // the wash under blossom on bare wood is translucent: florets are not
+      : (...a)=>{ if (p==='ellipse' && !(o.globalAlpha<1)) log.push(a); },
+    set:(o,p,v)=>{ o[p]=v; return true; } }); };
+  const vsOf=k=>{ const P=plantDef(k); return (woodyVisualCw(P)||100)/(P.cw||100); };
+  const blossom=(k,leaf)=>{
+    let got=null; const real=drawTreeBlossom;
+    drawTreeBlossom=function(...a){ got=a; };
+    try { drawPlant(rec([]),0,0,k,1,'Spring',4242,0,null,1,undefined,leaf); } finally { drawTreeBlossom=real; }
+    const log=[]; got[0]=rec(log); real(...got); return log;
+  };
+  const fruit=(k,season)=>{ const real=drawTreeFruit, out=[];
+    drawTreeFruit=(...a)=>out.push(a[3]);
+    try { drawPlant(rec([]),0,0,k,1,season,4242,0,null,0); } finally { drawTreeFruit=real; }
+    return out; };
+  const area=ells=>ells.reduce((s,e)=>s+Math.PI*e[2]*e[3],0);
+  const K=TREE_BITS.K;
+  try {
+    for (const [k,leaf] of [['sweetcherry',1],['redbud',0],['apple',LEAF_FULL],['hawthorn',LEAF_FULL]]){
+      const vs=vsOf(k); assert(vs>K*1.5, k+': drawn at more than K, or this compares nothing');
+      TREE_BITS.K=1e3; const before=blossom(k,leaf); TREE_BITS.K=K; const after=blossom(k,leaf);
+      const big=Math.max(...after.map(e=>e[2])), cap=(plantDef(k).look.flowerSize||1.8)*K*1.06;
+      assert(big<=cap, `${k}: no floret wider than K allows (${big.toFixed(1)} > ${cap.toFixed(1)})`);
+      assert(after.length>before.length*2, `${k}: more florets (${before.length} -> ${after.length})`);
+      const r=area(after)/area(before);
+      assert(r>0.75 && r<1.3, `${k}: the same blossom colour (${r.toFixed(2)} of it)`);
+    }
+    for (const [k,season] of [['apple','Fall'],['americanholly','Fall'],['sweetorange','Fall'],['europeanplum','Fall']]){
+      TREE_BITS.K=1e3; const before=fruit(k,season); TREE_BITS.K=K; const after=fruit(k,season);
+      const seedR=plantDef(k).look.seedR||1.4;
+      assert(after.every(r=>r<=seedR*K*1.09), `${k}: fruit at K's size`);
+      const a0=before.reduce((s,r)=>s+r*r,0), a1=after.reduce((s,r)=>s+r*r,0);
+      assert(a1/a0>0.8 && a1/a0<1.25, `${k}: the same fruit colour (${(a1/a0).toFixed(2)} of it)`);
+    }
+    // a named flower keeps its size and number: these wait for their own shapes
+    for (const k of ['floweringdogwood','southernmagnolia']){
+      TREE_BITS.K=1e3; const before=JSON.stringify(blossom(k,LEAF_FULL)); TREE_BITS.K=K;
+      assertEqual(JSON.stringify(blossom(k,LEAF_FULL)),before,`${k}: its flowers are as they were`);
+    }
+  } finally { TREE_BITS.K=K; }
   assert(roleSummary('pecan',12).includes('Nut crop'),'nut-crop roles are readable and searchable');
   assert(!roleSummary('apple',12).includes('Seedheads'),'orchard fruit is not mislabeled as a seedhead plant');
   assertEqual(bloomRangeText(PLANTS.loquat),'Oct–Feb','year-wrapping orchard bloom reads as one continuous range');

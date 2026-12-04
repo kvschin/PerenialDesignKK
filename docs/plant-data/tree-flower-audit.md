@@ -5,6 +5,27 @@ real flowers and fruit look like and when they appear. The question for each was
 the shrub audit's: would a gardener who knows the tree recognise its bloom, and
 its fruit, from the drawing, and are they drawn in the right months?
 
+## Fixed since
+
+- **0.9.229, flower and fruit size** (cause 2). A habit tree's florets and
+  fruit are drawn at their art size times `TREE_BITS.K` (2.5), whatever the
+  tree's drawing scale, and there are more of them by (vs/K)^2, so each tree
+  shows the same amount of flower and fruit colour as before: a cherry
+  blossom about 4.5 in across (was 12), an apple 7 in (18), a holly berry 3 in
+  (10). Kevin chose K from sample sheets
+  (`docs/tree-flower-audit/size/1-4`); shrinking without adding more was
+  tried first and left trees looking out of bloom and fruit invisible
+  (`5-flowers-shrunk-only.png`). The nine trees whose flower is a named shape
+  (dogwood, the five magnolias, tuliptree, pomegranate, desert willow) keep
+  their flowers as they were, also his choice
+  (`6-named-flowers-whole-tree.png`, `7-named-flowers-100pct.png`): smaller
+  and more of them gave a southern magnolia many small flowers where it has
+  few big ones. Those wait for cause 4. The fruit count rise also helps cause
+  8: a holly now carries about 150 berries. Palms, conifer cones and the
+  classic tree (`?habit=0`) are unchanged.
+
+The grades below are the audit as it was taken on 0.9.227.
+
 ## What was checked
 
 170 tree records: 104 broadleaf trees and palms, 61 conifers and 5 bamboos. The
@@ -359,8 +380,8 @@ arborvitae cones are tiny, as the real ones are.
 
 ## Order of work
 
-1. Cause 2 (flower and fruit size in real inches): one change, every tree, and
-   it makes causes 1 and 8 affordable.
+1. Done in 0.9.229. Cause 2 (flower and fruit size in real inches): one change,
+   every tree, and it makes causes 1 and 8 affordable.
 2. Cause 1 (a petalled blossom) with its per-tree data: 42 trees, the most-seen
    flowers in the garden.
 3. The data corrections and cause 7's timing: no drawing code, many trees.

@@ -2144,6 +2144,29 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    arboretum (pan 82 -> 94fps, fast-forward 81 -> 95 against the release before),
    and WebKit's whole-session check ran clean with its sprite memory the same as
    before (it zooms to 140%). Not measured on a device.
+   **A tree's flowers and fruit have a size of their own** (0.9.229; `TREE_BITS`,
+   `treeBitScale`, draw.js; `docs/plant-data/tree-flower-audit.md`, cause 2). A
+   floret was `flowerSize*vs` and a fruit `seedR*vs`, `vs` being the tree's drawn
+   width over its art width, so when 0.9.224 took `vs` from about 3 to about 7
+   every blossom and fruit doubled with the tree: a cherry blossom 12 in across,
+   an apple 18 in, a holly berry 10 in. They are now `TREE_BITS.K` (2.5) times
+   their art size whatever the tree's scale, and there are more of them by
+   g = (vs/K)^2, so a tree shows the colour it did: the blossom pass's density
+   already asks for more florets as they shrink, its cap (`TB_FLORETS`) rises by g
+   up to `TREE_BITS.FLORETS` (2,400), and the fruit pass multiplies `seedN` by g
+   up to `FRUIT` (240). **Size and count go together**: shrunk alone (tried and
+   sampled), a cherry looked out of bloom and holly berries vanished. Kevin picked
+   K from sheets of 3, 2.5 and 2. Three things keep their old drawing: a tree whose
+   flower is a named `flowerShape` (dogwood, the magnolias, tuliptree, pomegranate,
+   desert willow; his choice, since smaller-and-more gave a southern magnolia many
+   small flowers until those shapes are redrawn), palms and conifer cones (outside
+   cause 2), and the classic tree (`?habit=0`; `habit` gates the fruit pass's
+   rule). Cost, a sprite bake per tree in headless Chrome: in bloom median 2.2 ->
+   3.1 ms, worst 3.9 -> 6.2 (hawthorn); in fruit 2.2 -> 2.5, worst 5.1 -> 7.9
+   (American chestnut's burs). A held fast-forward over the whole arboretum test
+   garden (`dev/ff-bench.cjs`): unchanged, about 20 ms a frame each season either
+   way, same bakes a frame and cache. Firefox acceleration not re-run: no new
+   surface, only more of the same ellipses.
    **The Established view lives through the year** (0.9.196; `seasonGrowth`,
    `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
    `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;
