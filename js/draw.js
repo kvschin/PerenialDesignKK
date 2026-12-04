@@ -17366,13 +17366,20 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         }
       }
     }
+    let heldT;
     if (S.seed && mature && L.smoke && crown){
       // a smoketree's plumes hang on into early fall, faded, and go as the leaves do
       if (!blooming) treeSmoke(ctx,L,tips,crown,S.seed,seed,0.85,0.6*(trDrop ? trLa : 1),true);
-    } else if (S.seed && mature){ // fruit/nuts, cottonwood fluff; oak's held leaves use fol
+    } else if (S.seed && mature && (heldT=habit && L.fruitAfter && BLOOM_AFTER.on ? heldFruit(S,blooming,spent,blv,1) : undefined)!==null){ // fruit/nuts, cottonwood fluff; oak's held leaves use fol
       // a habit tree's fruit at its own size and more of it (TREE_BITS); the classic tree as it was
       const tb=habit ? treeBitScale(vs) : {fs:vs,g:1};
       const seeds=Math.min(TREE_BITS.FRUIT,Math.round((L.seedN===undefined?8:Math.max(0,L.seedN))*tb.g)), seedR=(L.seedR||1.4)*tb.fs;
+      /* look.fruitAfter on a habit tree (0.9.233; the tree audit's cause 7), as on
+         a shrub (heldFruit): none before this year's flowers, and while they fade
+         only a share of the fruit, the bloom's share fewer, still green, so a red
+         maple is not in samaras under its own flowers. Every fruit spends its
+         random numbers whether drawn or not, so none moves as the share grows. */
+      const fFrom=heldT ? Math.ceil(seeds*(heldT.from ? blv : 0)) : 0, fCol=heldT ? heldT.col : S.seed;
       if (L.fruitShape){
         /* Fruit must not jump when bloom rises or fades, so it gets its own RNG
            stream instead of inheriting however many draws the flower pass used.
@@ -17387,9 +17394,8 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         for (let i=0;i<seeds;i++){
           const [bx,by]=sites[Math.floor(i/bunch)], member=i%bunch;
           const a=member/bunch*Math.PI*2+(frnd()-0.5)*0.45;
-          const rr=bunch===1?0:seedR*(0.65+0.22*bunch);
-          drawTreeFruit(ctx,bx+Math.cos(a)*rr,by+Math.sin(a)*rr*0.72,
-            seedR*(0.88+frnd()*0.20),S.seed,L.fruitShape,(frnd()-0.5)*1.1);
+          const rr=bunch===1?0:seedR*(0.65+0.22*bunch), fr=seedR*(0.88+frnd()*0.20), rot=(frnd()-0.5)*1.1;
+          if (i>=fFrom) drawTreeFruit(ctx,bx+Math.cos(a)*rr,by+Math.sin(a)*rr*0.72,fr,fCol,L.fruitShape,rot);
         }
       } else if (habit){
         // on the twigs that carry them, not scattered through the crown box,
@@ -17397,7 +17403,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         const frnd=mulberry(seed+0x6f72);
         for (let i=0;i<seeds;i++){
           const tp=tips[(i*7)%tips.length], [fx,fy]=alongLimb(tp[0],tp[1],0.55+frnd()*0.45,tp);
-          drawFloret(ctx, fx, fy+seedR*0.6, seedR, S.seed, {squash:0.9});
+          if (i>=fFrom) drawFloret(ctx, fx, fy+seedR*0.6, seedR, fCol, {squash:0.9});
         }
       } else if (art2On(L)){       // acorns, samaras and fluff all read better lit
         for (let i=0;i<seeds;i++)

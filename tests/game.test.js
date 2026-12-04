@@ -4319,6 +4319,45 @@ test('a tree in blossom is flat flowers, with the centres, buds and doubles its 
   assert(of(tl,shade(TL.bloom,TB_LIFT[2])).length>0,'a panicle keeps its lit florets');
 });
 
+test('a tree whose fruit follows its flowers has none under them, and the audit\'s fruit seasons hold', () => {
+  /* The tree audit's cause 7 (0.9.233): the tree fruit pass drew whenever a
+     season had a seed colour, so a red maple was in samaras under its own
+     flowers, and thirteen trees carried knobs on bare winter twigs. */
+  const fruit=(k,lvl,detail)=>{ const real=drawFloret, out=[];
+    drawFloret=(c,x,y,r,col)=>out.push([+x.toFixed(3),+y.toFixed(3),col]);
+    try { drawPlant(new Proxy({}, { get:(o,p)=>p in o ? o[p]
+        : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop(){}}) : ()=>{},
+        set:(o,p,v)=>{ o[p]=v; return true; } }),0,0,k,1,'Spring',4242,0,null,lvl,detail,LEAF_FULL); }
+    finally { drawFloret=real; }
+    return out; };
+  const RM=plantDef('redmaple'), seed=RM.sea.Spring.seed;
+  assert(fruitHeld(RM),'red maple holds its fruit for its flowers');
+  assertEqual(fruit('redmaple',1).length,0,'no samaras in full bloom');
+  const after=fruit('redmaple',0,{spent:1}), fading=fruit('redmaple',0.4,{spent:1});
+  assert(after.length>8 && after.every(f=>f[2]===seed),'after the bloom, all of them, ripe');
+  assert(fading.length>0 && fading.length<after.length,`while it fades, fewer (${fading.length} of ${after.length})`);
+  assert(fading.every(f=>f[2]===mixColHex(seed,RM.sea.Spring.fol,HELD_FRUIT_UNRIPE)),'and still green');
+  const at=new Set(after.map(f=>f[0]+','+f[1]));
+  assert(fading.every(f=>at.has(f[0]+','+f[1])),'none moves as the share grows');
+  // no fruit on bare winter twigs where the real tree has none
+  for (const k of ['japanesemaple','sugarmaple','silvermaple','freemanmaple','redmaple','americanelm','ginkgo',
+    'floweringcherry','weepingwillow','ohiobuckeye','serviceberry','fringetree','blackgum',
+    'whiteoak','redoak','swampwhiteoak','chinkapinoak'])
+    assert(!(PLANTS[k].sea.Winter||{}).seed,k+': nothing in winter');
+  assert(!plantDef('japanesemaple','sangokaku').sea.Winter.seed,"'Sango-kaku': its coral is its bark, not fruit");
+  // acorns mature in early fall
+  for (const k of ['whiteoak','redoak','swampwhiteoak','chinkapinoak','buroak'])
+    assert(PLANTS[k].sea.Fall.seed,k+': acorns in fall');
+  // fruit that ripens in fall is green before it
+  for (const k of ['blackgum','hackberry','europeanbeech','americanbeech','sweetgum']){
+    const [,ga,gb]=oklabOf(PLANTS[k].sea.Summer.seed);
+    assert(ga<0 && gb>0,k+': green in summer');
+  }
+  // podless and male selections bear nothing
+  for (const [k,v] of [['honeylocust','shademaster'],['honeylocust','skyline'],['honeylocust','sunburst'],['coffeetree','espresso']])
+    assertEqual(plantDef(k,v).look.seedN,0,`${k} '${v}': no pods`);
+});
+
 test('conifer renderer is deterministic and gives each architecture a distinct paint trace', () => {
   function trace(key){
     const ops=[];
@@ -27270,7 +27309,8 @@ test('a guidebook demo only shows plants that are actually up in its season', ()
       for (const k in st.plants) {
         const p = st.plants[k]; if (!p || p.g <= 0.02) continue;
         const S = plantDef(p.s, p.v).sea[st.season] || {};
-        assert(S.fol || S.seed || S.bloom || S.twig,
+        // a tree or shrub always draws its wood, which is what a bare one is in winter
+        assert(S.fol || S.seed || S.bloom || S.twig || isWoodyDef(plantDef(p.s, p.v)),
           id + ' plants ' + p.s + ' in ' + st.season + ', where it draws nothing');
       }
     }
@@ -33127,10 +33167,10 @@ test('a head is never carried across the spring cutback, past a new bloom, or on
 test('a plant in full bloom, and every plant with nothing to carry, draws as it did', () => {
   setup(21, 21);
   let checked = 0, changed = 0, undrawn = 0;
-  // a shrub whose fruit waits for its flowers (look.fruitAfter, 0.9.218) is meant
-  // to change: no ripe fruit under its flowers, and its own tests hold it
+  // a shrub or tree whose fruit waits for its flowers (look.fruitAfter, 0.9.218;
+  // trees 0.9.233) is meant to change: no ripe fruit under its flowers, and its own tests hold it
   const held = PLANT_KEYS.filter(k => fruitHeld(PLANTS[k]));
-  assertEqual(held.sort().join(','), 'americanelder,californiacoffeeberry,europeanelder,loworegongrape,salal', 'the held-fruit shrubs');
+  assertEqual(held.sort().join(','), 'americanelder,californiacoffeeberry,europeanelder,fringetree,loworegongrape,redmaple,salal', 'the held-fruit shrubs and trees');
   for (const k of PLANT_KEYS){
     const P = PLANTS[k];
     if (P.hidden || fruitHeld(P)) continue;

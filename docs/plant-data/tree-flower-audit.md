@@ -40,6 +40,28 @@ its fruit, from the drawing, and are they drawn in the right months?
   `tree-blossom-sources.json`. Quince, redbud, Asian pear and the trees failed
   for other reasons draw plain flat florets. Panicles and racemes (cause 3)
   keep their lit florets.
+- **0.9.233, the data corrections and fruit timing** (cause 7 and the
+  "Data corrections" list, except what waits on a fruit shape). A tree may now
+  hold its fruit for its flowers (`look.fruitAfter`, the shrubs' 0.9.218 rule,
+  taught to the tree fruit pass): none before the bloom, a green share while it
+  fades, ripe after. Red maple's samaras and fringetree's fruit take it. Winter
+  knobs are gone from the trees with nothing in winter (Japanese, sugar,
+  silver, Freeman and red maple, American elm, ginkgo, flowering cherry, weeping
+  willow, Ohio buckeye, serviceberry, fringetree, black gum, and 'Sango-kaku',
+  whose coral is its bark); the four deciduous oaks' acorns moved from winter to
+  fall and bur oak has some; serviceberry's fruit is June only; fruit that ripens
+  in fall is green in summer (black gum, hackberry, the beeches, sweetgum,
+  fringetree); cottonwood no longer carries white beads all summer; grapefruit
+  hangs in fall. The podless honeylocusts and the male 'Espresso' bear nothing;
+  paper birch's winter catkins are brown, not the white of its bark. The
+  non-showy bloomers draw a few small flowers (persimmons, jujube in a greenish
+  cream, Japanese and vine maple); silver maple flowers greenish-yellow, the
+  chestnuts creamy, and tuliptree shows its orange band. Bloom months follow MBG:
+  American plum March, European pear March-April, the walnuts and butternut
+  May-June. **Left for the fruit shapes (cause 6)**: pods (redbud, yellowwood,
+  coffeetree, honeylocust, desert willow), samaras (the maples, elm), tuliptree's
+  cones, cottonwood's cotton; and acorns are still round knobs. Not done: apple
+  and pear flowering as their leaves expand.
 
 The grades below are the audit as it was taken on 0.9.227.
 
@@ -404,6 +426,7 @@ arborvitae cones are tiny, as the real ones are.
    arrangement (umbels on long stalks, singles along the twig, racemes, flowers
    on old wood) is still to do.
 3. The data corrections and cause 7's timing: no drawing code, many trees.
+   Done in 0.9.233, but for the fruit that waits on its shape (item 4).
 4. Cause 6 (fruit shapes): pods, samaras and acorns first, since those are the
    fails.
 5. Causes 3, 4 and 5 (racemes, magnolias and trumpets, maples).

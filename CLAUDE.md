@@ -2198,6 +2198,18 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    colour. A value with no source for its own taxon is marked an estimate in the
    sources file. Not done: the arrangement half of cause 1 (umbels on long
    stalks, singles along the twig, flowers on old wood).
+   **A tree's fruit can wait for its flowers** (0.9.233; `heldT`, `fFrom`, `fCol`
+   in drawPlant's tree fruit pass; the audit's cause 7). `look.fruitAfter` on a
+   habit tree is the shrubs' rule (0.9.218, `heldFruit`): no fruit before this
+   year's bloom, a green share while it fades (the bloom's share fewer, from the
+   front of the list), ripe once it is over. Every fruit still spends its random
+   numbers, so none moves as the share grows. The sprite key needed nothing new:
+   `rec.fruitHeld` and `seedCarries` already read `fruitHeld(P)` for any plant.
+   Red maple and fringetree carry it. The same release took winter knobs off
+   thirteen trees with nothing in winter, moved the oaks' acorns to fall and
+   greened fruit that ripens in fall; `docs/plant-data/tree-flower-audit.md`
+   lists every record. Pods, samaras, cones and cotton are still round knobs or
+   absent, waiting for their shapes (cause 6).
    **The Established view lives through the year** (0.9.196; `seasonGrowth`,
    `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
    `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;
