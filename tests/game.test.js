@@ -4361,16 +4361,71 @@ test('a tree\'s blossom sits on the wood as the tree carries it: along the twig,
   assertEqual(stalks(blossom('apple')).length,0,'apple: no stalks');
 });
 
+test('pods hang, keys come in winged pairs, acorns wear cups, and each is one fill a colour for the whole tree', () => {
+  /* The tree audit's cause 6 (0.9.236): pods, maple keys, elm wafers and acorns
+     were all the same round knob. Each is now its own shape, batched. */
+  const calls=(k,season,scale)=>{ let items=null, shape=null; const real=drawTreeFruitBatch;
+    drawTreeFruitBatch=function(c,L,sh,it,col){ items=it.slice(); shape=sh; return real.apply(this,arguments); };
+    const log=[]; let cur=null;
+    const ctx=new Proxy({}, { get:(o,p)=>p in o ? o[p]
+        : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop(){}})
+        : p==='getTransform' ? ()=>({a:scale||1.5,b:0,c:0,d:scale||1.5,e:0,f:0})
+        : p==='beginPath' ? ()=>{ cur={n:0,q:0,e:0,l:0}; }
+        : p==='moveTo' ? ()=>{ if (cur) cur.n++; } : p==='quadraticCurveTo' ? ()=>{ if (cur) cur.q++; }
+        : p==='ellipse' ? ()=>{ if (cur) cur.e++; } : p==='lineTo' ? ()=>{ if (cur) cur.l++; }
+        : p==='fill' ? ()=>log.push({k:'fill',col:o.fillStyle,...cur}) : p==='stroke' ? ()=>log.push({k:'stroke',col:o.strokeStyle,...cur})
+        : ()=>{},
+      set:(o,p,v)=>{ o[p]=v; return true; } });
+    try { drawPlant(ctx,0,0,k,1,season,4242,0,null,0,undefined,season==='Fall'?LEAF_FULL:undefined); } finally { drawTreeFruitBatch=real; }
+    return {items,shape,log}; };
+  // honeylocust's pods: the batch, each a twisted strap a quad a step, front and back faces
+  const hl=calls('honeylocust','Winter');
+  assertEqual(hl.shape,'flatpod','honeylocust carries pods');
+  const n=hl.items.length/4, L=plantDef('honeylocust').look;
+  assert(n>=20,'pods ('+n+')');
+  const col=PLANTS.honeylocust.sea.Winter.seed, front=hl.log.find(f=>f.k==='fill'&&f.col===col), back=hl.log.find(f=>f.k==='fill'&&f.col===shade(col,-22));
+  assert(front && back,'a twisted pod shows its front and, where it turns, its back');
+  assert(front.n>=n && front.n+back.n>n*1.5,'an outline a pod, and another for each run a twist turns over');
+  assert(front.l+back.l>=n*Math.max(6,Math.min(28,Math.round(L.podLen*1.6)))*1.5,'each outline follows the pod down one edge and back up the other');
+  assertEqual(hl.log.filter(f=>f.k==='fill'&&(f.col===col||f.col===shade(col,-22))).length,2,'two fills for every pod on the tree');
+  // an untwisted pod is one outline, filled, and has no back to show
+  const rb=calls('redbud','Winter'), rcol=PLANTS.redbud.sea.Winter.seed, rFront=rb.log.find(f=>f.k==='fill'&&f.col===rcol);
+  assertEqual(rb.shape,'flatpod','redbud carries pods');
+  assert(rFront && rFront.n===rb.items.length/4,'one outline a redbud pod ('+(rFront&&rFront.n)+' of '+rb.items.length/4+')');
+  assert(!rb.log.some(f=>f.k==='fill'&&f.col===shade(rcol,-22)&&f.n),'and no back');
+  // seams only where a pod is big enough on the screen to show one
+  assert(calls('honeylocust','Winter',1.5).log.some(f=>f.k==='stroke'&&f.col===shade(col,-30)),'a seam close up');
+  assert(!calls('honeylocust','Winter',0.15).log.some(f=>f.k==='stroke'&&f.col===shade(col,-30)&&f.n),'no seam far off');
+  // a maple's keys: two wings each, a curve out and a curve back
+  const sm=calls('sugarmaple','Fall'), kcol=PLANTS.sugarmaple.sea.Fall.seed, wings=sm.log.find(f=>f.k==='fill'&&f.col===kcol);
+  assertEqual(sm.shape,'keys','sugar maple carries keys');
+  assertEqual(wings.n,sm.items.length/4*2,'two wings a key'); assertEqual(wings.q,wings.n*2,'each wing two curves');
+  // acorns: a nut and a cup each; bur oak's cup fringed
+  const bo=calls('buroak','Fall'), acol=PLANTS.buroak.sea.Fall.seed, an=bo.items.length/4;
+  assertEqual(bo.shape,'acorn','bur oak carries acorns');
+  assertEqual(bo.log.find(f=>f.k==='fill'&&f.col===acol).e,an,'a nut each');
+  assertEqual(bo.log.find(f=>f.k==='fill'&&f.col===mixCol(acol,'#8a8068',0.55)).e,an*2,'a cup each, its dome and its underside');
+  const fringeCol=k=>shade(mixCol(PLANTS[k].sea.Fall.seed,'#8a8068',0.55),-12);
+  assert(bo.log.some(f=>f.k==='stroke'&&f.col===fringeCol('buroak')&&f.l>=an*13),'bur oak\'s fringe');
+  assert(!calls('whiteoak','Fall').log.some(f=>f.k==='stroke'&&f.col===fringeCol('whiteoak')),'a white oak\'s cup has none');
+  // an elm's wafers in spring
+  assertEqual(calls('americanelm','Spring').shape,'wafer','an elm carries wafers in spring');
+  // a podless honeylocust bears none
+  assertEqual(plantDef('honeylocust','skyline').look.seedN,0,"'Skyline' is podless");
+});
+
 test('a tree whose fruit follows its flowers has none under them, and the audit\'s fruit seasons hold', () => {
   /* The tree audit's cause 7 (0.9.233): the tree fruit pass drew whenever a
      season had a seed colour, so a red maple was in samaras under its own
      flowers, and thirteen trees carried knobs on bare winter twigs. */
-  const fruit=(k,lvl,detail)=>{ const real=drawFloret, out=[];
+  // each fruit drawn: a bead (drawFloret) or one of a batch (drawTreeFruitBatch, 0.9.236)
+  const fruit=(k,lvl,detail)=>{ const real=drawFloret, realB=drawTreeFruitBatch, out=[];
     drawFloret=(c,x,y,r,col)=>out.push([+x.toFixed(3),+y.toFixed(3),col]);
+    drawTreeFruitBatch=(c,L,sh,it,col)=>{ for (let i=0;i<it.length;i+=4) out.push([+it[i].toFixed(3),+it[i+1].toFixed(3),col]); };
     try { drawPlant(new Proxy({}, { get:(o,p)=>p in o ? o[p]
         : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop(){}}) : ()=>{},
         set:(o,p,v)=>{ o[p]=v; return true; } }),0,0,k,1,'Spring',4242,0,null,lvl,detail,LEAF_FULL); }
-    finally { drawFloret=real; }
+    finally { drawFloret=real; drawTreeFruitBatch=realB; }
     return out; };
   const RM=plantDef('redmaple'), seed=RM.sea.Spring.seed;
   assert(fruitHeld(RM),'red maple holds its fruit for its flowers');
@@ -5196,11 +5251,12 @@ test('deciduous trees drop their leaves through late fall, and the litter lies u
   const fills=t=>{ const out=[], lines=t.split('\n'); let col=null;
     for (const l of lines){ if (l.startsWith('set fillStyle=')) col=l.slice(14); else if (/^ellipse\(/.test(l)) out.push(l+' '+col); }
     return out; };
-  const full=fills(plantDrawCalls('sugarmaple',null,'Fall',4242,1,0,LEAF_FULL)),
-    half=fills(plantDrawCalls('sugarmaple',null,'Fall',4242,1,0,2));
+  // a red maple, which carries no fruit in fall (a sugar maple's keys are small ellipses in the crown, 0.9.236)
+  const full=fills(plantDrawCalls('redmaple',null,'Fall',4242,1,0,LEAF_FULL)),
+    half=fills(plantDrawCalls('redmaple',null,'Fall',4242,1,0,2));
   // a leaf mass is tens of units across, a fallen leaf a few; the shadow is rgba.
   // Sizes follow the tree's drawn height (k: 1 at the 433 units a sugar maple stood before 0.9.224)
-  const k=plantVisualH(PLANTS.sugarmaple)/433;
+  const k=plantVisualH(PLANTS.redmaple)/433;
   const rx=e=>+e.slice(8).split(',')[2];
   const crown=s=>s.filter(e=>rx(e)>12*k && !/rgba\(0,0,0/.test(e)), ground=s=>s.filter(e=>rx(e)<=12*k);
   assert(crown(half).length<crown(full).length*0.75, `half the crown's masses are down (${crown(half).length} of ${crown(full).length})`);
@@ -33214,7 +33270,7 @@ test('a plant in full bloom, and every plant with nothing to carry, draws as it 
   // a shrub or tree whose fruit waits for its flowers (look.fruitAfter, 0.9.218;
   // trees 0.9.233) is meant to change: no ripe fruit under its flowers, and its own tests hold it
   const held = PLANT_KEYS.filter(k => fruitHeld(PLANTS[k]));
-  assertEqual(held.sort().join(','), 'americanelder,californiacoffeeberry,europeanelder,fringetree,loworegongrape,redmaple,salal', 'the held-fruit shrubs and trees');
+  assertEqual(held.sort().join(','), 'americanelder,californiacoffeeberry,desertwillow,europeanelder,freemanmaple,fringetree,loworegongrape,redmaple,salal,silvermaple,yellowwood', 'the held-fruit shrubs and trees');
   for (const k of PLANT_KEYS){
     const P = PLANTS[k];
     if (P.hidden || fruitHeld(P)) continue;

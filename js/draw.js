@@ -1557,6 +1557,121 @@ function drawTreeFruit(ctx,cx,cy,r,col,shape='round',rot=0){
   drawFloret(ctx,cx,cy,r,col,{squash,rot,lift:shape==='round'?34:24});
 }
 
+/* ---------- pods, keys, wafers and acorns (0.9.236; the tree audit's cause 6) ----------
+   Fruit that is not a ball drew as one: honeylocust's foot-long twisted pods,
+   a redbud's bean pods, maple keys, an elm's wafers and every acorn were the same
+   round knob. Four shapes, picked by Kevin from samples, each drawn for a whole
+   tree at once, a fill or a stroke a colour, since a tree carries up to 240:
+     flatpod  a flat strap pod hanging from the twig: look.podLen and podW (its
+              length and half-width, in fruit radii), podTwist (half-turns: a
+              honeylocust's corkscrew, the back of the strap darker where it
+              shows), podCurve (how far it bows); a seam down one edge
+     keys     a maple's pair of winged keys on a short stalk: keyLen (a wing's
+              length in fruit radii), keyAngle (half the angle between the wings:
+              a red maple's narrow V to a Japanese maple's nearly level pair)
+     wafer    an elm's round papery wafer, the seed a darker middle
+     acorn    the nut hanging point down under its cup: cupDepth (the share of
+              the nut the cup covers), cupFringe (bur oak's mossy fringe)
+   A fruit smaller than TREE_FRUIT_FINE device px across draws its body alone:
+   seams, veins, scales and fringes are drawn only where they can be seen; under
+   TREE_FRUIT_SEEN a key's stalk, a wafer's seed and the light on an acorn go too,
+   being half a pixel by then. */
+const TREE_FRUIT_BATCH={flatpod:1, keys:1, wafer:1, acorn:1}, TREE_FRUIT_FINE=3, TREE_FRUIT_SEEN=2.4;
+function drawTreeFruitBatch(ctx,L,shape,items,col){
+  const n=items.length/4; if (!n) return;
+  const tf=ctx.getTransform ? ctx.getTransform() : null, ds=tf&&tf.a ? Math.hypot(tf.a,tf.b) : 1;
+  const fine=i=>items[i*4+2]*ds>=TREE_FRUIT_FINE, seen=i=>items[i*4+2]*ds>=TREE_FRUIT_SEEN;
+  // one path a colour: emit(i) adds fruit i's part of it
+  const fillPass=(style,emit,alpha)=>{ ctx.fillStyle=style; ctx.globalAlpha=alpha||1; ctx.beginPath(); for (let i=0;i<n;i++) emit(i); ctx.fill(); ctx.globalAlpha=1; };
+  const strokePass=(style,w,emit)=>{ ctx.strokeStyle=style; ctx.lineWidth=Math.max(0.3,w); ctx.beginPath(); for (let i=0;i<n;i++) emit(i); ctx.stroke(); };
+  ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
+  if (shape==='flatpod'){
+    const len=L.podLen||6, wd=L.podW||0.6, tw=L.podTwist||0, cv=L.podCurve===undefined ? 0.3 : L.podCurve;
+    // a point every 3.5 device px along the pod, and four a half-turn of twist
+    let rMax=0; for (let i=0;i<n;i++) rMax=Math.max(rMax,items[i*4+2]);
+    const N=Math.max(5,Math.ceil(tw*4),Math.min(28,Math.round(rMax*len*ds/3.5))), S=N+1, pods=[];
+    let seamW=0;
+    for (let i=0;i<n;i++){
+      const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], rot=items[i*4+3];
+      const Lp=r*len, W=r*wd, a=rot*0.7, dx=Math.sin(a), dy=Math.cos(a), nx=-dy, ny=dx, bend=cv*Lp*(rot<0?-1:1)*0.5;
+      // x, y, half-width and twist a point, then the unit normal across the pod
+      const P=new Float64Array(S*6);
+      for (let k=0;k<=N;k++){
+        const t=k/N, sb=Math.sin(Math.PI*t)*bend;
+        const taper=t<0.08 ? 0.25 : Math.pow(Math.sin(Math.PI*Math.min(1,(t-0.04)/0.98)),0.45);
+        const c=tw ? Math.cos(Math.PI*tw*t) : 1;
+        P[k*6]=cx+dx*Lp*t+nx*sb; P[k*6+1]=cy+dy*Lp*t+ny*sb; P[k*6+2]=W*taper*Math.max(0.12,Math.abs(c)); P[k*6+3]=c;
+      }
+      for (let k=0;k<=N;k++){ const o=Math.max(0,k-1)*6, q=Math.min(N,k+1)*6, ex=P[o+1]-P[q+1], ey=P[q]-P[o], el=Math.sqrt(ex*ex+ey*ey)||1;
+        P[k*6+4]=ex/el; P[k*6+5]=ey/el; }
+      pods.push(P); if (fine(i)) seamW=Math.max(seamW,W*0.22);
+    }
+    // the strap as one outline a run: down one edge and back up the other. Where
+    // a twist turns it over the run ends and the next, its back, begins. (A quad a
+    // step in one path was 15ms a redbud: thousands of small subpaths to fill.)
+    const strap=face=>i=>{ const P=pods[i]; let k=0;
+      while (k<N){
+        const back=!!tw && (P[k*6+3]+P[k*6+9])<0; let e=k+1;
+        while (e<N && (!!tw && (P[e*6+3]+P[e*6+9])<0)===back) e++;
+        if (back===(face<0)){
+          ctx.moveTo(P[k*6]+P[k*6+4]*P[k*6+2],P[k*6+1]+P[k*6+5]*P[k*6+2]);
+          for (let j=k+1;j<=e;j++) ctx.lineTo(P[j*6]+P[j*6+4]*P[j*6+2],P[j*6+1]+P[j*6+5]*P[j*6+2]);
+          for (let j=e;j>=k;j--) ctx.lineTo(P[j*6]-P[j*6+4]*P[j*6+2],P[j*6+1]-P[j*6+5]*P[j*6+2]);
+          ctx.closePath();
+        }
+        k=e;
+      } };
+    fillPass(col,strap(1));
+    if (tw) fillPass(shade(col,-22),strap(-1));
+    // a seam down one edge, where the pod is wide enough on the screen to show one
+    if (seamW*ds>=0.5){ ctx.lineCap='butt'; ctx.lineJoin='miter';
+      strokePass(shade(col,-30),seamW,i=>{ if (!fine(i) || pods[i][Math.floor(N/2)*6+2]*ds<1.2) return; const P=pods[i];
+        for (let k=0;k<=N;k++){ const w=P[k*6+2]*0.85, x=P[k*6]+P[k*6+4]*w, y=P[k*6+1]+P[k*6+5]*w;
+          k ? ctx.lineTo(x,y) : ctx.moveTo(x,y); } }); }
+  } else if (shape==='keys'){
+    const len=L.keyLen||3, half=L.keyAngle===undefined ? 0.45 : L.keyAngle;
+    // where key i's stalk ends, and its two wings
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3]*0.5;
+      return {cx,cy,r,a,sx:cx+Math.sin(a)*r*0.5,sy:cy+Math.cos(a)*r*0.5}; };
+    const wings=(g,fn)=>{ for (const side of [-1,1]){ const ang=g.a+side*half, dx=Math.sin(ang), dy=Math.cos(ang);
+      fn(side,ang,dx,dy,-dy,dx,g.r*len,g.r*0.95,g.sx+dx*g.r*0.3,g.sy+dy*g.r*0.3); } };
+    let lw=0; for (let i=0;i<n;i++) lw=Math.max(lw,items[i*4+2]*0.12);
+    strokePass(shade(col,-25),lw,i=>{ if (!seen(i)) return; const g=geo(i); ctx.moveTo(g.cx,g.cy); ctx.lineTo(g.sx,g.sy); });
+    fillPass(col,i=>wings(geo(i),(side,ang,dx,dy,nx,ny,Lw,W,bx,by)=>{
+      ctx.moveTo(bx,by);
+      ctx.quadraticCurveTo(bx+dx*Lw*0.55+nx*W*side, by+dy*Lw*0.55+ny*W*side, bx+dx*Lw, by+dy*Lw);
+      ctx.quadraticCurveTo(bx+dx*Lw*0.7-nx*W*0.25*side, by+dy*Lw*0.7-ny*W*0.25*side, bx, by); }),0.9);
+    strokePass(shade(col,-12),lw,i=>{ if (!fine(i)) return; wings(geo(i),(side,ang,dx,dy,nx,ny,Lw,W,bx,by)=>{
+      ctx.moveTo(bx,by); ctx.lineTo(bx+dx*Lw*0.96-nx*W*0.12*side, by+dy*Lw*0.96-ny*W*0.12*side); }); });
+    fillPass(shade(col,-22),i=>wings(geo(i),(side,ang,dx,dy,nx,ny,Lw,W,bx,by)=>{
+      const r=items[i*4+2]; ctx.moveTo(bx+Math.cos(ang)*r*0.5,by+Math.sin(ang)*r*0.5); ctx.ellipse(bx,by,r*0.5,r*0.36,ang,0,7); }));
+  } else if (shape==='wafer'){
+    fillPass(col,i=>{ const cx=items[i*4], cy=items[i*4+1], R=items[i*4+2]*0.85, a=items[i*4+3];
+      ctx.moveTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R); ctx.ellipse(cx,cy,R,R*0.82,a,0,7); },0.92);
+    fillPass(shade(col,-14),i=>{ if (!seen(i)) return; const cx=items[i*4], cy=items[i*4+1]+items[i*4+2]*0.85*0.05, R=items[i*4+2]*0.85*0.3, a=items[i*4+3];
+      ctx.moveTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R); ctx.ellipse(cx,cy,R,R*1.27,a,0,7); });
+  } else if (shape==='acorn'){
+    const cup=L.cupDepth===undefined ? 0.3 : L.cupDepth, fringe=!!L.cupFringe, ccol=mixCol(col,'#8a8068',0.55);
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3]*0.4;
+      const dx=Math.sin(a), dy=Math.cos(a), rx=r*0.62, ry=r*0.95, nxc=cx+dx*ry*0.25, nyc=cy+dy*ry*0.25;
+      const cupH=ry*2*cup, cw=rx*(1.08+cup*0.3), ccx=nxc-dx*ry*(1-cup), ccy=nyc-dy*ry+dy*cupH*0.5;
+      return {r,a,rx,ry,nxc,nyc,ca:Math.cos(-a),sa:Math.sin(-a),cupH,cw,ccx,ccy,hT:Math.max(r*0.22,cupH*0.62),hB:cupH*0.38+r*0.08}; };
+    fillPass(col,i=>{ const g=geo(i); ctx.moveTo(g.nxc+g.ca*g.rx,g.nyc+g.sa*g.rx); ctx.ellipse(g.nxc,g.nyc,g.rx,g.ry,-g.a,0,7); });
+    fillPass(shade(col,22),i=>{ if (!seen(i)) return; const g=geo(i), lx=g.nxc+LIT.x*g.rx*0.35, ly=g.nyc+LIT.y*g.ry*0.25;
+      ctx.moveTo(lx+g.ca*g.rx*0.25,ly+g.sa*g.rx*0.25); ctx.ellipse(lx,ly,g.rx*0.25,g.ry*0.4,-g.a,0,7); });
+    // the cup: a dome over the nut's top and a shallow underside
+    fillPass(ccol,i=>{ const g=geo(i); ctx.moveTo(g.ccx-g.ca*g.cw,g.ccy-g.sa*g.cw);
+      ctx.ellipse(g.ccx,g.ccy,g.cw,g.hT,-g.a,Math.PI,Math.PI*2); ctx.ellipse(g.ccx,g.ccy,g.cw,g.hB,-g.a,0,Math.PI); ctx.closePath(); });
+    fillPass(shade(ccol,-22),i=>{ if (!fine(i)) return; const g=geo(i);
+      const w=g.r*0.16, h=g.r*0.11; for (let k=0;k<5;k++){ const t=(k-2)/2.4, x=g.ccx+t*g.cw*0.8, y=g.ccy+Math.abs(t)*g.cupH*0.1; ctx.rect(x-w/2,y-h/2,w,h); } });
+    if (fringe){ let fw=0; for (let i=0;i<n;i++) if (fine(i)) fw=Math.max(fw,items[i*4+2]*0.09);
+      ctx.lineCap='butt'; if (fw) strokePass(shade(ccol,-12),fw,i=>{ if (!fine(i)) return; const g=geo(i);
+        for (let k=0;k<13;k++){ const t=k/12*Math.PI, x0=g.ccx+Math.cos(t)*g.cw, y0=g.ccy+Math.sin(t)*g.hB;
+          ctx.moveTo(x0,y0); ctx.lineTo(x0+Math.cos(t)*g.r*0.32,y0+Math.sin(t)*g.r*0.28+g.r*0.12); } }); }
+  }
+  ctx.restore();
+}
+
 /* Shared shrub flowers. At shrub scale the placement and petal language carry
    more identity than botanical detail: a ribbon witch-hazel flower, a rose
    rosette and a four-petal mock-orange cup must not collapse to the same dot. */
@@ -17420,12 +17535,17 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
           const [tx2,ty2]=tips[i%tips.length], f=0.50+frnd()*0.45;
           sites.push(alongLimb(tx2,ty2,f,tips[i%tips.length]));
         }
+        // pods, keys, wafers and acorns are drawn for the whole tree at once (drawTreeFruitBatch)
+        const batch=TREE_FRUIT_BATCH[L.fruitShape] ? [] : null;
         for (let i=0;i<seeds;i++){
           const [bx,by]=sites[Math.floor(i/bunch)], member=i%bunch;
           const a=member/bunch*Math.PI*2+(frnd()-0.5)*0.45;
           const rr=bunch===1?0:seedR*(0.65+0.22*bunch), fr=seedR*(0.88+frnd()*0.20), rot=(frnd()-0.5)*1.1;
-          if (i>=fFrom) drawTreeFruit(ctx,bx+Math.cos(a)*rr,by+Math.sin(a)*rr*0.72,fr,fCol,L.fruitShape,rot);
+          if (i<fFrom) continue;
+          const fx=bx+Math.cos(a)*rr, fy=by+Math.sin(a)*rr*0.72;
+          if (batch) batch.push(fx,fy,fr,rot); else drawTreeFruit(ctx,fx,fy,fr,fCol,L.fruitShape,rot);
         }
+        if (batch) drawTreeFruitBatch(ctx,L,L.fruitShape,batch,fCol);
       } else if (habit){
         // on the twigs that carry them, not scattered through the crown box,
         // where bare-crown acorns and gumballs used to hang in the air

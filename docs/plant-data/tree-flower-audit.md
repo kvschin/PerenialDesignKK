@@ -73,6 +73,28 @@ its fruit, from the drawing, and are they drawn in the right months?
   `tree-blossom-sources.json`, under `arrangement`. Not done: redbud's clusters
   on the trunk and old limbs (it is drawn along its twigs only), and Carolina
   cherry laurel's racemes (cause 3).
+- **0.9.236, fruit with a shape** (cause 6, its fails). Four shapes for
+  `look.fruitShape`, each drawn for a whole tree at once
+  (`drawTreeFruitBatch`, a fill or a stroke a colour): `flatpod`, a flat strap
+  hanging from its twig, tapered at both ends, with a seam down one edge where
+  it is big enough on the screen to show (`podLen`, `podW`, `podCurve`;
+  `podTwist` turns it over, a honeylocust's corkscrew showing its darker back);
+  `keys`, a maple's pair of winged keys on a short stalk (`keyLen`,
+  `keyAngle`); `wafer`, an elm's round papery fruit with its seed in the middle;
+  `acorn`, the nut point down under its cup (`cupDepth`, and `cupFringe` for bur
+  oak's). Kevin picked them from samples (`docs/tree-flower-audit/fruit-shapes/`).
+  Pods on redbud, yellowwood, coffeetree, honeylocust and desert willow; keys on
+  red, silver, Freeman, sugar, Japanese and vine maple; wafers on American elm;
+  acorns on white, red, bur, swamp white and chinkapin oak. Timing follows the
+  table under cause 7 (MBG):
+  redbud's pods green in summer and brown into winter, yellowwood's and desert
+  willow's waiting for the flowers; red, silver and Freeman maple key in spring
+  as their flowers go, sugar maple green in summer and brown in fall, Japanese
+  maple red in summer; the elm's wafers in spring; acorns in fall. Not done: the
+  rest of cause 6 (spiky husks, gum balls, cones, catkins, capsules, cotton),
+  and red mulberry is still a pickle. Cost: a fruiting tree's bake is 0.3-1.4 ms dearer (median
+  1.0, headless Chrome, software raster); a held fast-forward over the
+  arboretum test garden is unchanged.
 
 The grades below are the audit as it was taken on 0.9.227.
 
@@ -438,7 +460,8 @@ arborvitae cones are tiny, as the real ones are.
 3. The data corrections and cause 7's timing: no drawing code, many trees.
    Done in 0.9.233, but for the fruit that waits on its shape (item 4).
 4. Cause 6 (fruit shapes): pods, samaras and acorns first, since those are the
-   fails.
+   fails. Done in 0.9.236; the husks, balls, cones, catkins, capsules and cotton
+   are left.
 5. Causes 3, 4 and 5 (racemes, magnolias and trumpets, maples).
 6. Cause 8 (fruit amount).
 

@@ -2214,8 +2214,35 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    Red maple and fringetree carry it. The same release took winter knobs off
    thirteen trees with nothing in winter, moved the oaks' acorns to fall and
    greened fruit that ripens in fall; `docs/plant-data/tree-flower-audit.md`
-   lists every record. Pods, samaras, cones and cotton are still round knobs or
-   absent, waiting for their shapes (cause 6).
+   lists every record. Pods, samaras, cones and cotton were still round knobs or
+   absent then, waiting for their shapes (cause 6).
+   **Pods, keys, wafers and acorns** (0.9.236; `TREE_FRUIT_BATCH`,
+   `drawTreeFruitBatch`, `TREE_FRUIT_FINE`, `TREE_FRUIT_SEEN`, draw.js; the
+   audit's cause 6). Four `fruitShape`s are drawn for the whole tree at once:
+   the fruit pass collects each fruit's place, size and angle (spending every
+   random number it did, so nothing else moves) and hands the list over, which
+   lays one path a colour and fills or strokes it once. A `flatpod` is ONE
+   outline a pod, down one edge and back up the other, its points spaced 3.5
+   device px apart (four a half-turn of twist), its edge normals worked out once;
+   as a quad a step it was thousands of small subpaths, 15 ms a redbud. A
+   twisted pod (`podTwist`) breaks into runs where it turns over, the back runs
+   a darker fill. `keys` is a stalk, two wings of two curves each, a vein and a
+   nutlet; `wafer` a disc and its seed; `acorn` the nut, its light, the cup
+   as a dome and a shallow underside, scales as rects, bur oak's fringe as
+   butt-capped strokes. Detail follows the device size (`ctx.getTransform()`):
+   seams, veins, scales and fringes from `TREE_FRUIT_FINE` (3) px of fruit
+   radius, a key's stalk, a wafer's seed and an acorn's light from
+   `TREE_FRUIT_SEEN` (2.4). Kevin picked the shapes from samples; the trees and
+   their timing are in the audit. One trap, hit: `tw && x<0` is 0, not false,
+   for an untwisted pod, so comparing it with `===` against a boolean filled
+   nothing and every untwisted pod drew as its seam alone.
+   Cost: a fruiting tree's bake (headless Chrome, software raster, 1.5 scale,
+   thirteen trees, alternating builds) is 0.3-1.4 ms dearer, median 1.0, 32.7 to
+   44.5 ms in all; it counts fruit red maple and the elm did not have before. The
+   fruit is many small shapes and the raster of each is the floor: 200 pods are
+   1.7 ms drawn alone, a third of that script. A held fast-forward over the whole
+   arboretum test garden (`dev/ff-bench.cjs`, a year, twice a build) is
+   unchanged: 16.2-20.7 ms a frame by season against 17.4-20.5, with fewer bakes.
    **The Established view lives through the year** (0.9.196; `seasonGrowth`,
    `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
    `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;
