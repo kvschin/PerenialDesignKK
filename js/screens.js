@@ -4300,6 +4300,7 @@ function menuRender(t){
   menuDrawBorder(b,t,menuShadeA,still);
   swayPeekFlower(still || !target ? null : t);
   winkPeek(still || !target ? null : t);
+  tipPeek(still || !target ? null : t);
   if (menuFade){
     const e=Math.min(1,Math.max(0,(t-menuFade.t0)/menuFade.ms));
     if (e<1 && menuFadeCv){
@@ -4363,7 +4364,7 @@ const PEEK_ART={
    after the menu appears, then one every 16 to 30 seconds, held 340ms. */
 const PEEK_DUCK_MS=250, PEEK_LOAD_MS=800;
 const PEEK_WINK={FIRST:5000, GAP:16000, JITTER:14000, MS:340};
-const peek={season:'', want:'', duck:false, gen:0, els:null, winking:false, winkAt:0, winkUntil:0};
+const peek={season:'', want:'', duck:false, gen:0, els:null, winking:false, winkAt:0, winkUntil:0, tipping:false, tipAt:0, tipUntil:0};
 function peekEls(){
   const E=peek.els;
   if (E && E.root.isConnected) return E;
@@ -4387,7 +4388,7 @@ function applyPeekArt(season){
   if (E.flower) E.flower.style.transformOrigin=A.pivot[0]+'% '+A.pivot[1]+'%';
   E.root.dataset.season=season;
   peek.season=season; peekFlower.x=NaN;        // the wind is read at the new pivot
-  setPeekWink(false); peek.winkAt=0;
+  setPeekWink(false); peek.winkAt=0; setPeekTip(false); peek.tipAt=0;
   return Promise.all(used.map(img=>Promise.resolve(typeof img.decode==='function' ? img.decode() : null).catch(()=>{})));
 }
 function peekLoaded(p){ return Promise.race([p, new Promise(r=>setTimeout(r,PEEK_LOAD_MS))]); }
@@ -4409,7 +4410,7 @@ function dressPeek(season){
     peekLoaded(applyPeekArt(season)).then(()=>{ if (gen===peek.gen) E.root.classList.remove('peek-wait'); });
     return;
   }
-  peek.duck=true; setPeekWink(false);
+  peek.duck=true; setPeekWink(false); setPeekTip(false);
   E.root.classList.add('peek-duck');
   setTimeout(()=>{
     peekLoaded(applyPeekArt(peek.want)).then(()=>{
@@ -4434,7 +4435,36 @@ function winkPeek(t){
     if (t>=peek.winkUntil){ setPeekWink(false); peek.winkAt=t+PEEK_WINK.GAP+Math.random()*PEEK_WINK.JITTER; }
     return;
   }
-  if (t>=peek.winkAt){ setPeekWink(true); peek.winkUntil=t+PEEK_WINK.MS; }
+  if (t>=peek.winkAt && !peek.tipping){ setPeekWink(true); peek.winkUntil=t+PEEK_WINK.MS; }
+}
+/* On a phone nothing hovers, so nobody would ever see him lift his hat to Your
+   gardens or lower his sunglasses to look over them (0.9.232). There he does
+   it on his own now and then, on the border's frames like the wink: the first
+   a little after the menu appears, then every 22 to 36 seconds, held 1.7 s,
+   never during a wink or a change of season. The .peek-tip class takes the
+   hover's own transforms (styles.css). Only spring and summer have anything
+   to tip. A phone is a screen that cannot hover whose shorter side is under
+   PHONE_ZOOM_MAX_SIDE (view.js): a tablet keeps the desktop's manners. */
+const PEEK_TIP={FIRST:8000, GAP:22000, JITTER:14000, MS:1700};
+let peekHoverNone=null;
+function peekIsPhone(){
+  if (peekHoverNone===null) peekHoverNone=typeof matchMedia==='function' ? matchMedia('(hover: none)') : false;
+  return !!(peekHoverNone && peekHoverNone.matches) && Math.min(innerWidth,innerHeight)<PHONE_ZOOM_MAX_SIDE;
+}
+function setPeekTip(on){
+  if (!!peek.tipping===on) return;
+  peek.tipping=on;
+  const E=peek.els; if (E && E.root) E.root.classList.toggle('peek-tip',on);
+}
+function tipPeek(t){
+  const A=PEEK_ART[peek.season];
+  if (t==null || !A || !(A.hat || A.glasses) || peek.duck || !peekIsPhone()){ setPeekTip(false); peek.tipAt=0; return; }
+  if (!peek.tipAt){ peek.tipAt=t+PEEK_TIP.FIRST+Math.random()*PEEK_TIP.JITTER*.4; return; }
+  if (peek.tipping){
+    if (t>=peek.tipUntil){ setPeekTip(false); peek.tipAt=t+PEEK_TIP.GAP+Math.random()*PEEK_TIP.JITTER; }
+    return;
+  }
+  if (t>=peek.tipAt && !peek.winking){ setPeekTip(true); peek.tipUntil=t+PEEK_TIP.MS; }
 }
 
 /* ---- the menu's own chrome: the key, the season dots, the entry art ---- */

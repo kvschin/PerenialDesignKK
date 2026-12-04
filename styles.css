@@ -410,6 +410,12 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
 :root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-hat{transform:translateY(-10%) rotate(-7deg)}
 :root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-glasses{transform:translateY(8%)}
 :root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-cover{opacity:0;transition-delay:0s}
+/* On a phone, where nothing hovers, he does the same on his own now and then
+   (.peek-tip, tipPeek in screens.js). */
+:root:not([data-motion="reduce"]) .menu-peek.peek-tip .menu-peek-lean{transform:translateY(-5%)}
+:root:not([data-motion="reduce"]) .menu-peek.peek-tip .menu-peek-hat{transform:translateY(-10%) rotate(-7deg)}
+:root:not([data-motion="reduce"]) .menu-peek.peek-tip .menu-peek-glasses{transform:translateY(8%)}
+:root:not([data-motion="reduce"]) .menu-peek.peek-tip .menu-peek-cover{opacity:0;transition-delay:0s}
 :root:not([data-motion="reduce"]) #btnDesign:active~.menu-peek .menu-peek-lean{transform:translateY(16%);transition-duration:110ms}
 /* from 106%: the winter seedhead stands a little above his box */
 @keyframes peekRise{
