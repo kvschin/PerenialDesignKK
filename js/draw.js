@@ -9710,7 +9710,9 @@ function drawShrubHabit(ctx, P, L, S, hb, H, cw, growth, seed, o){
   // partial bloom is spread across the shrub
   const heads=headIx.map(i=>[tx[i],ty[i],tqx[i],tqy[i],tpx[i],tpy[i],1]);
   if (!snow.length) for (let i=0;i<N;i++) if (tv[i]>0.4) snow.push([tx[i],ty[i]-1,2.4]);
-  return {heads, snow, crown:{W, yMid, half, hw:hwAt}};
+  // segN: how many of the habit's canes (and, while bare, the fine twigs past
+  // their tips) are in _thSeg, for a pass that walks them (caneBloom)
+  return {heads, snow, crown:{W, yMid, half, hw:hwAt}, segN:ns};
 }
 /* Where a shrub is in its leaf cycle (woodyLeafOut), for the garden that hands
    drawPlant a leaf stage: spring leaves coming out in their paler first
@@ -9898,6 +9900,11 @@ function fbEllipse(pass,col,x,y,rx,ry,rot){
   const g=fbGroup(pass,col), o=g.ops; let n=g.n;
   o[n++]=4; o[n++]=x; o[n++]=y; o[n++]=rx; o[n++]=ry; o[n++]=rot||0; g.n=n;
 }
+// an upright rectangle: the cheapest mark there is (a forsythia's smallest flowers)
+function fbRect(pass,col,x,y,w,h){
+  const g=fbGroup(pass,col), o=g.ops; let n=g.n;
+  o[n++]=5; o[n++]=x; o[n++]=y; o[n++]=w; o[n++]=h; g.n=n;
+}
 function fbFlush(ctx){
   if (!FB.live.length) return;
   const live=FB.live.slice().sort((a,b)=>a.pass-b.pass);
@@ -9908,6 +9915,7 @@ function fbFlush(ctx){
       const op=o[i];
       if (op===4){ const x=o[i+1], y=o[i+2], rx=o[i+3], ry=o[i+4], r=o[i+5];
         ctx.moveTo(x+Math.cos(r)*rx, y+Math.sin(r)*rx); ctx.ellipse(x,y,rx,ry,r,0,7); i+=6; }
+      else if (op===5){ ctx.rect(o[i+1],o[i+2],o[i+3],o[i+4]); i+=5; }
       else if (op===0){ ctx.moveTo(o[i+1],o[i+2]); i+=3; }
       else if (op===1){ ctx.lineTo(o[i+1],o[i+2]); i+=3; }
       else if (op===2){ ctx.quadraticCurveTo(o[i+1],o[i+2],o[i+3],o[i+4]); i+=5; }
@@ -10301,6 +10309,71 @@ function heldFruit(S,blooming,spent,blv,n){
   if (!spent) return null;
   return blooming ? {from:Math.max(1,Math.ceil(n*blv)), col:mixColHex(S.seed,S.fol||'#5d6b45',HELD_FRUIT_UNRIPE)}
     : {from:0, col:S.seed};
+}
+/* ---------- forsythia: flowers lining the canes (look.flowerCanes, 0.9.220) ----------
+   A forsythia flowers on last year's wood: a pair of clusters at every node,
+   2-6 four-lobed bells each, before the leaves (MBG), so in bloom each cane is
+   a rope of gold from near its foot to its tip. The bareStem pass put a few
+   flowers on each twig tip, about 120 a shrub, which on a 10 ft forsythia read
+   as a bare broom with yellow specks. This walks the canes the habit renderer
+   left in _thSeg (drawShrubHabit's segN, the fringe of fine twigs included),
+   by arc length, and stages flowers either side of each node, hanging a little,
+   into the fill batch. A main stem leaving the ground is bare below caneFrom
+   (0.4) of its length, old wood. Every random number a node needs is drawn
+   before it asks whether it is open, so the flowers keep their places as the
+   bloom rises and fades.
+   That is thousands of flowers, and each is the cheapest shape that reads at
+   its size. Measured, 3,000 shapes on a software canvas: a rotated ellipse
+   9ms, an upright one 3ms, a rectangle 1.8ms, the four lobes as one curved
+   outline 27ms. So under 1.6 device px a flower is a rectangle, under 3.4 an
+   upright ellipse, and above that two crossed upright ellipses, which read as
+   the four lobes. Past CANE_BLOOM_MAX the nodes spread out by the square root
+   of the excess and the flowers grow (to 1.5x), so the count rises only as
+   the square root of what the canes would carry: about 3,400 on a full-size
+   border forsythia, two shapes each close up. Drawn one curved flower each it
+   cost 40ms a bake; stroked as ropes of gold it was cheap and looked like
+   yellow tubing. */
+const CANE_BLOOM_MAX=1700;
+function caneBloom(ctx,nSeg,L,col,blv,pin,seed,cr){
+  if (!nSeg) return;
+  const m=ctx&&ctx.getTransform ? ctx.getTransform() : null, ds=m&&m.a ? Math.hypot(m.a,m.b) : 1;
+  let fr=Math.max(0.7,(L.flowerIn||1.5)*0.5*pin), step=Math.max(fr*1.05,(L.nodeIn||1.8)*pin);
+  const per=L.perSide||2, caneFrom=L.caneFrom===undefined?0.4:L.caneFrom;
+  const len=new Float64Array(nSeg); let tot=0;
+  for (let s=0;s<nSeg;s++){ const o=s*TH_STRIDE;
+    const x0=_thSeg[o],y0=_thSeg[o+1],qx=_thSeg[o+2],qy=_thSeg[o+3],x1=_thSeg[o+4],y1=_thSeg[o+5];
+    const l=(Math.hypot(qx-x0,qy-y0)+Math.hypot(x1-qx,y1-qy)+Math.hypot(x1-x0,y1-y0))/2;
+    len[s]=l; tot+=l*(1-(_thSeg[o+7]===0 ? caneFrom : 0)); }
+  const want=tot/step*2*per;
+  if (want>CANE_BLOOM_MAX){ const g=Math.sqrt(want/CANE_BLOOM_MAX); step*=g; fr*=Math.min(1.5,g); }
+  const dpx=fr*ds, kind=dpx<1.6 ? 0 : dpx<3.4 ? 1 : 2;
+  const T=[shade(col,-30),shade(col,-14),shade(col,0),shade(col,16),shade(col,32)];
+  const W=cr.W||1, yMid=cr.yMid, half=cr.half||1;
+  for (let s=0;s<nSeg;s++){
+    const o=s*TH_STRIDE, dep=_thSeg[o+7];
+    const x0=_thSeg[o],y0=_thSeg[o+1],qx=_thSeg[o+2],qy=_thSeg[o+3],x1=_thSeg[o+4],y1=_thSeg[o+5];
+    const from=dep===0 ? caneFrom : 0;
+    const r=mulberry(((seed^0xf0451)+s*7919)>>>0), nN=Math.max(1,Math.round(len[s]*(1-from)/step));
+    for (let k=0;k<nN;k++){
+      const t=from+(1-from)*(k+0.5)/nN, u=1-t;
+      const px=u*u*x0+2*u*t*qx+t*t*x1, py=u*u*y0+2*u*t*qy+t*t*y1;
+      let tx2=2*u*(qx-x0)+2*t*(x1-qx), ty2=2*u*(qy-y0)+2*t*(y1-qy); const tl=Math.hypot(tx2,ty2)||1; tx2/=tl; ty2/=tl;
+      for (let side=-1;side<=1;side+=2) for (let q=0;q<per;q++){
+        const h=r(), a0=r(), a1=r(), a2=r(), a3=r();
+        if (h>blv) continue;
+        const off=fr*(0.15+a0*1.25), along=(a1-0.5)*step*0.9;
+        const fx=px-ty2*side*off+tx2*along, fy=py+tx2*side*off+ty2*along+fr*(0.35+a2*0.5);
+        // lit from the upper left of the crown, the outer canes a little more
+        const g=(fx/W)*LIT.x+((fy-yMid)/half)*LIT.y+Math.min(3,dep)*0.18;
+        const ti=Math.max(0,Math.min(4,Math.round(1.6+g*1.6+(a3-0.5)*2.2)));
+        const rr=fr*(0.85+a0*0.3), c=T[ti];
+        if (kind===0) fbRect(ti,c,fx-rr,fy-rr*0.8,rr*2,rr*1.6);
+        else if (kind===1) fbEllipse(ti,c,fx,fy,rr,rr*0.8,0);
+        else if (a1<0.5){ fbEllipse(ti,c,fx,fy,rr*1.1,rr*0.34,0); fbEllipse(ti,c,fx,fy,rr*0.38,rr*0.95,0); }
+        else { fbEllipse(ti,c,fx,fy,rr*0.95,rr*0.42,0); fbEllipse(ti,c,fx,fy,rr*0.44,rr*0.9,0); }
+      }
+    }
+  }
 }
 
 /* ---------- procedural plant renderer ----------
@@ -17718,7 +17791,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       // the habit renderer hands the flower and fruit passes batched painters
       // (fbFlush paints them); the classic fan draws as it always did
       const flo=sh ? floretB : drawFloret, fl=sh ? shrubFlowerB : drawShrubFlower;
-      let tips=[], sheared=false, shCrownW=0, shCrown=null, shLa=1, shDrop=false;
+      let tips=[], sheared=false, shCrownW=0, shCrown=null, shLa=1, shDrop=false, shSegN=0;
       if (sh){
         // sway is a lean that grows with height, the shear the sprite blit applies
         if (sway){ ctx.save(); ctx.transform(1,0,-sway*2.2/Math.max(1,H),1,0,0); sheared=true; }
@@ -17735,7 +17808,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         const r=drawShrubHabit(ctx,P,L,st.S,sh,Hd,cwd,growth,seed,
           {la:st.la, dropping:st.dropping, mix:season==='Fall' ? L.fallMix : null,
            snowy:mature && !!AMBIENCE[season].snow, season, stool});
-        tips=r.heads; snowAnchors=r.snow; shCrownW=r.crown.W; shCrown=r.crown; shLa=st.la; shDrop=st.dropping;
+        tips=r.heads; snowAnchors=r.snow; shCrownW=r.crown.W; shCrown=r.crown; shLa=st.la; shDrop=st.dropping; shSegN=r.segN||0;
         _fbScale=Math.max(0.5,Math.min(1,Math.sqrt(cw/120)));
       } else {
       const tn=stemFor(L.twigN||7), habit=L.habit||'round';
@@ -17887,6 +17960,9 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         const heads=tips.slice(0,Math.max(1,Math.ceil(tips.length*blv)));
         if (L.bloomStyle==='whorls'){
           heads.forEach(([tx2,ty2])=>drawShrubWhorls(ctx,tx2,ty2,H,L,S.bloom,S.bract,true));
+        } else if (L.bloomStyle==='bareStem' && L.flowerCanes && sh){
+          // a forsythia: its flowers line every cane, sized by its real height
+          caneBloom(ctx,shSegN,L,S.bloom,blv,H/Math.max(6,(P.heightIn||H)*Math.max(0.3,growth)),seed,shCrown);
         } else if (L.bloomStyle==='bareStem'||L.bloomStyle==='stemAxil'){
           // the habit renderer has many more flowering twigs: it keeps the
           // flowers a shrub carries about the same, spread across them

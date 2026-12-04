@@ -33,6 +33,14 @@ recognise its bloom from the drawing?
   ahead of the real plant, since a sprite knows only before and after the bloom.
   Fruit held over from last year (sweet box, heavenly bamboo, skimmia,
   laurustinus, the witch hazels) is left as it was.
+- **0.9.220, forsythia lined with gold** (cause 3 below, for forsythia). Border
+  forsythia and Gold Tide carry their flowers along every cane, a pair of
+  clusters at each node, from near the foot of each stem to its tip
+  (`look.flowerCanes`), where about 120 sat at the twig tips: about 3,400 on a
+  full-size border forsythia. The flowers fade out one by one as the first
+  leaves come, and keep their places while they do
+  (`docs/shrub-flower-audit/forsythia.png`). Spicebush and winter jasmine
+  passed under the old cap and keep it.
 
 The grades below are the audit as it was taken on 0.9.215.
 

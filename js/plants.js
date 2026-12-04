@@ -5602,7 +5602,7 @@ const PLANTS = {
     sea:{Spring:{fol:'#6c8c55',bloom:'#e7a8b7'}, Summer:{fol:'#507447',bloom:'#df91aa'}, Fall:{fol:'#8b764b',bloom:'#d9849e',seed:'#c25a39'}, Winter:{seed:'#9b4932',twig:'#735747'}}},
   forsythia:{ name:'Border Forsythia', latin:'Forsythia x intermedia', form:'bush', type:'shrub', h:68, cw:108, heightIn:120,
     space:120, spread:144, zones:[5,8], _legacyNative:false, sun:'full', moist:'medium', phen:'cool', grow:4,
-    look:{fallMix:['#b8a24a','#8a5a45','#6e4a50'], art2:true, habit:'fountain', leafShape:'lance', leafHW:0.8, leafLong:2.8, twigN:13, bloomStyle:'bareStem', flowerShape:'star', flowerN:8},
+    look:{fallMix:['#b8a24a','#8a5a45','#6e4a50'], art2:true, habit:'fountain', leafShape:'lance', leafHW:0.8, leafLong:2.8, twigN:13, bloomStyle:'bareStem', flowerCanes:true, flowerShape:'star', flowerN:8},
     blurb:'The unmistakable early-yellow fountain. Flowers run along bare arching canes before the leaves; let it keep that loose outline instead of shearing it into a box.',
     sea:{Spring:{fol:'#789558',bloom:'#f0c92f'}, Summer:{fol:'#557747'}, Fall:{fol:'#a58c43',seed:'#79664a'}, Winter:{twig:'#78634d'}},
     cv:{

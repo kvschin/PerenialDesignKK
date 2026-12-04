@@ -5545,6 +5545,113 @@ test('fragrant sumac flowers on bare twigs, before its leaves', () => {
   assertEqual(PLANTS.sumac.bloomMonths.join(),'3,4','March and April');
 });
 
+/* Forsythia (0.9.220): its flowers line every cane (look.flowerCanes on a
+   bareStem shrub, caneBloom), where the bareStem pass put a few at each twig
+   tip, about 120 a shrub, and a 10 ft forsythia in bloom read as a bare broom
+   (the shrub flower audit). The flowers it stages, by colour: an ellipse or,
+   for the smallest, a rectangle, as [kind, centre x, centre y, half w, half h]. */
+const FORSYTHIA=['forsythia','forsythia.courtasol'];
+function caneShapes(ref,bloom,o){
+  o=o||{};
+  const [k,v0]=ref.split('.'), v=v0||null, sc=o.scale||1, out=new Map(); let path=[];
+  const ctx=new Proxy({}, { get(t,p){ if (p in t) return t[p];
+      if (p==='getTransform') return ()=>({a:sc,b:0,c:0,d:sc,e:0,f:0});
+      if (p==='createLinearGradient'||p==='createRadialGradient'||p==='createPattern') return () => ({addColorStop(){}});
+      if (p==='beginPath') return ()=>{ path=[]; };
+      if (p==='ellipse') return (x,y,rx,ry)=>path.push(['e',x,y,rx,ry]);
+      if (p==='rect') return (x,y,w,h)=>path.push(['r',x+w/2,y+h/2,w/2,h/2]);
+      if (p==='fill') return ()=>{ const f=String(t.fillStyle); if (!out.has(f)) out.set(f,[]); out.get(f).push(...path); };
+      return ()=>{}; }, set(t,p,val){ t[p]=val; return true; } });
+  drawPlant(ctx,0,0,k,1,'Spring',o.seed||4242,0,v,bloom,{bloomFallback:true,spent:0},o.leaf===undefined?0:o.leaf);
+  const P=plantDef(k,v), col=P.sea.Spring.bloom, tones=[-30,-14,0,16,32].map(t=>shade(col,t));
+  const flowers=[]; for (const c of tones) flowers.push(...(out.get(c)||[]));
+  return {P, out, flowers};
+}
+
+test('a forsythia in bloom is lined with gold along its canes, to their tips', () => {
+  for (const ref of FORSYTHIA){
+    const P=plantDef(...ref.split('.')), L=P.look, H=plantVisualH(P), W=woodyVisualCw(P);
+    assertEqual(L.bloomStyle,'bareStem',ref+': still flowers on bare stems (its leaf-out waits for them)');
+    assert(L.flowerCanes===true, ref+': flowerCanes');
+    const {flowers}=caneShapes(ref,1);
+    // the bareStem pass staged about 120 a shrub; a forsythia carries thousands.
+    // Past the budget the count rises as the square root of the canes' length
+    // (a 20 in Gold Tide carries fewer than a 10 ft border forsythia)
+    assert(flowers.length>=(ref==='forsythia' ? 2500 : 500) && flowers.length<=CANE_BLOOM_MAX*2.2, `${ref}: ${flowers.length} flowers in full bloom`);
+    const xs=flowers.map(f=>f[1]), ys=flowers.map(f=>f[2]);
+    assert(Math.max(...xs)-Math.min(...xs)>W*0.6, `${ref}: across the shrub`);
+    // to the tops of the canes, and the old wood at the foot of each stem bare
+    // (Gold Tide is a low mound whose canes arch over near the ground)
+    assert(Math.min(...ys)<-H*0.8, `${ref}: to the top (${(-Math.min(...ys)/H).toFixed(2)} of its height)`);
+    const low=ys.filter(y=>y>-H*0.1).length;
+    if (ref==='forsythia') assert(low<flowers.length*0.05, `${ref}: ${low} of ${flowers.length} in the bare foot`);
+  }
+});
+
+test('a forsythia\'s flowers keep their places as its bloom rises and fades', () => {
+  for (const ref of FORSYTHIA){
+    const at=b=>caneShapes(ref,b).flowers.map(f=>f[1].toFixed(3)+','+f[2].toFixed(3));
+    const full=new Set(at(1)), two=at(2/3), one=at(1/3);
+    assert(two.length<full.size*0.85 && one.length<two.length*0.75, `${ref}: thinning ${full.size} > ${two.length} > ${one.length}`);
+    assert(two.every(p=>full.has(p)) && one.every(p=>two.includes(p)), ref+': every flower still out stands where it stood at peak');
+    assertEqual(caneShapes(ref,0).flowers.length,0,ref+': none before the bloom');
+  }
+});
+
+test('a forsythia flower is the cheapest shape that reads at its size, and the count stays in budget', () => {
+  const kinds=s=>{ const f=caneShapes('forsythia',1,{scale:s}).flowers; return {n:f.length, r:f.filter(x=>x[0]==='r').length}; };
+  const small=kinds(0.4), mid=kinds(1.5), big=kinds(4);
+  assert(small.r===small.n && small.n>0, `far out every flower is a rectangle (${small.r} of ${small.n})`);
+  assert(mid.r===0 && mid.n<=CANE_BLOOM_MAX*2.2, `at garden zoom an upright ellipse each (${mid.n})`);
+  // close up, the four lobes: two crossed ellipses a flower, one wide, one tall
+  assert(big.n===mid.n*2, `close up two shapes a flower (${big.n} against ${mid.n})`);
+  const f=caneShapes('forsythia',1,{scale:4}).flowers;
+  assert(f.every(x=>x[0]==='e'), 'ellipses');
+  const wide=f.filter(x=>x[3]>x[4]*1.8).length, tall=f.filter(x=>x[4]>x[3]*1.8).length;
+  assert(Math.abs(wide-tall)<=1 && wide*2>=f.length-2, `crossed pairs: ${wide} wide, ${tall} tall of ${f.length}`);
+  // a rectangle reaches the canvas through the fill batch's own op
+  let r=null; const rc={rect:(...a)=>{ r=a; }, beginPath(){}, fill(){}, moveTo(){}, ellipse(){}};
+  fbRect(0,'#123456',1,2,3,4); fbFlush(rc);
+  assertEqual(r&&r.join(),'1,2,3,4','fbRect draws a rectangle');
+});
+
+test('a forsythia\'s flowers sit on its canes, inside its sprite box, and the classic renderer is unchanged', () => {
+  // one cane alone: a depth-0 stem from the ground, the foot bare
+  const L={}, rec=new Map(); let path=[];
+  const rc=new Proxy({}, { get(t,p){ if (p in t) return t[p];
+      if (p==='getTransform') return ()=>({a:3,b:0,c:0,d:3,e:0,f:0});   // an upright ellipse each
+      if (p==='beginPath') return ()=>{ path=[]; };
+      if (p==='ellipse') return (x,y,rx,ry)=>path.push([x,y,rx,ry]);
+      if (p==='fill') return ()=>{ rec.set(rec.size,path.slice()); };
+      return ()=>{}; }, set(t,p,val){ t[p]=val; return true; } });
+  fbFlush(rc); rec.clear();
+  const seg=[0,0, 0,-50, 0,-100, 1.5, 0, 0];
+  for (let i=0;i<8;i++) _thSeg[i]=seg[i];
+  caneBloom(rc,1,L,'#e8c030',1,1,4242,{W:50,yMid:-50,half:50}); fbFlush(rc);
+  const pts=[].concat(...rec.values());
+  assert(pts.length>=60, `${pts.length} flowers on a 100 unit cane`);
+  // a flower's half size is 0.75 here; it stands off the cane by at most 1.4 of that, and hangs
+  assert(pts.every(e=>Math.abs(e[0])<=0.75*1.15*1.45+0.01), 'beside the cane');
+  assert(pts.every(e=>e[1]<-40+2 && e[1]>-100-2), `on its upper 60%: ${Math.max(...pts.map(e=>e[1])).toFixed(1)}`);
+  // the sprite box holds them, every seed and stage
+  for (const ref of FORSYTHIA){
+    const [k,v0]=ref.split('.'), v=v0||null, b=plantDrawBox(plantDef(k,v),k,1);
+    for (const [bl,leaf] of [[1,0],[2/3,3],[1/3,4]]) for (let s=1;s<=6;s++)
+      for (const es of caneShapes(ref,bl,{seed:s*977,leaf}).out.values()) for (const e of es)
+        assert(Math.abs(e[1])+e[3]<=b.halfW && e[2]-e[4]>=-b.top && e[2]+e[4]<=b.bot, `${ref} b${bl.toFixed(2)} seed ${s}: a shape outside its sprite box`);
+  }
+  // the classic fan keeps the bareStem flowers
+  const real=caneBloom, was=SHRUB_HABIT.on; let calls=0;
+  caneBloom=function(){ calls++; return real.apply(this,arguments); };
+  try {
+    caneShapes('forsythia',1); assertEqual(calls,1,'the habit renderer lines the canes');
+    SHRUB_HABIT.on=false; calls=0;
+    const m=caneShapes('forsythia',1).out;
+    assertEqual(calls,0,'the classic renderer does not');
+    assert([...m.values()].reduce((n,es)=>n+es.length,0)>0, 'and still draws the shrub');
+  } finally { caneBloom=real; SHRUB_HABIT.on=was; }
+});
+
 test("a deciduous shrub's new growth turns with it in fall; an evergreen's goes on flushing", () => {
   const tones=c=>SHRUB_TONES.map(t=>shade(c,t));
   const has=(key,v,season,col)=>{ const m=ellipsesByFill(key,v,season,1), calls=plantDrawCalls(key,v,season,4242,1);

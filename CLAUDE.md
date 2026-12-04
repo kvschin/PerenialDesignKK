@@ -10582,6 +10582,29 @@ Chrome, 1.5 scale, tab order swapped to cancel its bias): an elder in flower 1.5
 in fruit 1.1-1.4 -> 2.2-2.5 ms; the three berry shrubs unchanged. No plant uses `flatCorymb` now;
 the branch stays. Left: low Oregon grape's berries are blue from early July, a month early, since
 the key knows only before and after.
+*Forsythia lined with gold* (0.9.220; `caneBloom`, `CANE_BLOOM_MAX`, `fbRect`, draw.js;
+`look.flowerCanes`). A forsythia flowers on last year's wood, a pair of clusters of 2-6 four-lobed
+bells at every node, before the leaves (MBG), so in bloom each cane is a rope of gold. The bareStem
+pass put about 120 flowers on a shrub's twig tips, and a 10 ft border forsythia read as a bare
+broom with yellow specks (cause 3 of the audit). A bareStem shrub with `flowerCanes` now walks the
+canes the habit renderer left in `_thSeg` (`drawShrubHabit` returns how many as `segN`, the fringe
+of fine twigs past the tips included while it is bare), by arc length, and stages flowers either
+side of each node, hanging a little, lit as one mass from the upper left. A main stem is bare below
+`caneFrom` (0.4) of its length, old wood. Every random number a node needs is drawn before it asks
+whether it is open, so flowers keep their places as the bloom rises and fades. It stays
+`bloomStyle:'bareStem'` on purpose: `woodyLeafOut` holds a bareStem shrub's leaves until its
+flowers pass their peak, and a style of its own moved that a stage. Thousands of flowers, so each
+is the cheapest mark that reads at its size (measured, 3,000 shapes: a rotated ellipse 9ms, an
+upright one 3ms, a rectangle 1.8ms, a curved four-lobed outline 27ms): under 1.6 device px a
+rectangle (`fbRect`, op 5 in `fbFlush`), under 3.4 an upright ellipse, above that two crossed
+upright ellipses. Past `CANE_BLOOM_MAX` (1,700) the nodes spread by the square root of the excess
+and the flowers grow to 1.5x, so the count rises as a square root: about 3,400 on a full-size
+border forsythia, 780 on Gold Tide. Two cuts were dropped: a curved flower each (40ms a bake), and
+the canes stroked as ropes of gold (cheap, and it read as yellow tubing). No other plant draws
+differently (every species and cultivar compared call for call against 0.9.219). Cost of a bake at
+peak bloom (headless Chrome, software raster, both tab orders): border forsythia 2.0-2.1 -> 4.2-4.6
+ms at 1.5 scale, 2.0-3.2 -> 5.5-8.9 ms at 3; mid-bloom +0.3-0.5 ms; Gold Tide and the other
+seasons unchanged. Classic (`?shrub=0`) keeps the old flowers.
 
 **Flowering mats and pussytoes (0.9.122).** *The mossphlox habit drew a stem a full plant
 height for every flower* (moss phlox, aubretia, rock rose, periwinkle, trailing bellflower,
