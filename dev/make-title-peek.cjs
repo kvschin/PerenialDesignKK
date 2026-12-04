@@ -21,7 +21,12 @@ const NAMES = ['app-icon-source', 'SpringHat', 'SpringNoHat', 'IconWink', 'Summe
 
 const CFG = {
   U: [8, 294, 948, 956], OUT: [505, 356], BASE: [172, 318, 842, 950],
-  overlap: 5, alphaMin: 24,
+  overlap: 5, alphaMin: 24, glassChroma: 34, glassDark: 70, glassRimLum: 150,
+  // The flower is one layer over both spring drawings, so they must agree on it.
+  // Where her two spring buds were shaded apart (Dec 2026), the hat drawing's,
+  // which is how he looks at rest, is used for both: inside this box, rows above
+  // the brim, any pixel the no-hat drawing shades differently takes the hat one.
+  sameBud: { from: 'SpringHat', into: 'SpringNoHat', box: [400, 360, 520, 460] },
   flowers: {
     summer: { img: 'app-icon-source', seed: [360, 400], pivot: [547, 549], dir: [28, 47] },
     spring: { img: 'SpringNoHat', seed: [465, 425], pivot: [524, 479], dir: [25, 32], onlyWhereSame: 'SpringHat' },
@@ -47,6 +52,9 @@ async function inPage(srcs, cfg) {
   const dd = (A, B, p) => { const i = p * 4; return Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2]), Math.abs(A[i + 3] - B[i + 3])); };
   const blank = () => new Uint8ClampedArray(N * 4);
   const copyPx = (dst, src, p) => { const i = p * 4; dst[i] = src[i]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i + 2]; dst[i + 3] = src[i + 3]; };
+  if (cfg.sameBud) { const { from, into, box: [bx0, by0, bx1, by1] } = cfg.sameBud; let n = 0;
+    for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) { const p = y * W + x; if (dd(D[from], D[into], p) > 2) { copyPx(D[into], D[from], p); n++; } }
+    rep.sameBud = n; }
 
   // 2. each season's flower: flood from the head, never past the cut across the stem
   function flower(f) {
@@ -106,10 +114,36 @@ async function inPage(srcs, cfg) {
     for (let p = 0; p < N; p++) if (near[p] && SN[p * 4 + 3] > SH[p * 4 + 3] && dd(SH, SN, p) > 2 && !L['spring-flower'][p * 4 + 3]) { copyPx(L.spring, SH, p); flick++; } }
   L['spring-hat'] = hat; rep.hat = { px: hatN, flickRemoved: flick, right: hRight, left: hLeft, bottom: hy1 };
 
-  // 4. summer: the glasses are what the sunglasses drawing changed
-  const S0 = D['app-icon-source'], SG = D.SummerSunGlasses, gl = blank(); let glN = 0, gy0 = H, gy1 = 0;
-  for (let p = 0; p < N; p++) if (dd(SG, S0, p) > 2) { copyPx(gl, SG, p); glN++; const y = Math.floor(p / W); if (SG[p * 4 + 3] >= 128) { if (y < gy0) gy0 = y; if (y > gy1) gy1 = y; } }
-  L['summer-glasses'] = gl; rep.glasses = { px: glN, top: gy0, bottom: gy1 };
+  // 4. summer: the glasses are what the sunglasses drawing changed, less the skin
+  //    she painted over the tops of his eyes above the frame. That skin is its own
+  //    layer (the cover), which stays put and fades as the glasses come down: in
+  //    the glasses' layer it slid down with them. A glasses pixel is grey or dark
+  //    (frame, lenses, the glint), and the antialiased rim 2px round one.
+  const S0 = D['app-icon-source'], SG = D.SummerSunGlasses, gl = blank(), cov = blank();
+  const diffSG = new Uint8Array(N), core = new Uint8Array(N), rim = new Uint8Array(N);
+  for (let p = 0; p < N; p++) if (dd(SG, S0, p) > 2) { diffSG[p] = 1; const i = p * 4, r = SG[i], g = SG[i + 1], b = SG[i + 2];
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b, chroma = Math.max(r, g, b) - Math.min(r, g, b);
+    if (SG[i + 3] >= cfg.alphaMin && (chroma < cfg.glassChroma || lum < cfg.glassDark)) core[p] = 1; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (core[y * W + x])
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H) rim[ny * W + nx] = 1; }
+  // a rim pixel as light as skin is skin; and the glasses are ONE piece, so a
+  // speck of her brush on its own (the hair stroke over his brow) stays behind
+  const isGl = new Uint8Array(N);
+  for (let p = 0; p < N; p++) if (diffSG[p] && rim[p]) { const i = p * 4;
+    if (core[p] || 0.2126 * SG[i] + 0.7152 * SG[i + 1] + 0.0722 * SG[i + 2] < cfg.glassRimLum) isGl[p] = 1; }
+  { const comp = new Int32Array(N), sizes = [0]; let best = 0;
+    for (let s = 0; s < N; s++) { if (!isGl[s] || comp[s]) continue; const id = sizes.length, st = [s]; comp[s] = id; let n = 0;
+      while (st.length) { const p = st.pop(), x = p % W, y = (p - x) / W; n++;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const q = ny * W + nx; if (isGl[q] && !comp[q]) { comp[q] = id; st.push(q); } } }
+      sizes.push(n); if (n > sizes[best]) best = id; }
+    for (let p = 0; p < N; p++) if (isGl[p] && comp[p] !== best) isGl[p] = 0;
+    rep.glassesPieces = sizes.length - 1; }
+  let glN = 0, covN = 0, gy0 = H, gy1 = 0;
+  for (let p = 0; p < N; p++) { if (!diffSG[p]) continue;
+    if (isGl[p]) { copyPx(gl, SG, p); glN++; const y = Math.floor(p / W); if (SG[p * 4 + 3] >= 128) { if (y < gy0) gy0 = y; if (y > gy1) gy1 = y; } }
+    else { copyPx(cov, SG, p); covN++; } }
+  L['summer-glasses'] = gl; L['summer-cover'] = cov; rep.glasses = { px: glN, cover: covN, top: gy0, bottom: gy1 };
 
   // 5. the wink: what the wink drawing changed, grown 4px over pixels that are
   //    the same face anyway, so a layer scaled down on its own has no seam.
@@ -137,7 +171,7 @@ async function inPage(srcs, cfg) {
     springHat: cmp(comp([L.spring, L['spring-hat'], L['spring-flower']]), SH),
     springNoHat: cmp(comp([L.spring, L['spring-flower']]), SN),
     summer: cmp(comp([L.summer, L['summer-flower']]), S0),
-    summerGlasses: cmp(comp([L.summer, L['summer-glasses'], L['summer-flower']]), SG),
+    summerGlasses: cmp(comp([L.summer, L['summer-cover'], L['summer-glasses'], L['summer-flower']]), SG),
     wink: cmp(comp([L.summer, L.wink, L['summer-flower']]), WK),
     fall: cmp(comp([L.fall, L['fall-flower']]), D.FallLeaves),
     winter: cmp(comp([L.winter, L['winter-flower']]), D.WinterHat),
@@ -183,6 +217,7 @@ async function inPage(srcs, cfg) {
       sizes[k] = webp.length;
     }
     r.rep.sizes = sizes; r.rep.total = Object.values(sizes).reduce((a, b) => a + b, 0);
+    r.rep.pngs = path.join(outDir, 'peek');   // every layer as a PNG too, to look at
     console.log(JSON.stringify(r.rep, null, 1));
     ws.close();
   } finally { chrome.kill(); try { closeTestBrowser(PROFILE); } catch (e) {} }

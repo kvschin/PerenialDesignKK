@@ -386,25 +386,30 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
    is shown again goes from display:none, which starts the animation over), and
    answers the button he is looking over: up a little when it is hovered or
    focused, ducking when it is pressed. In spring he lifts his hat to it, and in
-   summer he lowers his sunglasses and looks over them. When the border turns
+   summer he lowers his sunglasses and looks over them; the skin painted over
+   his eyes above the frame (.menu-peek-cover) stays where it is and fades as
+   they come down, and comes back once they are up again. When the border turns
    to another season he ducks (.peek-duck), changes behind the ledge, and the
    class coming off starts the peek-up again. .peek-wait holds the first peek-up
    until his pictures have loaded. Hover only where a pointer can hover, or a
-   tap would leave him standing up. Transform only, and none of it with less
-   motion. */
+   tap would leave him standing up. Transform and opacity only, and none of it
+   with less motion. */
 :root:not([data-motion="reduce"]) .menu-peek-rise{animation:peekRise 780ms 380ms both}
 :root:not([data-motion="reduce"]) .menu-peek.peek-wait .menu-peek-rise{animation-play-state:paused}
 :root:not([data-motion="reduce"]) .menu-peek.peek-duck .menu-peek-rise{animation:peekDuck 240ms cubic-bezier(.5,0,.75,0) both}
 :root:not([data-motion="reduce"]) .menu-peek-lean{transition:transform 240ms var(--ease-standard)}
 :root:not([data-motion="reduce"]) .menu-peek-hat,
 :root:not([data-motion="reduce"]) .menu-peek-glasses{transition:transform 300ms var(--ease-standard)}
+:root:not([data-motion="reduce"]) .menu-peek-cover{transition:opacity 180ms var(--ease-standard) 140ms}
 @media (hover:hover){
   :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-lean{transform:translateY(-5%)}
   :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-hat{transform:translateY(-10%) rotate(-7deg)}
-  :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-glasses{transform:translateY(8%)} }
+  :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-glasses{transform:translateY(8%)}
+  :root:not([data-motion="reduce"]) #btnDesign:hover~.menu-peek .menu-peek-cover{opacity:0;transition-delay:0s} }
 :root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-lean{transform:translateY(-5%)}
 :root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-hat{transform:translateY(-10%) rotate(-7deg)}
 :root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-glasses{transform:translateY(8%)}
+:root:not([data-motion="reduce"]) #btnDesign:focus-visible~.menu-peek .menu-peek-cover{opacity:0;transition-delay:0s}
 :root:not([data-motion="reduce"]) #btnDesign:active~.menu-peek .menu-peek-lean{transform:translateY(16%);transition-duration:110ms}
 /* from 106%: the winter seedhead stands a little above his box */
 @keyframes peekRise{

@@ -254,7 +254,7 @@ the border's own gust at his place on the screen, written from `menuRender`
 only on frames it draws and only when the angle moves a tenth of a degree
 (about 22 writes a second). **He dresses for the border's season** (0.9.223;
 `PEEK_ART`, `dressPeek`, `applyPeekArt`, `winkPeek`, `PEEK_WINK`, screens.js;
-`icons/peek-*.webp`, twelve files, 203KB, all precached), from six drawings
+`icons/peek-*.webp`, thirteen files, 205KB, all precached), from six drawings
 she made on the icon's own canvas, his face on the same pixels in each: a sun
 hat and the coneflower in bud in spring, sunglasses and the flower out in
 summer, leaves in his hair and the flower gone to seed in fall, a knit hat and
@@ -283,7 +283,19 @@ faint dust her eraser left, and checks that the layers stack back into each
 drawing: every season within a soft edge pixel. One curl of the no-hat drawing
 pokes out beside the crown where the hat drawing has sky, and a layer cannot
 hide what is under it, so the spring kid leaves that curl out (383 pixels,
-showing only as a missing curl while the hat is lifted). None of the motion
+showing only as a missing curl while the hat is lifted). The script is
+`dev/make-title-peek.cjs`, and her drawings keep their file names so a redraw
+replaces one and runs it (0.9.228: sunglasses raised clear of the ledge, which
+cut their lower rim, and new shading on the spring bud and the fall leaves).
+The two spring drawings must agree on the bud, one flower layer swaying over
+both, so where they are shaded apart the hat drawing's is used (`sameBud`).
+**The glasses layer is the glasses alone** (0.9.228): her sunglasses drawing
+also paints skin over the tops of his eyes above the frame, and cut as "what
+changed" that skin slid down with the lenses. Now a glasses pixel is grey or
+dark, or a darker rim pixel within 2px of one, and only the one connected
+piece; the rest is the summer COVER (`peek-summer-cover.webp`, under the
+glasses), which stays put and fades out as they come down (opacity, its
+fade-in delayed until they are back up). None of the motion
 with less motion. He is decoration: `aria-hidden`, empty alt, no pointer.
 Firefox kept the title canvas accelerated (`ff-accel-check --menu`, 578
 frames), and WebKit draws every season's layers in place. A

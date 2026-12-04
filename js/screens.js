@@ -4345,13 +4345,16 @@ function swayPeekFlower(t){
    he stands changes with the season. `pivot` is where the flower's stem leaves
    his hair or hat, in that canvas (the flower's transform-origin). Spring has
    the hat as a layer of its own, which he lifts to Your gardens, and summer the
-   glasses, which he lowers; the rest of the hover is CSS. `wink` is the layer
+   glasses, which he lowers; the rest of the hover is CSS. Summer's `cover` is
+   the skin she painted over the tops of his eyes above the frame: it stays
+   where it is and fades as the glasses come down (0.9.228; in the glasses'
+   own layer it slid down with them). `wink` is the layer
    of her winking drawing's eyes that fits the season: one for every face the
    hats leave showing whole, one cut round the winter hat and its hair. Summer
    has none: he does not wink behind sunglasses. */
 const PEEK_ART={
   Spring:{pivot:[54.89,27.95], hat:'icons/peek-spring-hat.webp', wink:'icons/peek-wink.webp'},
-  Summer:{pivot:[57.34,38.52], glasses:'icons/peek-summer-glasses.webp'},
+  Summer:{pivot:[57.34,38.52], glasses:'icons/peek-summer-glasses.webp', cover:'icons/peek-summer-cover.webp'},
   Fall:{pivot:[56.06,35.35], wink:'icons/peek-wink.webp'},
   Winter:{pivot:[55.64,29.31], wink:'icons/peek-winter-wink.webp'},
 };
@@ -4365,7 +4368,7 @@ function peekEls(){
   const E=peek.els;
   if (E && E.root.isConnected) return E;
   const root=$('menuPeek'); if (!root) return null;
-  peek.els={root, kid:$('menuPeekKid'), wink:$('menuPeekWink'), hat:$('menuPeekHat'),
+  peek.els={root, kid:$('menuPeekKid'), cover:$('menuPeekCover'), wink:$('menuPeekWink'), hat:$('menuPeekHat'),
     glasses:$('menuPeekGlasses'), flower:$('menuPeekFlower')};
   return peek.els;
 }
@@ -4380,7 +4383,7 @@ function applyPeekArt(season){
     img.hidden=false; used.push(img);
   };
   put(E.kid,'icons/peek-'+s+'.webp'); put(E.flower,'icons/peek-'+s+'-flower.webp');
-  put(E.hat,A.hat); put(E.glasses,A.glasses); put(E.wink,A.wink);
+  put(E.hat,A.hat); put(E.glasses,A.glasses); put(E.cover,A.cover); put(E.wink,A.wink);
   if (E.flower) E.flower.style.transformOrigin=A.pivot[0]+'% '+A.pivot[1]+'%';
   E.root.dataset.season=season;
   peek.season=season; peekFlower.x=NaN;        // the wind is read at the new pivot

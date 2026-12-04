@@ -15960,20 +15960,20 @@ test('the title kid is decoration, moves only with motion on, and his flower lea
   assert(/^class="menu-peek" id="menuPeek" aria-hidden="true"/.test(peekHtml), 'he is hidden from a screen reader');
   const imgs = peekHtml.match(/<img[^>]*>/g) || [];
   assertEqual(imgs.map(i => (i.match(/id="(\w+)"/) || [])[1]).join(),
-    'menuPeekKid,menuPeekWink,menuPeekHat,menuPeekGlasses,menuPeekFlower', 'his layers, stacked kid first and flower on top');
+    'menuPeekKid,menuPeekCover,menuPeekWink,menuPeekHat,menuPeekGlasses,menuPeekFlower', 'his layers, stacked kid first and flower on top');
   imgs.forEach(i => {
     assert(/alt=""/.test(i) && /width="505" height="356"/.test(i), 'each is the whole canvas, with no alt text: ' + i);
     assert(!/\ssrc=/.test(i), 'no picture in the markup: the season sets every one (' + i + ')');
   });
-  imgs.slice(1, 4).forEach(i => assert(/\shidden>$/.test(i), 'the wink, hat and glasses start hidden: ' + i));
+  imgs.slice(1, 5).forEach(i => assert(/\shidden>$/.test(i), 'the cover, wink, hat and glasses start hidden: ' + i));
   // every picture any season asks for is in the repository and precached, and the old pair is gone
   const files = new Set();
   for (const s of SEASONS) {
     const A = PEEK_ART[s]; assert(A && A.pivot.length === 2, s + ' has its art');
     files.add('icons/peek-' + s.toLowerCase() + '.webp'); files.add('icons/peek-' + s.toLowerCase() + '-flower.webp');
-    ['hat', 'glasses', 'wink'].forEach(k => A[k] && files.add(A[k]));
+    ['hat', 'glasses', 'cover', 'wink'].forEach(k => A[k] && files.add(A[k]));
   }
-  assertEqual(files.size, 12, 'four kids, four flowers, a hat, a pair of glasses and two winks');
+  assertEqual(files.size, 13, 'four kids, four flowers, a hat, a pair of glasses with the skin they cover, and two winks');
   files.forEach(f => {
     assert(readRepoFile(f).length > 1000, f + ' is in the repository');
     assert(sw.includes("'./" + f + "'"), f + ' is precached, or the menu loses him offline');
@@ -15993,15 +15993,18 @@ test('the title kid is decoration, moves only with motion on, and his flower lea
     img.includes('margin-top:' + pct((294 - 318) / 670)), 'the layers register on his head: ' + img);
   assert(css.includes('.menu-peek img[hidden]{display:none}'), 'a hidden layer is hidden, though the img rule says display:block');
   // every movement is behind the motion preference; the hover only where a pointer hovers
-  const moves = [...css.matchAll(/animation:peek|animation-play-state|\.menu-peek-(?:lean|hat|glasses)\{transition|\.menu-peek-hat,|\.menu-peek \.menu-peek-(?:lean|hat|glasses)\{transform/g)];
-  assert(moves.length >= 12, 'the rise, the wait, the duck, the lean, the hat and the glasses: ' + moves.length);
+  const moves = [...css.matchAll(/animation:peek|animation-play-state|\.menu-peek-(?:lean|hat|glasses|cover)\{transition|\.menu-peek-hat,|\.menu-peek \.menu-peek-(?:lean|hat|glasses|cover)\{(?:transform|opacity)/g)];
+  assert(moves.length >= 15, 'the rise, the wait, the duck, the lean, the hat, the glasses and the cover: ' + moves.length);
   for (const m of moves) {
     const line = css.slice(css.lastIndexOf('\n', m.index) + 1, m.index);
     assert(line.includes(':root:not([data-motion="reduce"])'), 'only with motion on: ' + line.trim().slice(0, 60));
   }
   const hoverBlock = css.slice(css.indexOf('@media (hover:hover){\n  :root:not([data-motion="reduce"]) #btnDesign:hover'), css.indexOf('#btnDesign:focus-visible~.menu-peek'));
-  ['lean', 'hat', 'glasses'].forEach(k => assert(hoverBlock.includes('#btnDesign:hover~.menu-peek .menu-peek-' + k), 'the ' + k + ' answers hover only where a pointer hovers'));
-  assert((css.match(/#btnDesign:hover~\.menu-peek/g) || []).length === 3, 'and nowhere else');
+  ['lean', 'hat', 'glasses', 'cover'].forEach(k => assert(hoverBlock.includes('#btnDesign:hover~.menu-peek .menu-peek-' + k), 'the ' + k + ' answers hover only where a pointer hovers'));
+  assert((css.match(/#btnDesign:hover~\.menu-peek/g) || []).length === 4, 'and nowhere else');
+  // the skin over his eyes does not travel with the glasses: it only fades
+  for (const m of css.matchAll(/\.menu-peek \.menu-peek-cover\{([^}]*)\}/g))
+    assert(/opacity:0/.test(m[1]) && !/transform/.test(m[1]), 'the cover fades and stays put: ' + m[1]);
   const short = css.indexOf('@media (max-height:520px)');
   assert(css.slice(short, css.indexOf('\n}', short)).includes('.menu-peek{display:none}'), 'a phone on its side has no room for him');
   // the flower: the border's gust at his place, about six degrees at most, upright with less motion
@@ -16038,6 +16041,7 @@ test('the title kid dresses for the border\'s season, ducks to change, and winks
       assertEqual(layer('menuPeekFlower').style.transformOrigin, A.pivot[0] + '% ' + A.pivot[1] + '%', s + ': the flower turns where its stem leaves him');
       assertEqual(layer('menuPeekHat').hidden, s !== 'Spring', s + ': the hat only in spring');
       assertEqual(layer('menuPeekGlasses').hidden, s !== 'Summer', s + ': the glasses only in summer');
+      assertEqual(layer('menuPeekCover').hidden, s !== 'Summer', s + ': and the skin they cover with them');
       assertEqual(layer('menuPeekWink').hidden, s === 'Summer', s + ': no wink behind sunglasses');
       assertEqual(peek.season, s);
     }

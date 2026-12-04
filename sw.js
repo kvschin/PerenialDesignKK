@@ -39,7 +39,7 @@
    subpath — GitHub Pages serves this from /PerenialDesignKK/. */
 'use strict';
 
-const VERSION = '0.9.227';
+const VERSION = '0.9.228';
 const CACHE = 'seedhead-v' + VERSION;
 /* The app was Pocket Prairie until 0.9.173 and its caches were named for it.
    Activation retires those too, or every returning visitor would keep the last
@@ -93,13 +93,14 @@ const PRECACHE = [
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
   // the kid over Your gardens: a kid and a flower a season, the spring hat, the
-  // summer glasses and two winks (PEEK_ART, screens.js)
+  // summer glasses with the skin they cover, and two winks (PEEK_ART, screens.js)
   './icons/peek-spring.webp',
   './icons/peek-spring-flower.webp',
   './icons/peek-spring-hat.webp',
   './icons/peek-summer.webp',
   './icons/peek-summer-flower.webp',
   './icons/peek-summer-glasses.webp',
+  './icons/peek-summer-cover.webp',
   './icons/peek-fall.webp',
   './icons/peek-fall-flower.webp',
   './icons/peek-winter.webp',
