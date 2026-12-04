@@ -5652,6 +5652,115 @@ test('a forsythia\'s flowers sit on its canes, inside its sprite box, and the cl
   } finally { caneBloom=real; SHRUB_HABIT.on=was; }
 });
 
+/* The rhododendrons (0.9.222): a Catawba rhododendron's rounded trusses of
+   funnels (headForm 'truss') and a swamp azalea's clusters of slender tubes
+   (headForm 'azalea'), where the shared truss drew nine funnels in one ring,
+   a single small pinwheel a twig (the shrub flower audit, cause 5). What a
+   shrub stages, at a scale: every filled ellipse with its colour, and every
+   stroke with its colour, width and how many lines it carries. */
+function trussShapes(ref,o){
+  o=o||{};
+  const [k,v0]=ref.split('.'), v=v0||null, P=plantDef(k,v), season=P.sea.Spring.bloom ? 'Spring' : 'Summer';
+  const sc=o.scale||1.5, ell=[], str=[]; let path=[], lines=0, ends=[];
+  const ctx=new Proxy({}, { get(t,p){ if (p in t) return t[p];
+      if (p==='getTransform') return ()=>({a:sc,b:0,c:0,d:sc,e:0,f:0});
+      if (p==='createLinearGradient'||p==='createRadialGradient'||p==='createPattern') return () => ({addColorStop(){}});
+      if (p==='beginPath') return ()=>{ path=[]; lines=0; ends=[]; };
+      if (p==='ellipse') return (x,y,rx,ry,rot)=>path.push([x,y,rx,ry,rot]);
+      if (p==='moveTo') return (x,y)=>{ lines++; ends.push([x,y]); };
+      if (p==='quadraticCurveTo') return (cx,cy,x,y)=>{ if (ends.length) ends[ends.length-1].push(x,y); };
+      if (p==='fill') return ()=>{ for (const e of path) ell.push([String(t.fillStyle),...e]); };
+      if (p==='stroke') return ()=>{ str.push({col:String(t.strokeStyle), w:t.lineWidth, lines, ends:ends.slice()}); };
+      return ()=>{}; }, set(t,p,val){ t[p]=val; return true; } });
+  drawPlant(ctx,0,0,k,1,season,o.seed||4242,0,v,o.bloom===undefined?1:o.bloom);
+  const S=P.sea[season], col=S.bloom, T0=mixCol(shade(S.fol,-16),col,0.3);
+  const tones=[-8,-18,0,16,26].map(t=>shade(col,t));
+  return {P, S, ell, str, tones, body:mixCol(T0,shade(col,-18),0.5), T0};
+}
+
+test('a rhododendron flowers in rounded trusses of fifteen funnels, facing out', () => {
+  for (const ref of ['catawbarhododendron','catawbarhododendron.roseumelegans']){
+    const {P,S,ell,tones,body}=trussShapes(ref), L=P.look;
+    assertEqual(L.bloomStyle,'cyme',ref+': the head machinery'); assertEqual(L.headForm,'truss',ref+': trusses');
+    // one ball a truss: the shade between its flowers
+    const balls=ell.filter(e=>e[0]===body);
+    assert(balls.length>=24, `${ref}: ${balls.length} trusses in full bloom (the pinwheel was ~20 small ones)`);
+    assert(balls.every(b=>b[3]>=L.headR*0.8*0.7 && b[3]<=L.headR*0.9), ref+': each a ball the size of a truss');
+    // fifteen funnels a ball, two shapes each: a rim and a face
+    const fl=ell.filter(e=>tones.includes(e[0]));
+    assert(fl.length>=balls.length*28, `${ref}: ${fl.length} flower shapes over ${balls.length} trusses`);
+    // each funnel faces out, so its mouth is foreshortened toward the middle
+    // (its rim and face; the small throats left out)
+    const mouths=fl.filter(e=>e[4]>1.5), fore=mouths.filter(e=>e[3]<e[4]*0.9).length;
+    assert(fore>mouths.length*0.6, `${ref}: ${fore} of ${mouths.length} mouths turned away`);
+    // the throat marks on the upper lobe, faint and few, in the season's eye
+    assert(S.eye, ref+': its throat colour');
+    const fr=ell.filter(e=>[2,3,4,5].some(i=>e[0]===mixCol(S.eye,shade(S.bloom,[-18,0,16,26][i-2]),0.35)));
+    assert(fr.length>=balls.length*2 && fr.length<=balls.length*10, `${ref}: ${fr.length} freckles over ${balls.length} trusses`);
+  }
+  // they keep their own throat colours
+  assertEqual(plantDef('catawbarhododendron',null).sea.Spring.eye,'#8f8a3e','Catawba: green to yellow-brown');
+  assertEqual(plantDef('catawbarhododendron','roseumelegans').sea.Spring.eye,'#8a4636',"'Roseum Elegans': reddish-brown");
+});
+
+test('a truss far out is fewer, larger flowers with no throats', () => {
+  const near=trussShapes('catawbarhododendron'), far=trussShapes('catawbarhododendron',{scale:0.5});
+  const count=r=>{ const b=r.ell.filter(e=>e[0]===r.body).length, f=r.ell.filter(e=>r.tones.includes(e[0])).length; return {b,f}; };
+  const n=count(near), f=count(far);
+  assertEqual(f.b,n.b,'the same trusses');
+  assertEqual(f.f,f.b*18,'nine funnels a truss far out, a rim and a face each');
+  const S=near.S, freckle=r=>r.ell.filter(e=>[-18,0,16,26].some(t=>e[0]===mixCol(S.eye,shade(S.bloom,t),0.35))).length;
+  assert(freckle(near)>0, 'freckles close up');
+  assertEqual(freckle(far),0,'none far out');
+  assert(n.f>f.f*1.4, `close up more of them (${n.f} against ${f.f})`);
+});
+
+test('a swamp azalea flowers in clusters of slender tubes with long stamens', () => {
+  const {P,S,ell,str,tones}=trussShapes('swampazalea'), L=P.look;
+  assertEqual(L.bloomStyle,'cyme','swamp azalea: the head machinery'); assertEqual(L.headForm,'azalea','clusters');
+  const tubes=str.filter(s=>s.col===L.tubeCol), nTubes=tubes.reduce((n,s)=>n+s.lines,0);
+  const mouths=ell.filter(e=>e[0]===tones[0]).length;
+  assertEqual(nTubes,mouths,'a mouth on every tube');
+  // 4-9 a cluster (MBG); seven here
+  assert(mouths>=7*18, `${mouths} flowers in full bloom`);
+  // they fan out over the top of the twig's tip, the outermost about level
+  const ends=[].concat(...tubes.map(s=>s.ends)).filter(e=>e.length===4), up=ends.filter(e=>e[3]<e[1]).length;
+  assert(ends.length===nTubes && up>nTubes*0.7, `${up} of ${nTubes} tubes rise from their tip`);
+  assert(ends.every(e=>e[3]<e[1]+L.headR*0.45), 'and none hangs down');
+  // and the mouth spreads across the tube: wider than it is deep, turned to it
+  assert(ell.filter(e=>e[0]===tones[0]).every(e=>e[4]>e[3]*1.8), 'a flared mouth across each tube');
+  const stamens=str.filter(s=>s.col===shade(S.bloom,-34) && s.w===0.3).reduce((n,s)=>n+s.lines,0);
+  assertEqual(stamens,mouths*2,'two long stamens a flower');
+  assertEqual(trussShapes('swampazalea',{scale:0.4}).str.filter(s=>s.w===0.3).length,0,'and none far out');
+});
+
+test('skimmia and mountain laurel keep the shared truss; the trusses stay in the sprite box', () => {
+  for (const k of ['skimmia','mountainlaurel']){
+    const L=plantDef(k,null).look;
+    assertEqual(L.bloomStyle,'truss',k+' keeps the shared truss'); assert(!L.headForm, k+': no head form');
+  }
+  for (const ref of ['catawbarhododendron','catawbarhododendron.roseumelegans','swampazalea']){
+    const [k,v0]=ref.split('.'), b=plantDrawBox(plantDef(k,v0||null),k,1);
+    for (const bl of [1,2/3,1/3]) for (let s=1;s<=6;s++){
+      const {ell,str}=trussShapes(ref,{bloom:bl,seed:s*977,scale:1});
+      // a rotated ellipse reaches no further than its longer radius
+      for (const e of ell){ const r=Math.max(e[3],e[4]), ex=e[5] ? r : e[3], ey=e[5] ? r : e[4];
+        assert(Math.abs(e[1])+ex<=b.halfW && e[2]-ey>=-b.top && e[2]+ey<=b.bot, `${ref} b${bl.toFixed(2)} seed ${s}: a shape outside its sprite box`); }
+      for (const s2 of str) for (const e of s2.ends) for (let i=0;i<e.length;i+=2)
+        assert(Math.abs(e[i])<=b.halfW && e[i+1]>=-b.top && e[i+1]<=b.bot, `${ref} seed ${s}: a line outside its sprite box`);
+    }
+  }
+  // the classic renderer keeps the old knot
+  const real=cymeTrussB, was=SHRUB_HABIT.on; let calls=0;
+  cymeTrussB=function(){ calls++; return real.apply(this,arguments); };
+  try {
+    trussShapes('catawbarhododendron'); assert(calls>0,'the habit renderer draws trusses');
+    SHRUB_HABIT.on=false; calls=0;
+    const r=trussShapes('catawbarhododendron');
+    assertEqual(calls,0,'the classic renderer does not'); assert(r.ell.length>0,'and still draws the shrub');
+  } finally { cymeTrussB=real; SHRUB_HABIT.on=was; }
+});
+
 test("a deciduous shrub's new growth turns with it in fall; an evergreen's goes on flushing", () => {
   const tones=c=>SHRUB_TONES.map(t=>shade(c,t));
   const has=(key,v,season,col)=>{ const m=ellipsesByFill(key,v,season,1), calls=plantDrawCalls(key,v,season,4242,1);

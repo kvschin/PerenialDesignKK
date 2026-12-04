@@ -41,6 +41,14 @@ recognise its bloom from the drawing?
   leaves come, and keep their places while they do
   (`docs/shrub-flower-audit/forsythia.png`). Spicebush and winter jasmine
   passed under the old cap and keep it.
+- **0.9.222, rhododendron trusses and azalea clusters** (cause 5 below).
+  Catawba rhododendron and 'Roseum Elegans' flower in rounded trusses of 15
+  funnels at their branch tips (`headForm:'truss'`), throats a deeper pink, a
+  few faint freckles on the upper lobe; swamp azalea in clusters of seven
+  slender pinkish tubes with flared white mouths and long stamens
+  (`headForm:'azalea'`). Skimmia and mountain laurel keep the shared truss
+  (`docs/shrub-flower-audit/rhododendron.png`, `swamp-azalea.png`). Not
+  changed: the catalog gives swamp azalea as 10 ft tall where MBG gives 3-5 ft.
 
 The grades below are the audit as it was taken on 0.9.215.
 
@@ -189,7 +197,7 @@ they can be fixed a few at a time rather than one by one.
    laurel and Texas mountain laurel have dense candles or grape clusters, and
    the two laurels have open cup flowers, not bells. Sweetspire, pieris and the
    currants pass on it.
-5. **A truss is 9 funnels in one overlapping ring** (`draw.js:17682`), which
+5. **Fixed in 0.9.222 for both.** **A truss is 9 funnels in one overlapping ring** (`draw.js:17682`), which
    reads as a single flower. Catawba rhododendron fails on it, swamp azalea
    needs work; skimmia and mountain laurel pass.
 6. **Fixed in 0.9.218.** **Fruit drawn in flower.** The berry pass draws whenever the season has a

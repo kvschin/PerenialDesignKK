@@ -10638,6 +10638,26 @@ differently (every species and cultivar compared call for call against 0.9.219).
 peak bloom (headless Chrome, software raster, both tab orders): border forsythia 2.0-2.1 -> 4.2-4.6
 ms at 1.5 scale, 2.0-3.2 -> 5.5-8.9 ms at 3; mid-bloom +0.3-0.5 ms; Gold Tide and the other
 seasons unchanged. Classic (`?shrub=0`) keeps the old flowers.
+*Rhododendron trusses and azalea clusters* (0.9.222; `cymeTrussB`, `cymeAzaleaB`, draw.js; headForm
+`truss` and `azalea` on the cyme style). A Catawba rhododendron flowers in compact rounded trusses
+of 15-20 funnels at its branch tips, with green to yellow-brown throat marks (MBG; reddish-brown
+spotting on 'Roseum Elegans'), and a swamp azalea in clusters of 4-9 slender tubes with long
+stamens. The shared truss drew nine funnels in one overlapping ring, a single small pinwheel a twig
+(cause 5 of the audit). A truss is now a ball at each flowering tip (`headR` 8.5, `headShare` 0.85,
+terminal only): the leaves' shadow under it, the shade between its flowers, and `flowerN` (15)
+funnels on a sunflower spiral over the half facing the viewer, each a rotated ellipse foreshortened
+along the line to the ball's middle (it faces out), lit by which way it faces, back half first.
+Close up its throat is a deeper pink toward the middle, and on about 40% of the flowers facing the
+viewer two faint freckles in the season's `eye` sit on the upper lobe. Far out (a head under ten
+device pixels, cymeBloom's `fine`) it is nine funnels and no throats. An azalea's cluster is
+`flowerN` (7) tubes in `tubeCol` fanning over the top of the tip, each ending in a mouth spread
+across it (a rotated ellipse) and, close up, two long stamens. Drawn first as lumps of five lobes
+with hard dark throats, the truss read as a raspberry. Skimmia and mountain laurel passed the audit
+and keep the shared truss. More flowering tips also means more of the dry capsules the berry pass
+draws at the tips in fall and winter, one cluster where each truss was. No other plant draws
+differently (every species and cultivar compared call for call against 0.9.221). Cost of a bake
+in bloom (headless Chrome, software raster, both tab orders): Catawba 2.1-2.4 -> 4.1-4.8 ms at
+1.5 and 3 scale, the same far out; swamp azalea and the off-season within noise.
 
 **Flowering mats and pussytoes (0.9.122).** *The mossphlox habit drew a stem a full plant
 height for every flower* (moss phlox, aubretia, rock rose, periwinkle, trailing bellflower,

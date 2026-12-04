@@ -10201,6 +10201,8 @@ function cymeHeadB(x,y,R,form,T,eye,bud,k,L,stalkCol,fine){
     return;
   }
   if (form==='compound'){ cymeCompoundB(x,y,R,T,k,L,fine); return; }
+  if (form==='truss'){ cymeTrussB(x,y,R,T,eye,k,L,fine); return; }
+  if (form==='azalea'){ cymeAzaleaB(x,y,R,T,eye,k,L,fine); return; }
   const dome=form==='dome';
   const rx=R*(dome?0.95:1), ry=R*(dome ? (L.headAspect||0.78) : (L.headFlat||0.46));
   // the underside in the leaves' shadow, the body a little inside the florets,
@@ -10256,6 +10258,70 @@ function cymeCompoundB(x,y,R,T,k,L,fine){
     const ga=((a-ph)/(Math.PI*2)*m)%1;
     if (rr>0.3 && Math.abs(((ga+1)%1)-0.5)<0.07) continue;
     fbEllipse(4,T[cymeTone(u,v,0.04)],x+u*rx,y+v*ry-(1-rr*rr)*ry*0.22,rd,rd*0.82,0);
+  }
+}
+/* A rhododendron's truss (headForm 'truss', 0.9.222). A Catawba rhododendron
+   flowers in compact rounded trusses of 15-20 funnels at its branch tips (MBG),
+   and the shared truss drew nine funnels in one overlapping ring, which read as
+   one small pinwheel. Here a truss is a ball: the leaves' shadow under it, the
+   shade between its flowers, and `flowerN` (15) funnels on a sunflower spiral
+   over the half facing the viewer, each facing out from the ball's middle.
+   Its mouth is foreshortened along the line to the middle (a rotated ellipse:
+   a few hundred a shrub, so the rotation's cost is affordable here, where a
+   forsythia's thousands could not pay it), lit by which way it faces, the
+   back half painted before the front. Close up, its throat is a deeper pink
+   toward the middle, and on some flowers facing the viewer a few faint
+   freckles in the season's `eye` sit on the upper lobe (green to yellow-brown
+   on Catawba, reddish-brown on 'Roseum Elegans', MBG). Drawn as lumps of five
+   lobes and as hard dark throats it read as a raspberry. */
+function cymeTrussB(x,y,R,T,eye,k,L,fine){
+  const coarse=fine===false, ph=k*2.39996;
+  const rx=R, ry=R*(L.headAspect||0.88), deep=shade(T[3],-18);
+  fbEllipse(1,T[0],x+rx*0.05,y+ry*0.42,rx*0.84,ry*0.62,0);
+  fbEllipse(2,mixCol(T[0],T[2],0.5),x,y,rx*0.8,ry*0.78,0);
+  const n=coarse ? 9 : Math.max(10,Math.min(18,L.flowerN||15)), rf=R*(coarse ? 0.46 : 0.42);
+  for (let i=0;i<n;i++){
+    const rr=Math.sqrt((i+0.5)/n)*0.94, a=i*2.39996+ph, c=Math.cos(a), s=Math.sin(a), u=c*rr, v=s*rr, w=Math.sqrt(Math.max(0,1-rr*rr));
+    const px=x+u*rx*0.74, py=y+v*ry*0.74, fs=0.45+0.55*w;
+    const l=u*LIT.x+v*LIT.y+w*0.3-0.05, ti=l>0.4 ? 5 : l>0.12 ? 4 : l>-0.18 ? 3 : 2;
+    const p0=w<0.45 ? 3 : 7;                       // the back of the ball, then the front
+    fbEllipse(p0,T[Math.max(1,ti-1)],px,py,rf*fs,rf,a);
+    fbEllipse(p0+1,T[ti],px+c*rf*0.07*(1-w),py+s*rf*0.07*(1-w),rf*fs*0.8,rf*0.84,a);
+    if (coarse) continue;
+    const tk=rf*0.3*(1-w);
+    if (w>0.3) fbEllipse(p0+2,deep,px-c*tk,py-s*tk,rf*fs*0.22,rf*0.18,a);
+    if (eye && w>0.55 && ((i*0.618034+k*0.29)%1)<0.4){
+      const fc=mixCol(eye,T[ti],0.35);
+      fbEllipse(p0+3,fc,px-rf*0.08,py-rf*0.3,rf*0.06,rf*0.05,0);
+      fbEllipse(p0+3,fc,px+rf*0.07,py-rf*0.27,rf*0.05,rf*0.045,0);
+    }
+  }
+}
+/* An azalea's cluster (headForm 'azalea', 0.9.222). A swamp azalea carries
+   clusters of 4-9 slender tubular flowers, five-lobed, with long stamens (MBG),
+   and the shared truss drew one white pinwheel a twig. Here `flowerN` (7)
+   tubes fan out over the top of the twig's tip, in `tubeCol`, each flaring
+   into a spread of lobes across its mouth (a rotated ellipse, across the tube)
+   with two long stamens reaching past it when the head is big enough to see
+   them. */
+function cymeAzaleaB(x,y,R,T,eye,k,L,fine){
+  const ph=k*2.39996, n=Math.max(4,Math.min(9,L.flowerN||7)), sc=L.stamenCol||shade(T[3],-34);
+  const tl=R*0.86, tw=+Math.max(0.45,R*0.08).toFixed(2), rf=R*0.3, tube=L.tubeCol||T[2];
+  for (let i=0;i<n;i++){
+    const a=-Math.PI/2+((i+0.5)/n-0.5)*Math.PI*1.3+Math.sin(ph+i*1.7)*0.2;
+    const lk=0.78+((i*0.618034+k*0.37)%1)*0.36, c=Math.cos(a), s=Math.sin(a);
+    const ex=x+c*tl*lk, ey=y+s*tl*lk*0.86;
+    fbLine(1,tube,tw,x,y,x+c*tl*lk*0.5,y+s*tl*lk*0.43-tl*0.06,ex,ey);
+    const lt=c*LIT.x+s*LIT.y, ti=lt>0.3 ? 5 : lt>-0.1 ? 4 : 3;
+    fbEllipse(3,T[1],ex,ey,rf*0.46,rf*1.02,a);
+    fbEllipse(4,T[ti],ex+c*rf*0.06,ey+s*rf*0.06,rf*0.34,rf*0.84,a);
+    if (fine!==false){
+      for (let q=-1;q<=1;q+=2){
+        const sa=a+q*0.2, sl=rf*(2.2+0.4*q), sx=ex+Math.cos(sa)*sl, sy=ey+Math.sin(sa)*sl-sl*0.15;
+        fbLine(5,sc,0.3,ex,ey,ex+Math.cos(sa+0.15*q)*sl*0.55,ey+Math.sin(sa+0.15*q)*sl*0.55,sx,sy);
+        fbEllipse(6,shade(sc,-30),sx,sy,0.34,0.28,0);
+      }
+    }
   }
 }
 /* The fruit of a flat head hangs where the head was (fruitStyle 'cyme',
