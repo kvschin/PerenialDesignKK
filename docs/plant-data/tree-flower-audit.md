@@ -23,6 +23,23 @@ its fruit, from the drawing, and are they drawn in the right months?
   few big ones. Those wait for cause 4. The fruit count rise also helps cause
   8: a holly now carries about 150 berries. Palms, conifer cones and the
   classic tree (`?habit=0`) are unchanged.
+- **0.9.231, the blossom itself** (cause 1, its look; the arrangement half is
+  still open). A cluster tree's florets are flat flowers with no highlight, and
+  the record says what tells one blossom from another: a soft centre (the
+  season's `eye`: yellow stamens on the cherries, plums, apricot, mume, apple,
+  crabapple and citrus, red anthers on European pear, purple-red on peach, pink
+  on Washington hawthorn), buds among the open flowers (`look.budCol` and
+  `budShare`: apple, apricot, crabapple, Yoshino, 'Kanzan', 'Shirofugen',
+  'Mt. Fuji', Sargent crabapple, serviceberry, lemon), and a ruff for a double
+  (`look.doubleFlower`: 'Kanzan', 'Shirofugen', 'Royal Burgundy', 'Peggy
+  Clarke'; semi-double 'Akebono' and 'Mt. Fuji'). Kevin chose this look (C)
+  from sample sheets (`docs/tree-flower-audit/petals/`) over bold centres,
+  which speckled a pear maroon seen whole, and five drawn petals, which could
+  not be told from a disc at garden scale and baked at 2.5 times the cost.
+  Every value's source, and which are estimates, is in
+  `tree-blossom-sources.json`. Quince, redbud, Asian pear and the trees failed
+  for other reasons draw plain flat florets. Panicles and racemes (cause 3)
+  keep their lit florets.
 
 The grades below are the audit as it was taken on 0.9.227.
 
@@ -383,7 +400,9 @@ arborvitae cones are tiny, as the real ones are.
 1. Done in 0.9.229. Cause 2 (flower and fruit size in real inches): one change,
    every tree, and it makes causes 1 and 8 affordable.
 2. Cause 1 (a petalled blossom) with its per-tree data: 42 trees, the most-seen
-   flowers in the garden.
+   flowers in the garden. The look and its data were done in 0.9.231; the
+   arrangement (umbels on long stalks, singles along the twig, racemes, flowers
+   on old wood) is still to do.
 3. The data corrections and cause 7's timing: no drawing code, many trees.
 4. Cause 6 (fruit shapes): pods, samaras and acorns first, since those are the
    fails.

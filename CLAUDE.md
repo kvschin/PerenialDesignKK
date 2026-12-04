@@ -2167,6 +2167,30 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    garden (`dev/ff-bench.cjs`): unchanged, about 20 ms a frame each season either
    way, same bakes a frame and cache. Firefox acceleration not re-run: no new
    surface, only more of the same ellipses.
+   **A tree's blossom is flowers, not cotton balls** (0.9.231; `drawBlossomFlorets`,
+   `TB_EYE*`, `TB_BUD`, draw.js; `docs/plant-data/tree-blossom-sources.json`; the
+   audit's cause 1). A `cluster` floret was a lit ball, so every cherry, plum,
+   apple, pear and hawthorn drew the same thing. It is flat now, no highlight,
+   and the record says what tells one blossom from another: the season's `eye`
+   is a soft centre (yellow stamens on the cherries, plums, apple, crabapple,
+   mume and citrus, red anthers on European pear, purple-red on peach, pink on
+   Washington hawthorn), `look.budCol` closed buds among the flowers (a
+   `budShare` of them, 0.2: apple, apricot, crabapple, Yoshino, 'Kanzan'),
+   `look.doubleFlower` a lighter inner ruff, `true` with no centre or `'semi'`
+   with a small one. Kevin picked it (look C) from sample sheets over bold
+   centres, which speckled a pear maroon seen whole, and five drawn petals,
+   which could not be told from a disc and baked at 2.5 times the cost. A
+   floret is a bud by its INDEX (a golden-ratio hash), and a rising bloom only
+   appends florets, so a bud stays a bud and a flower stays open as the bloom
+   comes on. A centre is drawn only from `TB_EYE_PX` (1.2) device px of floret
+   radius, and under `TB_EYE_SQ` (1.6) device px it is a square of the same area,
+   which cannot be told from a dot there and brought the bake back to what it
+   was: 37.9 -> 37.7 ms over 14 trees at two scales (round centres were 42.5).
+   Panicles and racemes (cause 3), named flower shapes (cause 4) and the classic
+   tree keep their drawing; a cluster tree with no data is flat florets in its
+   colour. A value with no source for its own taxon is marked an estimate in the
+   sources file. Not done: the arrangement half of cause 1 (umbels on long
+   stalks, singles along the twig, flowers on old wood).
    **The Established view lives through the year** (0.9.196; `seasonGrowth`,
    `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
    `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;

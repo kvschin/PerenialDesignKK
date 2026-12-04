@@ -4244,6 +4244,81 @@ test('a tree draws its flowers and fruit at their own size, and more of them, so
     'a blood orange replacement name is not redundantly prefixed with Sweet Orange');
 });
 
+test('a tree in blossom is flat flowers, with the centres, buds and doubles its record names', () => {
+  /* The tree audit's cause 1 (0.9.231): a floret was a lit ball, so every
+     cherry, apple, pear and hawthorn drew the same cotton wool. A cluster's
+     florets are flat now, and the season's eye, look.budCol and
+     look.doubleFlower say what tells one tree's blossom from another's. */
+  const noop=()=>{};
+  // each opaque fill: its colour and the ellipses in its path
+  const rec=(fills,scale)=>{ let cur=[]; const st=[]; return new Proxy({}, { get:(o,p)=>p in o ? o[p]
+      : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop:noop})
+      : p==='getTransform' ? ()=>({a:scale||1,b:0,c:0,d:scale||1,e:0,f:0})
+      : p==='save' ? ()=>st.push(o.globalAlpha) : p==='restore' ? ()=>{ o.globalAlpha=st.pop(); }
+      : p==='beginPath' ? ()=>{ cur=[]; }
+      : p==='ellipse' ? (...a)=>{ cur.push(a); }
+      // a small centre is a square: recorded by its middle, as an ellipse is
+      : p==='rect' ? (x,y,w,h)=>{ cur.push([x+w/2,y+h/2,w/2,h/2]); }
+      : p==='fill' ? ()=>{ if (!(o.globalAlpha<1)) fills.push({col:o.fillStyle,ells:cur}); }
+      : noop,
+    set:(o,p,v)=>{ o[p]=v; return true; } }); };
+  const blossom=(k,v,o={})=>{
+    let got=null; const real=drawTreeBlossom;
+    drawTreeBlossom=function(...a){ got=a; };
+    try { drawPlant(rec([]),0,0,k,1,o.season||'Spring',4242,0,v||null,o.blv===undefined?1:o.blv,undefined,LEAF_FULL); }
+    finally { drawTreeBlossom=real; }
+    assert(got,`${k}: drew blossom`);
+    const fills=[]; got[0]=rec(fills,o.scale); real(...got); return fills;
+  };
+  const of=(fills,col)=>fills.filter(f=>f.col===col).reduce((s,f)=>s.concat(f.ells),[]);
+  const florets=(fills,col)=>[0,1,2].reduce((s,b)=>s.concat(of(fills,shade(col,TB_DROP[b]+2))),[]);
+
+  // sweet cherry: a yellow centre on every floret, and no highlight
+  const SC=plantDef('sweetcherry').sea.Spring, sc=blossom('sweetcherry');
+  const scF=florets(sc,SC.bloom), scEye=of(sc,mixHex(SC.eye,SC.bloom,TB_EYE_MIX));
+  assert(scF.length>40,'sweet cherry draws its florets ('+scF.length+')');
+  assertEqual(scEye.length,scF.length,'a centre on every open floret');
+  const at=e=>e[0].toFixed(3)+','+e[1].toFixed(3), scAt=new Set(scF.map(at));
+  assert(scEye.every(e=>scAt.has(at(e))),'each centre sits on a floret');
+  assertEqual(of(sc,shade(SC.bloom,TB_LIFT[2])).length,0,'no lit highlight on a cluster floret');
+  // seen from far off, a floret too small to hold a centre is only its colour
+  const far=blossom('sweetcherry',null,{scale:0.2});
+  assertEqual(of(far,mixHex(SC.eye,SC.bloom,TB_EYE_MIX)).length,0,'no centres under TB_EYE_PX');
+  assertEqual(florets(far,SC.bloom).length,scF.length,'the same florets, far or near');
+
+  // 'Kanzan': a double, so no stamens; a lighter ruff; crimson buds among the flowers
+  const KZ=plantDef('floweringcherry','kanzan'), kz=blossom('floweringcherry','kanzan');
+  const kzF=florets(kz,KZ.sea.Spring.bloom), kzBud=of(kz,KZ.look.budCol);
+  assertEqual(of(kz,mixHex(KZ.sea.Spring.eye,KZ.sea.Spring.bloom,TB_EYE_MIX)).length,0,'a double shows no centre');
+  assertEqual(of(kz,shade(KZ.sea.Spring.bloom,10)).length,kzF.length,'a ruff on every open double');
+  const share=kzBud.length/(kzBud.length+kzF.length);
+  assert(share>KZ.look.budShare*0.6 && share<KZ.look.budShare*1.4,`about budShare of them are buds (${share.toFixed(2)})`);
+  // a semi-double shows a ruff and a few stamens
+  const AK=plantDef('floweringcherry','akebono'), ak=blossom('floweringcherry','akebono');
+  assert(of(ak,shade(AK.sea.Spring.bloom,10)).length>0 && of(ak,mixHex(AK.sea.Spring.eye,AK.sea.Spring.bloom,TB_EYE_MIX)).length>0,
+    'a semi-double has a ruff and a centre');
+  // a white crabapple whose buds are white says so, against the pink-budded species
+  assert(of(blossom('crabapple'),plantDef('crabapple').look.budCol).length>0,'the crabapple has dark buds');
+  assertEqual(of(blossom('crabapple','donaldwyman'),plantDef('crabapple').look.budCol).length,0,"'Donald Wyman' has none");
+
+  // a bud stays a bud as the bloom comes on, and the open flowers stay where they were
+  const AP=plantDef('apple'), key=e=>e[0].toFixed(3)+','+e[1].toFixed(3);
+  const half=blossom('apple',null,{blv:0.5}), full=blossom('apple');
+  const budsFull=new Set(of(full,AP.look.budCol).map(key)), budsHalf=of(half,AP.look.budCol);
+  assert(budsHalf.length>0 && budsHalf.length<budsFull.size,'more buds as more of the tree blooms');
+  assert(budsHalf.every(e=>budsFull.has(key(e))),'every half-bloom bud is still a bud in full bloom');
+  const openFull=new Set(florets(full,AP.sea.Spring.bloom).map(key));
+  assert(![...budsFull].some(k=>openFull.has(k)),'no floret is drawn both open and as a bud');
+  assert(florets(half,AP.sea.Spring.bloom).every(e=>openFull.has(key(e))),'every open flower is still open');
+
+  // a tree with no centre, bud or double is flat florets in its colour, and
+  // nothing else; a panicle keeps its florets as they were until cause 3
+  const RM=plantDef('redmaple').sea.Spring, rm=blossom('redmaple');
+  assert(rm.every(f=>!f.ells.length || [0,1,2].some(b=>f.col===shade(RM.bloom,TB_DROP[b]+2))),'red maple: florets only');
+  const TL=plantDef('treelilac').sea.Summer, tl=blossom('treelilac',null,{season:'Summer'});
+  assert(of(tl,shade(TL.bloom,TB_LIFT[2])).length>0,'a panicle keeps its lit florets');
+});
+
 test('conifer renderer is deterministic and gives each architecture a distinct paint trace', () => {
   function trace(key){
     const ops=[];

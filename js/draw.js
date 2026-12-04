@@ -8352,7 +8352,7 @@ function drawFallenLeaves(ctx, fol, mix, shR, vs, fallen, seed){
    several hundred costs a handful of fills.
    Its own seeded stream with a fixed number of draws per site, so a site
    keeps its place as the bloom rises and fades and only the count changes. */
-/* The size of a tree's flowers and fruit (0.9.228; the tree audit's cause 2).
+/* The size of a tree's flowers and fruit (0.9.229; the tree audit's cause 2).
    A floret's radius was flowerSize*vs and a fruit's seedR*vs, vs being the
    tree's drawn width over its art width. 0.9.224 drew trees at their real
    height and took vs from about 3 to about 7, so every blossom and fruit
@@ -8517,8 +8517,10 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
     }
     return;
   }
-  // one fill a tone, shadow side first; only the lit side carries a highlight,
-  // which at a floret's size is all a highlight can say
+  if (style==='cluster'){ drawBlossomFlorets(ctx,L,S,col,nF); return; }
+  // a panicle's or a raceme's florets, until those are redrawn (the audit's
+  // cause 3): one fill a tone, shadow side first; only the lit side carries a
+  // highlight, which at a floret's size is all a highlight can say
   for (let b=0;b<3;b++){
     ctx.fillStyle=shade(col,TB_DROP[b]); ctx.beginPath();
     for (let i=0;i<nF;i++){
@@ -8534,6 +8536,71 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
     ctx.moveTo(hx+hr,hy); ctx.ellipse(hx,hy,hr,hr*_tbS[i],0,0,7);
   }
   ctx.fill();
+}
+/* A cluster's florets (0.9.231; the tree audit's cause 1). A floret was a lit
+   ball, so every cherry, plum, apple, pear and hawthorn drew the same cotton
+   wool. It is now a flat flower with no highlight, and the record says what
+   tells one tree's blossom from another's:
+     the season's `eye`  a soft centre, the stamens: a cherry's yellow, a
+                         pear's red anthers, a peach's purple-red, a hawthorn's
+                         pink (TB_EYE of the floret, 30% toward the petals)
+     look.budCol         closed buds among the open flowers, `budShare` of the
+                         florets (0.2): an apple's and an apricot's pink buds,
+                         'Kanzan's crimson
+     look.doubleFlower   a ruff of inner petals, a little lighter: true for a
+                         double, which shows no stamens, 'semi' for a
+                         semi-double, which shows a few
+   Kevin picked this from sample sheets (Dec 2026) over bold centres, which
+   speckled a pear maroon and a cherry gold seen whole, and over five drawn
+   petals, which could not be told from a disc at garden scale and baked at 2.5
+   times the cost. A floret is a bud by its index (a golden-ratio hash, never
+   the stream), and a rising bloom only adds florets after the ones it has, so
+   a bud stays a bud as the bloom comes on. Centres and ruffs are drawn only
+   where they are TB_EYE_PX device px across or more, so a far tree is its
+   colour. A tree with none of these is flat florets in its bloom colour. */
+const TB_EYE_PX=1.2, TB_EYE=0.2, TB_EYE_MIX=0.3, TB_EYE_SQ=1.6, TB_BUD=0.2, TB_GOLD=0.6180339887;
+function drawBlossomFlorets(ctx,L,S,col,nF){
+  const tf=ctx.getTransform ? ctx.getTransform() : null, ds=tf&&tf.a ? Math.hypot(tf.a,tf.b) : 1;
+  const minR=TB_EYE_PX/ds, bud=L.budCol, bs=bud ? (L.budShare===undefined ? TB_BUD : L.budShare) : 0;
+  const dbl=L.doubleFlower, eye=dbl===true ? null : S.eye;
+  for (let b=0;b<3;b++){
+    ctx.fillStyle=shade(col,TB_DROP[b]+2); ctx.beginPath();
+    for (let i=0;i<nF;i++){
+      if (_tbB[i]!==b || (bs && (i*TB_GOLD)%1<bs)) continue;
+      ctx.moveTo(_tbX[i]+_tbR[i],_tbY[i]); ctx.ellipse(_tbX[i],_tbY[i],_tbR[i],_tbR[i]*_tbS[i],0,0,7);
+    }
+    ctx.fill();
+  }
+  if (dbl){
+    const k=dbl==='semi' ? 0.4 : 0.5;
+    ctx.fillStyle=shade(col,10); ctx.beginPath();
+    for (let i=0;i<nF;i++){
+      const r=_tbR[i]; if (r<minR || (bs && (i*TB_GOLD)%1<bs)) continue;
+      ctx.moveTo(_tbX[i]+r*k,_tbY[i]); ctx.ellipse(_tbX[i],_tbY[i],r*k,r*k*_tbS[i],0,0,7);
+    }
+    ctx.fill();
+  }
+  if (eye){
+    // a centre under TB_EYE_SQ device px across is a square of the same area,
+    // which no one can tell from a dot at that size and costs a third as much
+    const k=dbl==='semi' ? TB_EYE*0.8 : TB_EYE, sqR=TB_EYE_SQ/ds;
+    ctx.fillStyle=mixHex(eye,col,TB_EYE_MIX); ctx.beginPath();
+    for (let i=0;i<nF;i++){
+      const r=_tbR[i]; if (r<minR || (bs && (i*TB_GOLD)%1<bs)) continue;
+      const e=r*k, x=_tbX[i], y=_tbY[i], sq=_tbS[i];
+      if (e<sqR){ const s=e*1.772; ctx.rect(x-s/2,y-s*sq/2,s,s*sq); }
+      else { ctx.moveTo(x+e,y); ctx.ellipse(x,y,e,e*sq,0,0,7); }
+    }
+    ctx.fill();
+  }
+  if (bs){
+    ctx.fillStyle=bud; ctx.beginPath();
+    for (let i=0;i<nF;i++){
+      if ((i*TB_GOLD)%1>=bs) continue;
+      const r=_tbR[i]*0.5; ctx.moveTo(_tbX[i]+r,_tbY[i]); ctx.ellipse(_tbX[i],_tbY[i],r,r*1.15,0,0,7);
+    }
+    ctx.fill();
+  }
 }
 
 /* ---------- smoke plumes (Cotinus, `look.smoke`, 0.9.164) ----------
