@@ -95,6 +95,13 @@ its fruit, from the drawing, and are they drawn in the right months?
   and red mulberry is still a pickle. Cost: a fruiting tree's bake is 0.3-1.4 ms dearer (median
   1.0, headless Chrome, software raster); a held fast-forward over the
   arboretum test garden is unchanged.
+- **0.9.238, fruit on a young tree** (found after the audit; Kevin, whose own
+  serviceberries are 10 ft and under and fruit). The audit drew every tree full
+  grown, and fruit waited for growth 0.55, so once trees were planted at a height
+  a serviceberry at 6 or 10 ft, a crabapple or holly at its first two sizes and a
+  20 ft white oak had none. A tree or shrub now bears from `WOODY_BEARS`, judged
+  on its real size (`treeRealGrowth`), and a habit tree's fruit is counted by its
+  crown, so a young one carries it as thickly as a grown one.
 
 The grades below are the audit as it was taken on 0.9.227.
 

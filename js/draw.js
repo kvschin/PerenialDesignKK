@@ -6223,7 +6223,7 @@ function yewShrubBelow(P,growth){
 }
 function needleRedrawOn(P){ const L=P&&P.look; return !!(L && art2On(L) && (L.yewHabit || (P.form==='conifer' && (L.lowStyle || L.denseCone)))); }
 function yewHabitOf(L){ return L && L.yewHabit && art2On(L) ? YEW_HABITS[L.yewHabit]||null : null; }
-function drawYewShrub(ctx,P,L,S,season,H,cw,growth,seed,mature){
+function drawYewShrub(ctx,P,L,S,season,H,cw,growth,seed,mature,bears){
   const Y=yewHabitOf(L), fol=S.fol||'#2a4e37', snowy=!!(AMBIENCE[season].snow && mature);
   const rt=mulberry(seed^0x7e3a11), R=cw*0.5*Y.w, Hc=H*Y.h, g=0.6+0.4*growth;
   // a few stems at the foot of an upright one, where the mass tucks in
@@ -6239,7 +6239,7 @@ function drawYewShrub(ctx,P,L,S,season,H,cw,growth,seed,mature){
     mode:Y.mode, lift:Y.lift, splay:Y.splay, tiers:Y.tiers, tierK:Y.tierK, tierShade:Y.tierShade,
     ribs:Y.ribs, ribK:Y.ribK, ribShade:Y.ribShade, ribTop:Y.ribTop, lumps:Y.lumps, jit:0.24, mottle:0.3, massTone:-28, massK:0.95,
     clump:{u:R*Y.cu, w:Hc*Y.cw, k:0.75, edge:0.55, bulge:0.09, fan:Y.fan},
-    flushIn:season==='Spring'?0.24:season==='Summer'?0.04:0, snowy, snowFrom:0.55, snowK:0.95, snowL:1.5, snowW:1.6, bands:3, fruit:!!(S.seed && mature)});
+    flushIn:season==='Spring'?0.24:season==='Summer'?0.04:0, snowy, snowFrom:0.55, snowK:0.95, snowL:1.5, snowW:1.6, bands:3, fruit:!!(S.seed && bears)});
   // red arils on a female plant in fall and winter, scattered through the outer foliage
   if (fruit && fruit.length){
     const n=Math.min(16,Math.round(fruit.length/3));
@@ -8489,6 +8489,17 @@ function drawFallenLeaves(ctx, fol, mix, shR, vs, fallen, seed){
    old cap (bay laurel, olive), at about 6ms a bake. */
 const TREE_BITS={K:2.5, FLORETS:2400, FRUIT:240};
 function treeBitScale(vs){ const fs=Math.min(TREE_BITS.K,vs); return {fs, g:(vs/fs)*(vs/fs)}; }
+/* How grown a tree or shrub must be to flower and fruit (0.9.238). A perennial
+   waits for growth 0.55, its first establishment, and woody plants did too: so a
+   serviceberry planted at 6 or 10 ft (growth 0.2 and 0.43 of a 20 ft tree) stood
+   without its berries, and a 20 ft white oak without acorns, all year. Bought
+   from a nursery, a tree or shrub is old enough to flower, and the sizes offered
+   start at what a nursery sells (woodySizeChoices). So anything a little past
+   the drawing's sapling floor bears. The giants are offered first at that floor
+   (an 11 ft white oak is growth 0, though drawn at 0.13: treeRealGrowth) and
+   bear from the next size. A young tree's fruit is counted by its crown, so
+   it is as thick as on a grown one. */
+const WOODY_BEARS=0.05;
 const TB_MAX=TREE_BITS.FLORETS, TB_FLORETS=360;
 /* How a cluster tree's blossom sits on the wood (0.9.234; the tree audit's cause 1,
    its second half). look.bloomArrange:
@@ -13046,6 +13057,8 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
   const gFloor = isTreeDef(P) ? 0.12 : 0.25;
   const H = plantVisualH(P) * (gFloor + (1-gFloor)*growth);   // H1: herbaceous scaled up too
   const mature = growth > 0.55;
+  // a tree or shrub flowers and fruits at any size a nursery sells it (WOODY_BEARS)
+  const bears = isWoodyDef(P) ? treeRealGrowth(P,growth) > WOODY_BEARS : mature;
   ctx.save(); ctx.translate(x, y);
   // a plant standing in the garden's own ground: its leafy ground first, and its shadow on that (drawGroundLeaves)
   if (detail && detail.clumps===1) drawGroundLeaves(ctx,0,0,P,season,growth,seed>>>0);
@@ -16856,7 +16869,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         ctx.fillStyle=shade(fol,-18); ctx.beginPath();
         ctx.ellipse(crownX,crownY,Math.max(2,pinnaW*2.2),Math.max(1.2,pinnaW*1.25),0,0,7); ctx.fill();
       }
-      if (S.seed && mature){
+      if (S.seed && bears){
         const coneN=Math.max(1,Math.min(3,Math.round(L.coneN||1)));
         const coneW=L.coneW||3.2, coneH=L.coneH||6.5;
         for(let n=0;n<coneN;n++){
@@ -16936,7 +16949,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         ctx.fillStyle=shade(fol,-20); ctx.beginPath();
         ctx.ellipse(crownX,crownY,2.8,1.5,0,0,7); ctx.fill();
       }
-      if (mature && blooming && S.bloom){
+      if (bears && blooming && S.bloom){
         const n=Math.max(1,Math.min(3,Math.round(L.inflorescences||2)));
         for(let inf=0;inf<n;inf++){
           const side=inf%2?-1:1, len=H*(0.30+inf*0.035), bx=crownX+side*(4+inf*2), by=crownY-len;
@@ -16950,7 +16963,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
           for(let rank=0;rank<4;rank++) drawFloret(ctx,bx+side*(4-rank)*1.7,by+rank*len*0.12-2,0.9,S.bloom);
         }
       }
-      if (mature && S.seed){
+      if (bears && S.seed){
         const fruitRnd=mulberry(seed+0x5a17+c*97), n=Math.max(2,Math.min(9,Math.round(L.fruitN||5)));
         const bx=crownX+H*0.10, by=crownY-H*0.28;
         ctx.strokeStyle=shade(fol,-34); ctx.lineWidth=0.8; ctx.beginPath();
@@ -17511,13 +17524,16 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       }
     }
     let heldT;
-    if (S.seed && mature && L.smoke && crown){
+    if (S.seed && bears && L.smoke && crown){
       // a smoketree's plumes hang on into early fall, faded, and go as the leaves do
       if (!blooming) treeSmoke(ctx,L,tips,crown,S.seed,seed,0.85,0.6*(trDrop ? trLa : 1),true);
-    } else if (S.seed && mature && (heldT=habit && L.fruitAfter && BLOOM_AFTER.on ? heldFruit(S,blooming,spent,blv,1) : undefined)!==null){ // fruit/nuts, cottonwood fluff; oak's held leaves use fol
+    } else if (S.seed && bears && (heldT=habit && L.fruitAfter && BLOOM_AFTER.on ? heldFruit(S,blooming,spent,blv,1) : undefined)!==null){ // fruit/nuts, cottonwood fluff; oak's held leaves use fol
       // a habit tree's fruit at its own size and more of it (TREE_BITS); the classic tree as it was
       const tb=habit ? treeBitScale(vs) : {fs:vs,g:1};
-      const seeds=Math.min(TREE_BITS.FRUIT,Math.round((L.seedN===undefined?8:Math.max(0,L.seedN))*tb.g)), seedR=(L.seedR||1.4)*tb.fs;
+      // a young tree carries its fruit as thickly as a grown one, so as many as
+      // its crown has room for: the crown is (0.12+0.88 growth) of full size each way
+      const sN=L.seedN===undefined?8:Math.max(0,L.seedN), cs=habit ? 0.12+0.88*growth : 1;
+      const seeds=sN ? Math.max(1,Math.min(TREE_BITS.FRUIT,Math.round(sN*tb.g*cs*cs))) : 0, seedR=(L.seedR||1.4)*tb.fs;
       /* look.fruitAfter on a habit tree (0.9.233; the tree audit's cause 7), as on
          a shrub (heldFruit): none before this year's flowers, and while they fade
          only a share of the fruit, the bloom's share fewer, still green, so a red
@@ -17593,11 +17609,11 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       basalSnow=true;
     } else
     snowAnchors=drawConiferTree(ctx,P,L,CS,L.coniferHabit||'spruce',H,cw,vs,growth,seed,sway,season,
-      !!(AMBIENCE[season].snow && mature),mature,leafAmt,dropping);
+      !!(AMBIENCE[season].snow && mature),bears,leafAmt,dropping);
   }
   else if (P.form === 'palm'){ // a trunked palm: a crown of fan fronds on a trunk, built in the round
     const L=P.look||{}, vs=(woodyVisualCw(P)||60)/(P.cw||60), cw=(woodyVisualCw(P)||60)*(0.12+0.88*growth);
-    snowAnchors=drawPalm(ctx,P,L,S,H,cw,vs,growth,seed,sway,season,!!(AMBIENCE[season].snow&&mature),mature,blooming);
+    snowAnchors=drawPalm(ctx,P,L,S,H,cw,vs,growth,seed,sway,season,!!(AMBIENCE[season].snow&&mature),bears,blooming);
   }
   else if (P.form === 'conifer'){ // evergreen habits share primitives, not silhouettes
     const L=P.look||{}, habit=S.fol?(L.coniferHabit||'spruce'):'bare';
@@ -17866,7 +17882,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       ctx.moveTo(lx,top); ctx.quadraticCurveTo(lx+side*H*hook*0.62,top-H*0.012,lx+side*H*hook,top+H*hook); ctx.stroke();
     }
 
-    if (S.seed && mature){
+    if (S.seed && bears){
       const seeds=L.seedN||6, round=!!L.roundSeed;
       ctx.fillStyle=S.seed;
       for (let i=0;i<seeds;i++){
@@ -17978,7 +17994,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       const clipTex=clipTexOn(L);
       if (yewHabitOf(L)){
         // an unclipped yew: a soft mass of flat sprays (drawYewShrub)
-        drawYewShrub(ctx,P,L,S,season,H,cw,growth,seed,mature);
+        drawYewShrub(ctx,P,L,S,season,H,cw,growth,seed,mature,bears);
         basalSnow=true;
       } else if (clipTex){
         // a crust of leaves on the clipped form, and its own snow (drawClippedSurface)
@@ -18062,7 +18078,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
           if (!batchTips) ctx.stroke();
         }
         if (batchTips) ctx.stroke();
-        if (S.seed && mature && arils.length){              // red arils, female plants in fruit
+        if (S.seed && bears && arils.length){              // red arils, female plants in fruit
           if (art2On(L)) arils.slice(0,7).forEach(([ax,ay])=>drawFloret(ctx,ax,ay,1.9,S.seed));
           else { ctx.fillStyle=S.seed;
             arils.slice(0,7).forEach(([ax,ay])=>{ ctx.beginPath(); ctx.arc(ax,ay,1.5,0,7); ctx.fill(); }); }
@@ -18363,10 +18379,10 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       } // end of the classic fan
       // a ninebark's corymbs stand along its flowering canes: one place for each
       // head, shared by the buds, the flowers and the pods (corymbSites)
-      const cory=sh && mature && L.bloomStyle==='corymb' ? corymbSites(tips,L,seed) : null;
+      const cory=sh && bears && L.bloomStyle==='corymb' ? corymbSites(tips,L,seed) : null;
       // flowerN:0 is a shrub that does not flower ('Fire Power' heavenly bamboo,
       // 0.9.205), as berryN:0 is one that sets no fruit
-      if (blooming && mature && L.flowerN!==0){
+      if (blooming && bears && L.flowerN!==0){
         const heads=tips.slice(0,Math.max(1,Math.ceil(tips.length*blv)));
         if (L.bloomStyle==='whorls'){
           heads.forEach(([tx2,ty2])=>drawShrubWhorls(ctx,tx2,ty2,H,L,S.bloom,S.bract,true));
@@ -18539,7 +18555,7 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
       }
       // berryN:0 is a male pollinizer (a winterberry 'Jim Dandy'): the species
       // fruits, this plant never does -- the convention seedN:0 sets for trees.
-      if (S.seed && mature && L.berryN!==0 && (held===undefined || (held && tips.length))){ ctx.fillStyle=S.seed; // berries/pods along upper twigs
+      if (S.seed && bears && L.berryN!==0 && (held===undefined || (held && tips.length))){ ctx.fillStyle=S.seed; // berries/pods along upper twigs
         // Own RNG stream (the mulberry(seed+N) convention the snow caps use):
         // the bloom pass above burns a VARYING number of rnd() draws as bloom
         // rises and fades, so sharing the stream would make a heavy berry set
@@ -18669,14 +18685,14 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
     // back to front, each head on its own stream, so a near head overlaps the one behind it
     const ord=heads.map((h,t)=>t).sort((a,b)=>heads[a][1]-heads[b][1]);
     const headAt=(t,col,rr,show,tip)=>hydrangeaHead(ctx,L,heads[t][0],heads[t][1],col,rr,mulberry((hs+t*7919)>>>0),show,tip);
-    if (blooming && mature && S.bloom){
+    if (blooming && bears && S.bloom){
       const n=Math.max(1,Math.ceil(heads.length*blv));
       // a head that has finished dries where it stands (spent); before that it is not open yet
       for (const t of ord){
         if (t>=n && spent) headAt(t,S.seed,headR*0.8,true,null);
         else headAt(t,S.bloom,headR,t<n,S.eye||null);
       }
-    } else if (S.seed && mature){                  // dried heads hold through winter
+    } else if (S.seed && bears){                  // dried heads hold through winter
       for (const t of ord) headAt(t,S.seed,headR*0.8,true,null);
       if (AMBIENCE[season].snow && heads.length){
         // the snow lies on the dried heads, which stand above the bare twigs
@@ -18775,10 +18791,10 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
         else { ctx.fillStyle=shade(col,(rnd()-0.5)*16);
           ctx.beginPath(); ctx.ellipse(fx, fy, 2,2,0,0,7); ctx.fill(); } } }
     };
-    if (blooming && mature && S.bloom){
+    if (blooming && bears && S.bloom){
       const heads=Math.max(1,Math.ceil(tips.length*blv));
       for (let t=0;t<heads;t++) drawHead(tips[t][0],tips[t][1],S.bloom,1);
-    } else if (S.seed && mature){ // dried heads hold through winter
+    } else if (S.seed && bears){ // dried heads hold through winter
       tips.forEach(([hx,hy])=>drawHead(hx,hy,S.seed,0.8));
     }
   }

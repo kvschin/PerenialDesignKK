@@ -2253,6 +2253,33 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    1.7 ms drawn alone, a third of that script. A held fast-forward over the whole
    arboretum test garden (`dev/ff-bench.cjs`, a year, twice a build) is
    unchanged: 16.2-20.7 ms a frame by season against 17.4-20.5, with fewer bakes.
+   **A tree or shrub bears at the sizes it is planted at** (0.9.238; `WOODY_BEARS`,
+   `bears` in drawPlant, draw.js; `treeRealGrowth`, core.js). Every woody fruit and
+   flower pass asked `mature`, growth over 0.55, a perennial's first establishment.
+   Once trees and shrubs were planted at a height (0.9.221) that meant a serviceberry
+   at 6 or 10 ft (growth 0.2 and 0.43 of a 20 ft tree) stood without berries, as did
+   crabapples and hollies at their first two sizes and a 20 ft white oak, and a shrub
+   below about half its height had neither flowers nor berries (winterberry at 3 and
+   5 ft, highbush blueberry at 2 and 3 ft). Kevin: his own serviceberries are 10 ft
+   and under, with fruit. Now a woody plant bears from growth `WOODY_BEARS` (0.05),
+   every size a nursery sells it at. It is asked of the tree's REAL growth: the
+   squeeze above 30 ft (`treeDrawGrowth`) draws a giant's sapling further grown than
+   it is (an 11 ft white oak, offered at growth 0, is drawn at 0.13), and
+   `treeRealGrowth` undoes it, so the giants still bear from their second size. It
+   covers a tree's fruit, smoke and the classic and built conifers' cones, palm,
+   cycad and fan palm fruit and flowers, a shrub's flowers, corymbs and berries,
+   yew arils and hydrangea heads. Tree blossom never had the gate. Snow and every
+   herbaceous pass keep `mature`. **A habit tree's fruit is counted by its crown**:
+   it was a fixed number, so a young tree would have carried a grown one's fruit in a
+   crown a tenth its area. It is that number times (0.12+0.88 g)^2, the crown's share
+   of its full area each way, at least one where the species fruits, so a 10 ft
+   serviceberry is as thick with berries as a 20 ft one. That moves a habit tree with
+   fruit at any growth under 1 in Today view; at full size every drawing is call for
+   call as before (all 1,858 choices at four growths compared against 0.9.237;
+   781 drawings changed, all woody, none at full size or below the bar). Cost:
+   twelve trees and shrubs at every offered size in four seasons bake in 104-107 ms
+   either way (headless Chrome, min of runs); the most any one gained was 0.4 ms
+   (a 5 ft lilac now in flower), and the larger young trees got cheaper.
    **The Established view lives through the year** (0.9.196; `seasonGrowth`,
    `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
    `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;

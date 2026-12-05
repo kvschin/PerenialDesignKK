@@ -4414,6 +4414,47 @@ test('pods hang, keys come in winged pairs, acorns wear cups, and each is one fi
   assertEqual(plantDef('honeylocust','skyline').look.seedN,0,"'Skyline' is podless");
 });
 
+test('a tree or shrub planted young carries its fruit, as thickly as a grown one', () => {
+  /* 0.9.238: woody plants waited for growth 0.55 to fruit, a perennial's first
+     establishment, so a serviceberry planted at 6 or 10 ft stood without its
+     berries all summer. They bear at every size a nursery sells (WOODY_BEARS),
+     judged on the tree's real size, so a giant's sapling still does not. */
+  const ctx=()=>new Proxy({}, { get:(o,p)=>p in o ? o[p]
+      : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop(){}})
+      : p==='getTransform' ? ()=>({a:1.5,b:0,c:0,d:1.5,e:0,f:0})
+      : ()=>{},
+    set:(o,p,v)=>{ o[p]=v; return true; } });
+  const grownAt=(k,ft)=>{ const P=plantDef(k,null), c=woodySizeChoices(P).find(c=>Math.round(c.ft)===ft);
+    assert(c,k+' is offered at '+ft+' ft'); return treeDrawGrowthOf({s:k},c.sz); };
+  // the serviceberry's berries go through drawFloret, one call a berry
+  const berries=(g)=>{ const col=PLANTS.serviceberry.sea.Summer.seed, real=drawFloret; let n=0;
+    drawFloret=function(c,x,y,r,cl){ if (cl===col) n++; return real.apply(this,arguments); };
+    try { drawPlant(ctx(),0,0,'serviceberry',g,'Summer',4242,0,null,0); } finally { drawFloret=real; }
+    return n; };
+  const b6=berries(grownAt('serviceberry',6)), b10=berries(grownAt('serviceberry',10)), b20=berries(grownAt('serviceberry',20));
+  assert(b6>0 && b10>0,'a 6 ft and a 10 ft serviceberry carry berries ('+b6+', '+b10+')');
+  assert(b6<b10 && b10<b20,'fewer on a smaller crown ('+b6+' < '+b10+' < '+b20+')');
+  const cs=g=>0.12+0.88*g, g10=grownAt('serviceberry',10), want=b20*cs(g10)*cs(g10);
+  assert(Math.abs(b10-want)<=Math.max(2,want*0.15),'as thickly as on a grown one: '+b10+' against '+want.toFixed(1));
+  // a white oak is offered first at its sapling floor, drawn further grown than it is
+  const acorns=(g)=>{ let n=0; const real=drawTreeFruitBatch;
+    drawTreeFruitBatch=function(c,L,sh,it){ n+=it.length/4; return real.apply(this,arguments); };
+    try { drawPlant(ctx(),0,0,'whiteoak',g,'Fall',4242,0,null,0,undefined,LEAF_FULL); } finally { drawTreeFruitBatch=real; }
+    return n; };
+  assert(grownAt('whiteoak',11)>WOODY_BEARS,'the squeeze draws an 11 ft oak past the bar');
+  assertEqual(acorns(grownAt('whiteoak',11)),0,'and it bears no acorns');
+  assert(acorns(grownAt('whiteoak',20))>0,'a 20 ft oak does');
+  // a shrub: a winterberry at its smallest size is in berry in fall
+  const red=(k,g)=>{ const col=PLANTS[k].sea.Fall.seed, real=floretB; let n=0;
+    floretB=function(c,x,y,r,cl){ if (cl===col) n++; return real.apply(this,arguments); };
+    try { drawPlant(ctx(),0,0,k,g,'Fall',4242,0,null,0,undefined,LEAF_FULL); } finally { floretB=real; }
+    return n; };
+  const w0=woodySizeChoices(plantDef('winterberry',null))[0];
+  assert(red('winterberry',w0.sz)>0,'a '+w0.label+' winterberry carries its berries');
+  // and the rule reads the real size both ways
+  for (const g of [0,0.1,0.3,0.6,1]) assert(Math.abs(treeRealGrowth(PLANTS.whiteoak,treeDrawGrowth(PLANTS.whiteoak,g))-g)<1e-9,'treeRealGrowth undoes treeDrawGrowth at '+g);
+});
+
 test('a tree whose fruit follows its flowers has none under them, and the audit\'s fruit seasons hold', () => {
   /* The tree audit's cause 7 (0.9.233): the tree fruit pass drew whenever a
      season had a seed colour, so a red maple was in samaras under its own

@@ -8,7 +8,7 @@
    stranger names the build it came from), the service worker's cache name (a
    bump is what retires the old precache), and SAVE_VERSION's provenance stamp.
    Keep it in step with package.json. */
-const APP_VERSION = '0.9.237';
+const APP_VERSION = '0.9.238';
 /* Save blob schema. Migrations used to be feature detection — "if the blob has
    a `house` key it is old" — which worked only while every save in existence
    was one of ours. An explicit number is what lets a save written today be
@@ -2896,6 +2896,18 @@ function treeDrawGrowth(P,g){
   if (M<=TREE_TRUE_FT || !(g<1)) return g;
   const h=M*(0.12+0.88*Math.max(0,g));
   return Math.max(0,Math.min(1,(treeDrawnFt(h)/treeDrawnFt(M)-0.12)/0.88));
+}
+/* The other way: the growth a tree is really at, from the growth its drawing
+   was handed. What a tree's size MEANS (whether it is old enough to fruit,
+   WOODY_BEARS) is asked of this, since the squeeze makes a giant's sapling look
+   further grown than it is: an 11 ft white oak is drawn at growth 0.13. */
+function treeRealGrowth(P,g){
+  if (!isTreeDef(P) || !P.heightIn) return g;
+  const M=P.heightIn/12;
+  if (M<=TREE_TRUE_FT || !(g<1)) return g;
+  const d=(0.12+0.88*Math.max(0,g))*treeDrawnFt(M);
+  const h=d<=TREE_TRUE_FT ? d : TREE_TRUE_FT*Math.pow(d/TREE_TRUE_FT,1/TREE_SQUEEZE);
+  return Math.max(0,Math.min(1,(h/M-0.12)/0.88));
 }
 function woodyVisualCw(P){
   if (!P) return undefined;
