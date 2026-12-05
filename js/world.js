@@ -1794,6 +1794,12 @@ function treeLeafOut(P){
       // blossom on bare wood: the leaves come as it passes its peak
       const w=bloomWindowsFor(P).find(([a])=>a<DAYS_PER_SEASON);
       if (w) s=Math.min(10, Math.max(s, (w[0]+Math.min(w[1],DAYS_PER_SEASON))/2));
+    } else if (sp.bloom && P.look && (P.look.leafWith || P.look.leafFirst)){
+      /* one that flowers as its leaves come out (look.leafWith: apple, the pears) is
+         half in leaf on the day its bloom is full, and one that flowers in leaf
+         (look.leafFirst: quince) is in full leaf by then (0.9.240; the shrubs' rule) */
+      const w=bloomWindowsFor(P).find(([a])=>a<DAYS_PER_SEASON);
+      if (w) s=Math.max(0, bloomFullDay(w)-(t.f-t.s)*(P.look.leafFirst ? 1 : 0.5));
     }
     // a spring colour of its own, or the summer one, fresher (lighter, if it
     // is a purple or a gold); the first leaves paler still

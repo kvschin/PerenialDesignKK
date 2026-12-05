@@ -1029,7 +1029,7 @@ test('home-orchard expansion covers common temperate and zone-9 fruit and nut gr
 
 test('tree-fruit rendering metadata stays bounded and seasonal', () => {
   const shapes=new Set(['round','pear','fig','oval','pod','nut','husk','bur','pomegranate',
-    'flatpod','keys','wafer','acorn','gumball','spiny','cone','catkin','hops','bract','capsules','cotton','mulberry','bud']);
+    'flatpod','keys','wafer','acorn','gumball','spiny','cone','catkin','hops','bract','capsules','cotton','mulberry','bud','warty']);
   const orchardTrees=keys.filter(k=>PLANTS[k].type==='tree'&&(PLANTS[k].roles||[]).includes('orchard'));
   assert(orchardTrees.length>=25,'expected a substantial home-orchard tree palette');
   for (const k of orchardTrees){

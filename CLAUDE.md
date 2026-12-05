@@ -2338,9 +2338,28 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    for 39 bakes together, the dearest single one American chestnut in bloom, 2.7 ->
    4.9 ms. A held fast-forward over the arboretum test garden (`dev/ff-bench.cjs`, a year, twice
    a build) is unchanged: 16.9-19.8 ms a frame by season against 16.5-19.9, the same bakes and
-   cache. Not done: redbud's flowers on its trunk and old limbs, apple and pear
-   flowering as their leaves expand, strawberry tree's warty fruit, and the classic
-   tree (`?habit=0`) keeps its old drawing.
+   cache. Not done: the classic tree (`?habit=0`) keeps its old drawing.
+   **The three the audit left over** (0.9.240). *A redbud flowers on its old wood*
+   (`look.oldWood`, the share of its florets there, 0.2; `drawTreeBlossom`): in
+   clusters of `oldWoodCluster` (5) on the scaffolds and their first limbs (the
+   habit painter's `_thSeg` at depth 0 and 1, whose count `drawTreeHabit` now
+   hands over as `crown.ns`) and on the trunk below them, which that painter draws
+   apart and does not record, so it is added as a segment of its own and counted
+   double. They come from a stream of their own with a fixed run of draws each, so a
+   rising bloom adds clusters without moving one, and they take their share from the
+   floret cap first (`capF`): a big crown reaches the cap, which left none for the
+   trunk. *Apple and the pears flower as their leaves come out, quince in leaf*
+   (`treeLeafOut`, world.js): `look.leafWith` is half in leaf on the day the bloom is
+   full (`bloomFullDay`), `look.leafFirst` (the shrubs' flag, now read for a tree
+   too) in full leaf by then; the pears stood bare at full bloom, under the bare-wood
+   rule. *The strawberry tree's fruit is warty* (`fruitShape:'warty'` in
+   `drawTreeFruitBatch`): a berry on a long stalk, its shade and lit sides, and from
+   `TREE_FRUIT_WART` (6) device px of radius a bumpy outline and twelve lit warts;
+   `unripe` on `unripeShare` of them is this year's green fruit beside last year's
+   red. Only redbud (and its five cultivars) and the strawberry tree draw differently
+   (the drawing hash, every species and cultivar); apple, pear and quince change only
+   their leaf stage in spring. Cost, a bake at 1.5 scale: level; at 3, the strawberry
+   tree in fruit 1.2 -> 2.2 ms. Sources in `tree-fruit-sources.json`, under `leftOver`.
    **The Established view lives through the year** (0.9.196; `seasonGrowth`,
    `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
    `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;

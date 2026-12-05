@@ -127,6 +127,16 @@ its fruit, from the drawing, and are they drawn in the right months?
   pear and quince fruit no longer the colour of their fall leaves. Sources in
   `tree-fruit-sources.json`. Not done: redbud's flowers on old wood, apple and pear
   flowering as their leaves expand, strawberry tree's warty fruit.
+- **0.9.240, the three left over.** A redbud flowers on its trunk and old limbs as
+  well as its twigs (`look.oldWood`: a fifth of its florets in clusters of five on
+  the trunk and the scaffold limbs, in fascicles as Wikipedia describes them). Apple
+  and the pears flower as their leaves come out (`look.leafWith`: half in leaf on
+  the day the bloom is full; the pears stood bare then) and quince in full leaf
+  (`look.leafFirst`: MBG has it flower on the season's new growth). The strawberry
+  tree's fruit is a round berry on a long stalk with a rough skin, the bumps drawn
+  where a berry is 6 device px or more in radius, and a fifth of the fruit is the
+  green of this year's beside last year's ripe red (MBG). Sources in
+  `tree-fruit-sources.json`, under `leftOver`.
 
 The grades below are the audit as it was taken on 0.9.227.
 
@@ -497,6 +507,8 @@ arborvitae cones are tiny, as the real ones are.
 5. Causes 3, 4 and 5 (racemes, magnolias and trumpets, maples). Done in 0.9.239.
 6. Cause 8 (fruit amount). Done in 0.9.239: the count was already right after
    0.9.229; the clusters and pear and quince colours were left.
+7. The three left over: redbud's old wood, apple and pear in leaf with their
+   flowers, strawberry tree's warty fruit. Done in 0.9.240.
 
 ## Reproducing the sheets
 

@@ -4478,7 +4478,7 @@ test('husks, gum balls, cones, catkins, capsules, cotton, mulberries and buds: e
     ['tuliptree','Winter','cone'],['paperbirch','Summer','cone'],['paperbirch','Winter','catkin'],['riverbirch','Winter','catkin'],
     ['europeanhornbeam','Summer','hops'],['basswood','Fall','bract'],['sourwood','Fall','capsules'],['treelilac','Fall','capsules'],
     ['crapemyrtle','Winter','capsules'],['cottonwood','Spring','cotton'],['redmulberry','Summer','mulberry'],['magnolia','Winter','bud'],
-    ['saucermagnolia','Winter','bud'],['yulanmagnolia','Winter','bud']];
+    ['saucermagnolia','Winter','bud'],['yulanmagnolia','Winter','bud'],['strawberrytree','Winter','warty']];
   for (const [k,season,sh] of want){ const g=run(k,season,0,{spent:1});
     assert(g && g.sh===sh,k+' '+season+': '+sh+' ('+(g&&g.sh)+')');
     assert(g.n>=3,k+' '+season+': fruit to draw ('+g.n+')');
@@ -6435,6 +6435,48 @@ test('dwarf fothergilla flowers on bare stems, then leafs out', () => {
     assert(!(L.leafFirst && L.bloomFirst), k+': one or the other');
     assert(woodyLeafOut(P) && P.sea.Spring.bloom, k+': a deciduous shrub that flowers in spring');
   }
+});
+
+test('apple and the pears flower as their leaves come out, and quince in leaf', () => {
+  /* 0.9.240. An apple's blossom opens with its leaves ("simultaneous with the
+     budding of the leaves", Wikipedia), a pear's "out of a whorl of leaves"
+     (Cornell), and a quince flowers in leaf, on the season's new growth (MBG).
+     The pears stood bare at full bloom, and the quince only half in leaf. */
+  for (const k of ['apple','europeanpear','asianpear','quince']){
+    const P=plantDef(k,null), lo=woodyLeafOut(P), w=bloomWindowsFor(P).find(([a])=>a<DAYS_PER_SEASON), full=bloomFullDay(w);
+    const stage=treeLeafStage(lo,full);
+    if (k==='quince') assertEqual(stage,LEAF_FULL,k+': in full leaf when its bloom is full');
+    else assert(stage>=1 && stage<LEAF_FULL, k+': leaves coming out when its bloom is full (stage '+stage+')');
+    const t=LEAF_OUT[P.phen]; assert(Math.abs((lo.f-lo.s)-(t.f-t.s))<1e-9, k+': the usual length of leaf-out');
+    assert(lo.s>=0, k+': not before spring');
+  }
+  // a tree with neither flag keeps its timing: sweet cherry blooms on bare wood and leafs out as it passes
+  const C=plantDef('sweetcherry',null); assert(!C.look.leafWith && !C.look.leafFirst,'unflagged');
+  const cw=bloomWindowsFor(C).find(([a])=>a<DAYS_PER_SEASON); assert(treeLeafStage(woodyLeafOut(C),bloomFullDay(cw))<LEAF_FULL,'a cherry is not in full leaf at its peak');
+});
+
+test('a redbud flowers on its trunk and old limbs, and a rising bloom adds clusters without moving any', () => {
+  // each floret the blossom pass hands its painter, as x,y
+  const florets=lvl=>{ const real=drawBlossomFlorets, out=[];
+    drawBlossomFlorets=function(c,L,S,col,nF){ for (let i=0;i<nF;i++) out.push(_tbX[i].toFixed(3)+','+_tbY[i].toFixed(3)); };
+    try { drawPlant(new Proxy({}, { get:(o,p)=>p in o ? o[p]
+        : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop(){}}) : ()=>{},
+        set:(o,p,v)=>{ o[p]=v; return true; } }),0,0,'redbud',1,'Spring',4242,0,null,lvl,undefined,0); }
+    finally { drawBlossomFlorets=real; }
+    return out; };
+  assert(PLANTS.redbud.look.oldWood>0, 'redbud says so');
+  // plantDef hands back the species record itself, so its look can be switched off for a moment
+  const full=florets(1), withOut=(()=>{ const L=PLANTS.redbud.look, keep=L.oldWood; L.oldWood=0;
+    try { return florets(1); } finally { L.oldWood=keep; } })();
+  // a big crown reaches the floret cap, so the old wood takes its share from the twigs rather than adding to them
+  const was=new Set(withOut), fresh=full.filter(p=>!was.has(p)).length;
+  assert(fresh>=40 && full.length>=withOut.length, 'clusters on the old wood ('+fresh+' florets the twigs do not have)');
+  // low down, on the trunk below the crown, where a twig's blossom never is
+  const low=full.map(p=>+p.split(',')[1]).filter(y=>y>-60).length, lowBefore=withOut.map(p=>+p.split(',')[1]).filter(y=>y>-60).length;
+  assert(low>lowBefore, 'some on the trunk ('+low+' against '+lowBefore+')');
+  // half a bloom is a subset of a full one
+  const half=new Set(florets(0.5)), all=new Set(full); let moved=0; for (const p of half) if (!all.has(p)) moved++;
+  assertEqual(moved,0,'every floret of a half bloom is where it is in the full one');
 });
 
 test('a hydrangea stands bare with its dried heads in winter', () => {

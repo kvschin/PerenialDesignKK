@@ -354,5 +354,48 @@
     "quince": {
       "data": "Fall fruit a brighter yellow #e6d24c (was #d5b33f, near its fall leaves); green in summer #9fae5a. Estimates."
     }
+  },
+  "leftOver": {
+    "about": "0.9.240: the three the tree audit left over (redbud's old wood, apple and pear flowering as their leaves come out, strawberry tree's warty fruit). Retrieved 2026-12-05.",
+    "redbud": {
+      "data": "look.oldWood 0.2: a fifth of the bloom's florets in clusters of five on the trunk and the scaffold limbs, the rest on the twigs as before; every Cercis canadensis cultivar inherits it",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Cercis_canadensis"
+      ],
+      "says": "flowers in clusters (fascicles) of 4-8 on the leaf axils, the branches, and the trunk (cauliflory)"
+    },
+    "apple": {
+      "data": "look.leafWith: half in leaf on the day its bloom is full",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Apple"
+      ],
+      "says": "blossoms are produced in spring simultaneously with the budding of the leaves"
+    },
+    "europeanpear": {
+      "data": "look.leafWith: it stood bare at full bloom (its bloom months are March and April, the bare-wood rule held its leaves to the bloom's peak)",
+      "sources": [
+        "https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=369",
+        "https://www.treeguideuk.co.uk/pears/"
+      ],
+      "says": "flower clusters appearing before or with the leaves (Virginia Tech Dendrology); the flowers emerge together with the first leaves (Tree Guide UK). Cornell's pear fact sheet describes the blossom buds opening out of a whorl of leaves (seen in its search abstract; the PDF refused the fetch)"
+    },
+    "asianpear": {
+      "data": "look.leafWith, given the European pear's timing: an estimate, no source read for Pyrus pyrifolia"
+    },
+    "quince": {
+      "data": "look.leafFirst: in full leaf when its bloom is full",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=286497"
+      ],
+      "says": "flowers ... bloom from leaf axils in late spring (May) on current season's growth (MBG, Cydonia oblonga), i.e. on shoots already in leaf"
+    },
+    "strawberrytree": {
+      "data": "fruitShape 'warty': a round berry on a long stalk, its skin covered in small bumps where the berry is 6 device px or more in radius; 22% of them unripe green (#9aa64e), the young fruit of this year's flowers beside last year's ripe red",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Arbutus_unedo",
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279932"
+      ],
+      "says": "a red berry with a rough surface (Wikipedia); \"long-stemmed, spherical, green fruits (to 1 in diameter) appear in winter after the flowers, but take almost a full year to ripen ... the fruits from the preceding winter ripen to strawberry red\" (MBG)"
+    }
   }
 }

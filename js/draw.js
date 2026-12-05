@@ -1585,7 +1585,7 @@ function drawTreeFruit(ctx,cx,cy,r,col,shape='round',rot=0){
    look.winterFruit names the shape Winter's seed colour draws in, where it is a
    different thing from the fruit: a birch's catkins, a magnolia's buds. */
 const TREE_FRUIT_BATCH={flatpod:1, keys:1, wafer:1, acorn:1, gumball:1, bur:1, spiny:1, cone:1, catkin:1, hops:1, bract:1,
-  capsules:1, cotton:1, mulberry:1, bud:1}, TREE_FRUIT_FINE=3, TREE_FRUIT_SEEN=2.4;
+  capsules:1, cotton:1, mulberry:1, bud:1, warty:1}, TREE_FRUIT_FINE=3, TREE_FRUIT_SEEN=2.4, TREE_FRUIT_WART=6;
 // shapes that sit at a twig's tip rather than along it (a bud points the way the twig grows)
 const TREE_FRUIT_TIP={bud:1, catkin:1};
 function drawTreeFruitBatch(ctx,L,shape,items,col,open){
@@ -1859,6 +1859,35 @@ function drawTreeFruitBatch(ctx,L,shape,items,col,open){
       fillPass(shade(c,24),i=>{ if (!mine(i) || !fine(i)) return; const g=geo(i), d=g.r*0.12, ca=Math.cos(-g.a), sa=Math.sin(-g.a);
         for (let row=0;row<5;row++) for (let col2=0;col2<2;col2++){ const u=(col2-0.5+(row%2)*0.25)*g.rx*0.9, v=(row-2)*g.ry*0.36;
           const x=g.mx+u*ca-v*sa, y=g.my+u*sa+v*ca; ctx.moveTo(x+d,y); ctx.arc(x,y,d,0,7); } });
+    }
+  } else if (shape==='warty'){
+    /* strawberry tree (0.9.240): a round berry on a long stalk ("long-stemmed,
+       spherical", MBG), its skin covered in small conical warts ("a rough surface",
+       Wikipedia), and the young green ones beside the ripe red (look.unripe on
+       unripeShare of them). Close up the outline is a little bumpy and each wart
+       a lit bump, from TREE_FRUIT_WART device px of radius: below that the warts
+       are single pixels, and the berry is a shaded ball. */
+    const un=L.unripe||null, us=un ? (L.unripeShare||0.25) : 0, green=i=>us>0 && ((i*0.6180339887+0.23)%1)<us;
+    const warts=i=>items[i*4+2]*ds>=TREE_FRUIT_WART;
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3]*0.5, R=r*0.86;
+      return {cx,cy,r,R,bx:cx+Math.sin(a)*r*1.2,by:cy+Math.cos(a)*r*1.2+R}; };
+    strokePass(L.stalkCol||'#6f7a48',lwOf(0.08),i=>{ if (!seen(i)) return; const g=geo(i); ctx.moveTo(g.cx,g.cy); ctx.lineTo(g.bx,g.by-g.R*0.9); });
+    for (const c of us ? [col,un] : [col]){ const mine=i=>(c===col)!==green(i);
+      // the body in its shade colour, bumpy at the edge where that can be seen
+      fillPass(shade(c,-20),i=>{ if (!mine(i)) return; const g=geo(i);
+        if (!warts(i)){ ctx.moveTo(g.bx+g.R,g.by); ctx.arc(g.bx,g.by,g.R,0,7); return; }
+        const M=20; let px0=0, py0=0;
+        for (let k=0;k<=M;k++){ const t=k/M*6.283+i, rr=g.R*(k%2 ? 0.965 : 1.03), x=g.bx+Math.cos(t)*rr, y=g.by+Math.sin(t)*rr;
+          if (!k){ ctx.moveTo((x+g.bx+Math.cos(t-6.283/M)*g.R)/2,(y+g.by+Math.sin(t-6.283/M)*g.R)/2); }
+          ctx.quadraticCurveTo(x,y,(x+g.bx+Math.cos(t+6.283/M)*g.R)/2,(y+g.by+Math.sin(t+6.283/M)*g.R)/2); }
+        ctx.closePath(); });
+      // the lit part, toward the light
+      fillPass(c,i=>{ if (!mine(i)) return; const g=geo(i), x=g.bx+LIT.x*g.R*0.16, y=g.by+LIT.y*g.R*0.16;
+        ctx.moveTo(x+g.R*0.8,y); ctx.arc(x,y,g.R*0.8,0,7); });
+      // each wart a bump: its shadow down and away from the light, its lit top toward it
+      for (const [dk,off,rf] of [[-34,-0.05,0.11],[30,0.05,0.075]]) fillPass(shade(c,dk),i=>{ if (!mine(i) || !warts(i)) return; const g=geo(i), d=g.R*rf;
+        for (let k=0;k<12;k++){ const t=k*2.39996+i*0.7, rr=g.R*0.86*Math.sqrt((k+0.5)/12), x=g.bx+Math.cos(t)*rr+LIT.x*g.R*off, y=g.by+Math.sin(t)*rr+LIT.y*g.R*off;
+          ctx.moveTo(x+d,y); ctx.arc(x,y,d,0,7); } });
     }
   } else if (shape==='bud'){
     // a deciduous magnolia's winter flower bud at its twig's tip: tan and fuzzy, about
@@ -8623,7 +8652,7 @@ function drawTreeHabit(ctx, L, S, hb, H, cw, vs, growth, seed, nLeaf, snowy, mix
   // the crown, for the blossom pass: its outline's area, its light, its clumps
   if (hb._area===undefined){ let a=0; for (let i=0;i<24;i++) a+=2*treeCrownHW(hb,(i+0.5)/24)/24; hb._area=a; }
   return {tips:spread, snow:anchors,
-    crown:{W, hw:hwAt, yMid:toY(0.5), half:span/2, area:hb._area*W*span, rc:cw*hb.clusterR*(emerging ? 0.3+0.7*la : 1)}};
+    crown:{W, hw:hwAt, yMid:toY(0.5), half:span/2, area:hb._area*W*span, rc:cw*hb.clusterR*(emerging ? 0.3+0.7*la : 1), ns}};
 }
 /* Fallen leaves under a tree in late fall, in its fall colours: `fallen` (0..1)
    of the crown is down, spread through the inner part of its ground shadow,
@@ -8982,6 +9011,10 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
   const nS=Math.max(1,Math.min(full,Math.round(full*blv)));
   const brnd=mulberry((seed^0xb1055)>>>0), W=crown.W||1, half=crown.half||1, rc=crown.rc;
   let nF=0, nSt=0, nSp=0;
+  // a redbud's old wood (below) takes its share of the florets first, so the cap
+  // that a big crown reaches cannot leave none for the trunk
+  const oldOn=!!(L.oldWood && crown.ns && !shape && !form && style==='cluster'), oldK=Math.max(2,Math.round(L.oldWoodCluster||5)),
+    oldN=oldOn ? Math.round(full*k*L.oldWood*Math.min(1,blv)/oldK) : 0, capF=TB_MAX-oldN*oldK;
   const sx=new Float64Array(nS), sy=new Float64Array(nS), sb=new Uint8Array(nS), sa=new Float64Array(nS),
     ux=new Float64Array(nS), uy=new Float64Array(nS), on=new Uint8Array(nS);
   for (let i=0;i<nS;i++){
@@ -9018,7 +9051,7 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
     const hang=style==='pendantRaceme' ? Math.min(1,Math.max(0,(-py-fr*2)/len)) : 1;
     for (let j=0;j<k;j++){
       const v1=brnd(), v2=brnd(), v3=brnd();
-      if (nF>=TB_MAX) continue;
+      if (nF>=capF) continue;
       const t=(j+0.5)/k;
       let x=0, y=0, r=fr*(0.7+0.35*v3), sq=0.85;
       if (style==='panicle'){
@@ -9049,6 +9082,38 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
         }
       }
       _tbX[nF]=px+x; _tbY[nF]=py+y; _tbR[nF]=r; _tbS[nF]=sq; _tbB[nF]=sb[i]; nF++;
+    }
+  }
+  /* A redbud flowers on its trunk and old limbs as well as its twigs (look.oldWood,
+     the share of the bloom there; 0.9.240): "fascicles of 4-8 on leaf axils, the
+     branches, and trunk" (Wikipedia, Cercis canadensis). Tight clusters hugging the
+     bark of the segments the habit painter laid for the trunk and its scaffolds
+     (depth 0 and 1), from a stream of their own with a fixed run of draws each, so
+     a rising bloom adds clusters without moving any. */
+  if (oldOn){
+    // the scaffolds (depth 0) and their first limbs (1), and the trunk below them,
+    // which the habit painter draws apart and does not record: up the centre line to
+    // where the highest scaffold leaves it. The trunk counts double: the clusters on
+    // it are what people point at.
+    const segs=[]; let tot=0, tTop=0, tW=0;
+    const add=(x0,y0,cx,cy,x1,y1,w,k)=>{ const l=Math.hypot(x1-x0,y1-y0); if (l<fr*2) return; tot+=l*k; segs.push([x0,y0,cx,cy,x1,y1,w,tot]); };
+    for (let q=0;q<crown.ns;q++){ const o=q*TH_STRIDE, d=_thSeg[o+7]; if (d>1) continue;
+      if (!d && Math.abs(_thSeg[o])<_thSeg[o+6]){ tTop=Math.min(tTop,_thSeg[o+1]); tW=Math.max(tW,_thSeg[o+6]); }
+      add(_thSeg[o],_thSeg[o+1],_thSeg[o+2],_thSeg[o+3],_thSeg[o+4],_thSeg[o+5],_thSeg[o+6],1); }
+    if (tTop<0) add(0,0,0,tTop/2,0,tTop,tW*1.15,2);
+    const orn=mulberry((seed^0x01d3d)>>>0), kk=oldK;
+    for (let i=0;i<oldN && segs.length;i++){
+      const u=orn()*tot, t=0.06+0.88*orn(), side=orn()<0.5 ? -1 : 1;
+      let g=segs[0]; for (const sg of segs) if (u<=sg[7]){ g=sg; break; }
+      const w1=1-t, x=w1*w1*g[0]+2*w1*t*g[2]+t*t*g[4], y=w1*w1*g[1]+2*w1*t*g[3]+t*t*g[5];
+      let dx=2*w1*(g[2]-g[0])+2*t*(g[4]-g[2]), dy=2*w1*(g[3]-g[1])+2*t*(g[5]-g[3]);
+      const dl=Math.sqrt(dx*dx+dy*dy)||1; dx/=dl; dy/=dl; const nx=-dy*side, ny=dx*side, w=g[6];
+      // a fascicle sits on the bark, toward one side of the limb or across the trunk's face
+      const px=x+nx*w*0.38, py=y+ny*w*0.38, lt=nx*LIT.x+ny*LIT.y, b=lt>0.2 ? 2 : lt<-0.4 ? 0 : 1;
+      for (let j=0;j<kk;j++){ const v1=orn(), v2=orn(), v3=orn();
+        if (nF>=TB_MAX || py>-fr*3) continue;
+        _tbX[nF]=px+dx*(v1-0.5)*fr*2.4+nx*(v2-0.3)*fr*0.8; _tbY[nF]=py+dy*(v1-0.5)*fr*2.4+ny*(v2-0.3)*fr*0.8;
+        _tbR[nF]=fr*(0.62+0.3*v3); _tbS[nF]=0.85; _tbB[nF]=b; nF++; }
     }
   }
   // the wash: one soft ellipse along each twig, filled a layer at a time, so
