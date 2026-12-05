@@ -2011,7 +2011,7 @@ function openPlantGuidance(ref){
   const P=refDef(ref); if (!P) return;
   hidePlantCard();
   $('plantGuidanceTitle').textContent=P.name;
-  $('plantGuidanceLatin').textContent=P.latin;
+  setBotanical($('plantGuidanceLatin'),P.latin);
   const body=$('plantGuidanceBody'); body.innerHTML=''; body.appendChild(buildPlantGuidance(ref));
   const panel=$('plantGuidanceScreen').querySelector('.panel'); if (panel) panel.scrollTop=0;
   openOverlay('plantGuidanceScreen','#btnPlantGuidanceClose');

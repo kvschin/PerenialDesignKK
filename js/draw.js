@@ -19080,7 +19080,7 @@ function drawBuildingOutline(ctx,W,H,b){
   const bounds=buildingBounds(b);
   if (bounds){
     const [lx,ly]=screenOf((bounds.x0+bounds.x1)/2,(bounds.y0+bounds.y1)/2,W,H);
-    ctx.fillStyle='rgba(35,24,18,.78)'; ctx.font='700 9px IBM Plex Sans, sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle='rgba(35,24,18,.78)'; ctx.font='700 9px Atkinson Hyperlegible Next, sans-serif'; ctx.textAlign='center';
     // the NAME wins over the status: the dashed amber outline already says
     // proposed, and a garden with a shed and a garage has to tell them apart
     ctx.fillText((b.label||(proposed?'PROPOSED':'BUILDING')).toUpperCase(),lx,ly+TILE_H/2-lift+3);

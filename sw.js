@@ -39,7 +39,7 @@
    subpath — GitHub Pages serves this from /PerenialDesignKK/. */
 'use strict';
 
-const VERSION = '0.9.236';
+const VERSION = '0.9.237';
 const CACHE = 'seedhead-v' + VERSION;
 /* The app was Pocket Prairie until 0.9.173 and its caches were named for it.
    Activation retires those too, or every returning visitor would keep the last
@@ -84,10 +84,14 @@ const PRECACHE = [
   './js/library.js',
   './js/guide.js',
   './js/screens.js',
-  './fonts/fraunces-latin.woff2',
-  './fonts/fraunces-latin-ext.woff2',
-  './fonts/ibm-plex-sans-latin.woff2',
-  './fonts/ibm-plex-sans-latin-ext.woff2',
+  './fonts/source-serif-4-latin.woff2',
+  './fonts/source-serif-4-latin-ext.woff2',
+  './fonts/source-serif-4-italic-latin.woff2',
+  './fonts/source-serif-4-italic-latin-ext.woff2',
+  './fonts/atkinson-hyperlegible-next-latin.woff2',
+  './fonts/atkinson-hyperlegible-next-latin-ext.woff2',
+  './fonts/atkinson-hyperlegible-next-italic-latin.woff2',
+  './fonts/atkinson-hyperlegible-next-italic-latin-ext.woff2',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

@@ -43,7 +43,7 @@ if (!r.ok) results.push({ file: 'plants.test.js', name: 'load plants.js', ok: fa
    `game`. A later file names itself with testFile() so its results say where
    they came from. */
 setFile('game.test.js');
-r = runTier('game', [...gameSources(), read('tests/game.test.js'), read('tests/ui-cost.test.js')], true,
+r = runTier('game', [...gameSources(), read('tests/game.test.js'), read('tests/ui-cost.test.js'), read('tests/botanical.test.js')], true,
   Object.assign({ testFile: setFile }, inject));
 if (!r.ok) results.push({ file: 'game.test.js', name: 'load game modules (DOM-stubbed)', ok: false, err: r.err });
 

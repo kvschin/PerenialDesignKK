@@ -542,7 +542,7 @@ function gsDrawUnderlay(ctx,st,scale){
     ps.forEach(function(p,i){
       ctx.fillStyle='#172733';
       ctx.beginPath(); ctx.arc(p[0],p[1],7*K,0,Math.PI*2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle='#f4c66a'; ctx.font='700 '+(10*K)+"px 'IBM Plex Sans', sans-serif";
+      ctx.fillStyle='#f4c66a'; ctx.font='700 '+(10*K)+"px 'Atkinson Hyperlegible Next', sans-serif";
       ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(String(i+1),p[0],p[1]);
     });
@@ -831,7 +831,7 @@ function gsDrawNote(ctx,st,n,box,toScreen){
      the two plate sizes the layout actually produces keeps one caption
      legible at both ends. */
   const fs=Math.max(12,Math.min(17,(box?box.y1-box.y0:260)/22));
-  ctx.font='600 '+fs.toFixed(1)+"px 'IBM Plex Sans', system-ui, sans-serif";
+  ctx.font='600 '+fs.toFixed(1)+"px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
   ctx.textAlign='center'; ctx.textBaseline='middle';
   const w=ctx.measureText(n.text).width+fs*1.4, h=fs*1.85;
   /* Kept inside the plate, and clear of the chrome. A note hangs off a TILE,
@@ -967,7 +967,7 @@ function gsDrawRail(ctx,box,rail){
     drawCanvasIcon(ctx,b.kind);
     ctx.restore();
     ctx.globalAlpha=1;
-    ctx.font='700 '+(8.5*s).toFixed(1)+"px 'IBM Plex Sans', system-ui, sans-serif";
+    ctx.font='700 '+(8.5*s).toFixed(1)+"px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
     ctx.textAlign='center'; ctx.textBaseline='alphabetic';
     ctx.fillStyle=on ? (b.danger?'#f3c9c4':'#efe6d3') : 'rgba(239,230,211,0.46)';
     ctx.fillText(b.label,x+bw/2,y+bh-5*s);
@@ -1004,7 +1004,7 @@ function gsDrawChromeRow(ctx,box,ch,left,top){
   if (!ch) return 0;
   const pad=10, gap=6, hgt=34;
   ctx.save();
-  ctx.font="600 12.5px 'IBM Plex Sans', system-ui, sans-serif";
+  ctx.font="600 12.5px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
   ctx.textBaseline='middle';
   const widths=ch.options.map(o=>ctx.measureText(o).width+(ch.trail?12:22));
   const sep=ch.trail?14:gap;
@@ -1079,7 +1079,7 @@ function gsDrawChrome(ctx,st,box,chrome,left,top){
    taught a gesture that does not exist and hid the one that does.
 
    Drawn from the real thing's own numbers — 150x34, the SEASON_FILL tint at
-   .58 with its 2px leading edge, the 15.5px Fraunces name over an 8.7px
+   .58 with its 2px leading edge, the 15.5px Source Serif 4 name over an 8.7px
    uppercase phase — scaled up, because at its true size it is 34px tall in a
    plate six times that. */
 const GUIDE_SEASON_BOX={w:150,h:34,scale:1.5};
@@ -1106,10 +1106,10 @@ function gsDrawSeasonBox(ctx,box,sb,left){
 
   ctx.textBaseline='alphabetic'; ctx.textAlign='left';
   ctx.fillStyle='#efe6d3';
-  ctx.font='600 '+(15.5*k).toFixed(1)+"px 'Fraunces', Georgia, serif";
+  ctx.font='600 '+(15.5*k).toFixed(1)+"px 'Source Serif 4', Georgia, serif";
   ctx.fillText(sb.season, x+11*k, y+h*0.52);
   ctx.fillStyle=sb.ff?'#f4c66a':'#ece1cb';
-  ctx.font='600 '+(8.7*k).toFixed(1)+"px 'IBM Plex Sans', system-ui, sans-serif";
+  ctx.font='600 '+(8.7*k).toFixed(1)+"px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
   ctx.fillText((sb.ff?'FAST-FORWARDING':sb.phase||'').toUpperCase(), x+11*k, y+h*0.82);
 
   /* The hold sweep. The real one is a masked conic ring on .season-box::after,
@@ -1148,7 +1148,7 @@ function gsDrawSeasonBox(ctx,box,sb,left){
 function gsDrawTopChip(ctx,box,chip){
   if (!chip) return;
   ctx.save();
-  ctx.font="600 12.5px 'IBM Plex Sans', system-ui, sans-serif";
+  ctx.font="600 12.5px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
   ctx.textBaseline='middle';
   /* A chip with no icon is not a gap: the scheme chip really is text in the
      top bar, so a label-only pill is the accurate picture rather than a
@@ -1251,7 +1251,7 @@ function gsDrawMenu(ctx,box,m){
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
   ctx.fillStyle='rgba(26,21,17,0.94)'; ctx.fill();
   ctx.strokeStyle='rgba(239,230,211,0.20)'; ctx.lineWidth=1; ctx.stroke();
-  ctx.font="600 13px 'IBM Plex Sans', system-ui, sans-serif";
+  ctx.font="600 13px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
   ctx.textBaseline='middle'; ctx.textAlign='left';
   m.items.forEach((t,i)=>{
     const ry=y+pad+i*rowH, on=i===m.on;
@@ -1294,7 +1294,7 @@ function gsDrawCompass(ctx,box,c){
   ctx.closePath(); ctx.fill();
   ctx.restore();
   ctx.fillStyle='#efe6d3'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.font="600 12px 'IBM Plex Sans', system-ui, sans-serif";
+  ctx.font="600 12px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
   ctx.fillText('N '+Math.round(c.deg||0)+'°',x,y+r+13);
   ctx.restore();
   return r*2+22;
@@ -1375,12 +1375,12 @@ function gsDrawPanel(ctx,box,p,left){
   ctx.textBaseline='middle'; ctx.textAlign='left';
   if (p.title){
     ctx.fillStyle='#efe6d3';
-    ctx.font="600 14.5px 'Fraunces', Georgia, serif";
+    ctx.font="600 14.5px 'Source Serif 4', Georgia, serif";
     ctx.fillText(planFitText(ctx,p.title,pw-24),x+12,cy+10); cy+=24;
   }
   if (p.sub){
     ctx.fillStyle='rgba(239,230,211,0.62)';
-    ctx.font="500 10.5px 'IBM Plex Sans', system-ui, sans-serif";
+    ctx.font="500 10.5px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
     ctx.fillText(planFitText(ctx,p.sub,pw-24),x+12,cy+8); cy+=17;
   }
   if (p.find!==undefined){
@@ -1396,7 +1396,7 @@ function gsDrawPanel(ctx,box,p,left){
     ctx.strokeStyle='rgba(239,230,211,0.62)'; ctx.lineWidth=1.5;
     ctx.beginPath(); ctx.arc(x+24,cy+fh/2-1,4,0,Math.PI*2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x+27,cy+fh/2+2); ctx.lineTo(x+31,cy+fh/2+6); ctx.stroke();
-    ctx.font="500 12px 'IBM Plex Sans', system-ui, sans-serif";
+    ctx.font="500 12px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
     ctx.fillStyle=p.find?'#efe6d3':'rgba(239,230,211,0.45)';
     ctx.fillText(p.find||'Find a plant',x+38,cy+fh/2);
     if (p.caret){
@@ -1434,7 +1434,7 @@ function gsDrawPanel(ctx,box,p,left){
       drawPlant(ctx,0,0,r.s,1,plantIconSeason(D),tileSeed(3,7),0,r.v||undefined,1);
       ctx.restore();
       ctx.fillStyle='#efe6d3';
-      ctx.font="600 12px 'IBM Plex Sans', system-ui, sans-serif";
+      ctx.font="600 12px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
       /* A FAMILY card is one preview standing for several choices, so it
          carries the group's label and its choice count where an exact card
          carries the plant's own name and botanical name. */
@@ -1444,7 +1444,7 @@ function gsDrawPanel(ctx,box,p,left){
       const tw=pw-38-(r.fav===undefined?14:34);
       ctx.fillText(planFitText(ctx,r.name||D.name,tw),x+38,cy+h/2-7);
       ctx.fillStyle='rgba(239,230,211,0.58)';
-      ctx.font="400 10px 'IBM Plex Sans', system-ui, sans-serif";
+      ctx.font="400 10px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
       ctx.fillText(planFitText(ctx,r.sub||PLANTS[r.s].latin,tw),x+38,cy+h/2+8);
       if (r.fav!==undefined) gsDrawHeart(ctx,x+pw-24,cy+h/2,r.fav);
     } else {
@@ -1453,14 +1453,14 @@ function gsDrawPanel(ctx,box,p,left){
          "Purple Coneflower at spacing" ran straight into "26 plants". */
       let vw=0;
       if (r.value!==undefined){
-        ctx.font="600 11.5px 'IBM Plex Sans', system-ui, sans-serif";
+        ctx.font="600 11.5px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
         vw=ctx.measureText(String(r.value)).width+10;
         ctx.textAlign='right'; ctx.fillStyle='#efe6d3';
         ctx.fillText(String(r.value),x+pw-14,cy+h/2);
         ctx.textAlign='left';
       }
       ctx.fillStyle='rgba(239,230,211,0.70)';
-      ctx.font="500 11.5px 'IBM Plex Sans', system-ui, sans-serif";
+      ctx.font="500 11.5px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
       ctx.fillText(planFitText(ctx,r.label||'',pw-28-vw),x+14,cy+h/2);
     }
     cy+=h;

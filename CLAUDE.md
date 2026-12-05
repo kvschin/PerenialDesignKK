@@ -425,8 +425,10 @@ the game logic, split for navigability across ordered app modules: `core.js`,
 `io.js`, `collections.js`, `ui.js`, `tray.js`, `photos.js`, `library.js`,
 `guide.js`, `screens.js` — with no build step,
 no npm dependencies, no framework. **Nothing loads over the network** — the
-typefaces are self-hosted under `fonts/` (Fraunces and IBM Plex Sans, both SIL
-OFL 1.1, licences shipped alongside), and a **service worker** (`sw.js`)
+typefaces are self-hosted under `fonts/` (Source Serif 4 for headings and
+Atkinson Hyperlegible Next for everything else, each with its real italic, both
+SIL OFL 1.1, licences shipped alongside; `fonts/README.md` says where they come
+from and why Source Serif 4 keeps its optical-size axis), and a **service worker** (`sw.js`)
 precaches the whole 1.7MB shell, so the app runs entirely offline and makes zero
 third-party requests. That is three things at once: an installed app that needed
 a network to look right was not an app; a render-blocking round trip sat in front
@@ -436,7 +438,15 @@ nothing. Google serves **one variable file per family per subset** — the three
 weights the old CDN request named were byte-identical downloads (checksum
 verified), so twelve files collapse to four and 606KB to 208KB, and `styles.css`
 declares the real weight *range* rather than static instances (weight 650 now
-renders true instead of snapping to 700). **The version lives in THREE files and nothing but a test connects them**:
+renders true instead of snapping to 700). **The faces changed in 0.9.237**: they
+were Fraunces and IBM Plex Sans, neither of which shipped an italic, so every
+italic in the app was the browser slanting upright letters, and Fraunces' soft
+serif with a tinted italic word read as the template look of AI-made sites.
+Notes elsewhere in this file that name Fraunces or Plex (a "15.5px Fraunces"
+season name, "Fraunces has arrived") mean the heading or the body face. A
+canvas font string must QUOTE "Source Serif 4": a family name with a bare
+number in it is not a valid font, and the canvas silently keeps its old font.
+The sample sheets the faces were chosen from are in `docs/font-audit/` on the machine that made them (not committed: 19MB of PNGs, like the other audit folders). **The version lives in THREE files and nothing but a test connects them**:
 `APP_VERSION` in `js/core.js`, `version` in `package.json`, and a hand-kept
 `VERSION` literal at the top of `sw.js` that names the cache. Bumping the
 first two and not `sw.js` leaves that script **byte-identical**, and the
@@ -12627,6 +12637,23 @@ heavy for three frames to engage.
   `applySnapshot` RETURNS its decision (tile count, or 'full') because the count
   cannot be read off `groundDamage` afterwards: the next bake consumes the set,
   and in the test sandbox the rAF stub runs that bake inside `buildToolTray`.
+- **Botanical names are set by run, never as plain text** (0.9.237;
+  `botanicalRuns`, `setBotanical`, `appendBotanical`, `botanicalHtml`, core.js;
+  `drawBotanicalLines`, io.js). The convention of a flora or a nursery catalogue:
+  genus, species and an infraspecific epithet italic; the hybrid sign, rank words
+  (subsp., var., f.), group names, trade names and the quoted cultivar epithet
+  upright. Until then every Latin name was italic end to end, cultivar and all,
+  and the plan's schedule printed them all upright. Each run is a span carrying
+  its own style (`bn-i`, `bn-r`), so a name reads right inside an italic
+  container and an upright one, and an upright run after an italic one gets a
+  hair of room (`bn-k`, 0.12em) because the italic leans into it. Display only:
+  the stored `latin` is untouched (a lone "x" is shown as ×), so search, saves
+  and the CSV are as they were. A new screen that prints a Latin name uses these
+  helpers; a test refuses `textContent=…latin` and `>${…latin}<` in the modules,
+  and another runs every name in the catalog through the rule. The rule's one
+  judgment: after the genus, a capital starts a group or trade name, unless it
+  follows a hybrid sign, where it is a genus ("Prunus salicina × Prunus
+  americana"). A cultivar name is upright in the Library's cultivar list too.
 - Copy style: plain, gardener-facing, a little dry. Errors/empty states give
   direction, not mood. (e.g. "Nothing here to lift." not "Oops!")
 

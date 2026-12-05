@@ -667,7 +667,7 @@ function drawBrushSwatchCanvas(c,includeLast){
   if (isTerrainKind(k)) return matIcon(k,terrainDraftId(k));
   if (k==='crossing') return matIcon('crossing',crossingDraft());
   if (isElevationTool(k)){ diamond(k==='lower'?'#6f7f83':'#8ba263','rgba(239,230,211,.45)');
-    g.fillStyle=uiInk('--icon-ink'); g.font='700 12px IBM Plex Sans'; g.textAlign='center'; g.textBaseline='middle';
+    g.fillStyle=uiInk('--icon-ink'); g.font='700 12px Atkinson Hyperlegible Next'; g.textAlign='center'; g.textBaseline='middle';
     g.fillText(k==='level'?'0':(k==='raise'?'+':'-'),c.width/2,c.height/2+1); return true; }
   if (k==='fence'){ const st=fenceStyle(fenceDraft().style);
     g.strokeStyle=st.rail; g.lineWidth=2; g.lineCap='round';
@@ -700,7 +700,7 @@ function drawBrushSwatchCanvas(c,includeLast){
      an unmistakable "this is armed", which is the job. */
   if (isPlacementTool(k)){
     diamond('#6d6154','rgba(239,230,211,.38)');
-    g.fillStyle=uiInk('--icon-ink'); g.font='700 12px IBM Plex Sans';
+    g.fillStyle=uiInk('--icon-ink'); g.font='700 12px Atkinson Hyperlegible Next';
     g.textAlign='center'; g.textBaseline='middle';
     g.fillText(cap(k)[0],c.width/2,c.height/2+1);
     return true;
@@ -2684,7 +2684,7 @@ function discoveryResultCard(ref,d,opts={}){
   const copy=document.createElement('span'); copy.className='pc-copy';
   const name=document.createElement('b'); name.textContent=opts.variant?plantVariantLabel(P,opts.groupLabel):P.name;
   copy.appendChild(name);
-  if (!grid){ const latin=document.createElement('em'); latin.textContent=P.latin||''; copy.appendChild(latin); }
+  if (!grid){ const latin=document.createElement('em'); setBotanical(latin,P.latin||''); copy.appendChild(latin); }
   const family=resultFlowerFamily(ref,d), blooms=bloomMonthsFor(P).length?bloomRangeText(P):'';
   const size=typeof matureSizeText==='function'?matureSizeText(P):'';
   copy.appendChild(plantCardLine(P,{
@@ -2717,7 +2717,7 @@ function plantCardDetail(ref,d,opts={}){
   box.setAttribute('role','group'); box.setAttribute('aria-label',`${P.name}: details`);
   const title=document.createElement('div'); title.className='pcd-title';
   const name=document.createElement('b'); name.textContent=P.name;
-  const latin=document.createElement('em'); latin.textContent=P.latin||''; title.append(name,latin);
+  const latin=document.createElement('em'); setBotanical(latin,P.latin||''); title.append(name,latin);
   box.appendChild(title);
   const meta=document.createElement('span'); meta.className='plant-result-meta';
   const family=resultFlowerFamily(ref,d);
@@ -2756,7 +2756,11 @@ function discoveryFamilyCard(group,d){
   const copy=document.createElement('span'); copy.className='pc-copy';
   const name=document.createElement('b'); name.textContent=group.label;
   copy.appendChild(name);
-  if (!grid){ const latin=document.createElement('em'); latin.textContent=group.crossSpecies?'Grouped species and cultivars':base.latin||''; copy.appendChild(latin); }
+  if (!grid){ const latin=document.createElement('em');
+    // a family of several species has no one name: say so, upright, as prose
+    if (group.crossSpecies){ const t=document.createElement('span'); t.className='bn-r'; t.textContent='Grouped species and cultivars'; latin.appendChild(t); }
+    else setBotanical(latin,base.latin||'');
+    copy.appendChild(latin); }
   const choices=`${group.refs.length} choice${group.refs.length===1?'':'s'}`, tags=[];
   if (!grid) tags.push(choices);
   // on a mixed card the tag would be true of only some of its choices
@@ -3182,7 +3186,8 @@ function renderDiscoveryTrayInner(tray){
         const focus=next&&next.querySelector('.pc-main'); if (focus) focus.focus({preventScroll:true}); },0); };
     const title=document.createElement('div'); title.className='cultivar-drill-title';
     const strong=document.createElement('strong'); strong.textContent=openGroup.label;
-    const small=document.createElement('small'); small.textContent=`${openGroup.refs.length} matching choice${openGroup.refs.length===1?'':'s'} · ${openGroup.crossSpecies?'grouped taxa':base.latin||''}`;
+    const small=document.createElement('small'); small.textContent=`${openGroup.refs.length} matching choice${openGroup.refs.length===1?'':'s'} · ${openGroup.crossSpecies?'grouped taxa':''}`;
+    if (!openGroup.crossSpecies) appendBotanical(small,base.latin||'');
     title.append(strong,small); head.append(back,title,catalogViewToggle()); tray.appendChild(head);
     const variants=document.createElement('div'); variants.className='plant-variant-grid';
     openGroup.refs.forEach(ref=>addCard(variants,discoveryResultCard(ref,d,{variant:true,groupLabel:openGroup.label}))); tray.appendChild(variants);
@@ -3588,7 +3593,7 @@ function renderReplacePlantUi(){
     const shown=ctx.sources.filter(({p})=>{ const D=plantDef(p.s,p.v); return `${D.name} ${PLANTS[p.s].latin}`.toLowerCase().includes(q); });
     shown.forEach(({p,count:n,key})=>{
       const D=plantDef(p.s,p.v), b=document.createElement('button'); b.type='button'; b.className='replace-plant-result source';
-      b.innerHTML=`<span><strong>${D.name}</strong><small>${PLANTS[p.s].latin}</small></span><em>${n}</em>`;
+      b.innerHTML=`<span><strong>${D.name}</strong><small>${botanicalHtml(PLANTS[p.s].latin)}</small></span><em>${n}</em>`;
       b.onclick=()=>startReplacePlant(p,key,'selection'); results.appendChild(b);
     });
     count.textContent=`${shown.length} of ${ctx.sources.length} plant types in selection`;
@@ -3611,7 +3616,7 @@ function renderReplacePlantUi(){
     b.setAttribute('role','option'); b.setAttribute('aria-selected',b.classList.contains('sel')?'true':'false');
     const c=replaceThumb(o);
     const copy=document.createElement('span'), cat=document.createElement('small');
-    copy.innerHTML=`<strong>${o.D.name}</strong><small>${PLANTS[o.s].latin}</small>`;
+    copy.innerHTML=`<strong>${o.D.name}</strong><small>${botanicalHtml(PLANTS[o.s].latin)}</small>`;
     cat.textContent=trayCatLabel(plantCategoryFor(o.s)); b.append(c,copy,cat);
     b.onclick=()=>{ ctx.target={s:o.s,v:o.v}; renderReplacePlantUi(); };
     results.appendChild(b);
@@ -4090,7 +4095,7 @@ function drawGradeIcon(tc,kind){
     tc.beginPath(); tc.moveTo(42,21); tc.lineTo(24,32); tc.lineTo(24,40); tc.lineTo(42,29); tc.closePath(); tc.fill();
   }
   tc.strokeStyle='rgba(239,230,211,.55)'; tc.lineWidth=1.3; tc.stroke();
-  tc.fillStyle=uiInk('--icon-ink'); tc.font='700 18px IBM Plex Sans'; tc.textAlign='center';
+  tc.fillStyle=uiInk('--icon-ink'); tc.font='700 18px Atkinson Hyperlegible Next'; tc.textAlign='center';
   tc.fillText(kind==='level'?'0':(high?'+':'-'),24,26+(low?8:0));
 }
 function renderGradeTools(tray,cat){
@@ -5164,7 +5169,7 @@ function buildToolTrayInner(){
       optionBtn(bd.label||'None',false,tc=>{
         tc.strokeStyle=uiInk('--icon-ink-soft'); tc.lineWidth=1.5;
         footprintPath(tc); tc.stroke();
-        tc.fillStyle=uiInk('--icon-ink'); tc.font='700 11px IBM Plex Sans, sans-serif'; tc.textAlign='center';
+        tc.fillStyle=uiInk('--icon-ink'); tc.font='700 11px Atkinson Hyperlegible Next, sans-serif'; tc.textAlign='center';
         tc.fillText('Aa',24,26);
       },()=>{
         showPrompt('Name new footprints','Sheds, garages, a greenhouse — whatever you are drawing next.',
@@ -5200,7 +5205,7 @@ function buildToolTrayInner(){
         tc.beginPath(); tc.moveTo(24,9); tc.lineTo(41,22); tc.lineTo(24,35); tc.lineTo(7,22); tc.closePath(); tc.fill(); tc.stroke();
         tc.save(); tc.clip(); tc.strokeStyle=uiInk('--icon-ink'); tc.lineWidth=1.2; tc.beginPath();
         for (let d=-30;d<40;d+=6){ tc.moveTo(d,40); tc.lineTo(d+30,8); } tc.stroke(); tc.restore();
-        tc.fillStyle='#c97f3f'; tc.font='700 12px IBM Plex Sans, sans-serif'; tc.textAlign='center'; tc.fillText('E',24,27);
+        tc.fillStyle='#c97f3f'; tc.font='700 12px Atkinson Hyperlegible Next, sans-serif'; tc.textAlign='center'; tc.fillText('E',24,27);
       },()=>{ setTool('survey',null); buildToolTray(); },true);
     if (game.tool==='survey'){
       const seg=(head,rows,cur,set,data)=>{

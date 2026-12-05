@@ -8,7 +8,7 @@
    stranger names the build it came from), the service worker's cache name (a
    bump is what retires the old precache), and SAVE_VERSION's provenance stamp.
    Keep it in step with package.json. */
-const APP_VERSION = '0.9.236';
+const APP_VERSION = '0.9.237';
 /* Save blob schema. Migrations used to be feature detection — "if the blob has
    a `house` key it is old" — which worked only while every save in existence
    was one of ours. An explicit number is what lets a save written today be
@@ -2613,6 +2613,76 @@ function seatLabelFor(d){
 
 /* The Oudolf palette — PLANTS and PLANT_KEYS — lives in plants.js,
    which index.html loads before this file. */
+
+/* Botanical names are set the way a flora or a nursery catalogue sets them
+   (the ICN and the cultivated plant code): genus, species and an infraspecific
+   epithet in italic; the hybrid sign, rank words (subsp., var., f.), group
+   names, trade names and the quoted cultivar epithet upright. Until this every
+   name was italic from end to end, cultivar and all, and the plan's schedule
+   printed them all upright.
+   DISPLAY ONLY: the stored `latin` is untouched, so search, saves and the CSV
+   read what they always did. The one change of text is a lone "x" between
+   words, which about thirty records use for the hybrid sign; it is shown as ×.
+   Once a cultivar quote, a group or a trade name begins, the rest of the name is
+   upright, because nothing after it is an epithet. A capital is italic only at
+   the start or straight after a hybrid sign (a genus, as in "× Hesperotropsis"
+   or "Prunus salicina × Prunus americana"); anywhere else it begins a group or
+   a trade name ("Echinacea purpurea Sombrero Salsa Red", "Lilium Oriental
+   Group"). Every name in the catalog is checked by a test. */
+const BOT_UPRIGHT_WORDS=new Set(['subsp.','ssp.','var.','f.','cv.','nothosubsp.','nothovar.',
+  'sp.','spp.','hybrids','hybrid','hardy','/','Group']);
+function botanicalRuns(text){
+  const words=[];
+  let first=true, afterCross=false, depth=0, tail=false;
+  for (const part of String(text||'').split(/(\s+)/)){
+    if (!part) continue;
+    if (/^\s+$/.test(part)){ words.push({t:part,i:null}); continue; }
+    let t=part, ital;
+    if (tail) ital=false;
+    else if (/^['\u2018]/.test(t)){ tail=true; ital=false; }
+    else if (t==='x'||t==='\u00d7'){ words.push({t:'\u00d7',i:false}); first=false; afterCross=true; continue; }
+    else if (t.startsWith('(')||depth>0){
+      ital=false; depth+=(t.match(/\(/g)||[]).length-(t.match(/\)/g)||[]).length;
+    }
+    else if (BOT_UPRIGHT_WORDS.has(t)) ital=false;
+    else if (/^[A-Z\u00c0-\u00de]/.test(t)){ ital=first||afterCross; if (!ital) tail=true; }
+    else ital=true;
+    first=false; afterCross=false;
+    words.push({t,i:ital});
+  }
+  // A space is italic only between two italic words, so the lean of an italic
+  // word never carries into the upright part after it.
+  const runs=[];
+  words.forEach((w,k)=>{
+    const i=w.i===null ? !!(words[k-1]&&words[k-1].i&&words[k+1]&&words[k+1].i) : w.i;
+    const last=runs[runs.length-1];
+    if (last&&last.i===i) last.t+=w.t; else runs.push({t:w.t,i});
+  });
+  return runs;
+}
+/* Every run carries its own style (bn-i italic, bn-r upright), so a name reads
+   the same in an italic container and in an upright one. bn-k is the upright
+   run straight after an italic one: an italic letter leans into the space after
+   it, so the type gets a hair of room there ("Acer ×", not "Acer×"). */
+function appendBotanical(el,text){
+  let prevItalic=false;
+  for (const r of botanicalRuns(text)){
+    const s=document.createElement('span');
+    s.className=r.i?'bn-i':(prevItalic?'bn-r bn-k':'bn-r');
+    s.textContent=r.t; el.appendChild(s);
+    prevItalic=r.i;
+  }
+  return el;
+}
+function setBotanical(el,text){ el.replaceChildren(); return appendBotanical(el,text); }
+function botanicalHtml(text){
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  let prevItalic=false;
+  return botanicalRuns(text).map(r=>{
+    const c=r.i?'bn-i':(prevItalic?'bn-r bn-k':'bn-r'); prevItalic=r.i;
+    return `<span class="${c}">${esc(r.t)}</span>`;
+  }).join('');
+}
 
 /* Resolve a species key + optional cultivar into an effective plant def:
    the cultivar's overrides merge over the straight species, including nested

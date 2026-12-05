@@ -793,7 +793,7 @@ function renderDailyPalette(target,c,criteria){
     details.ontoggle=()=>{
       if(!details.open||details.dataset.filled)return;
       details.dataset.filled='1';
-      const latin=document.createElement('p');latin.className='daily-plant-latin';latin.textContent=P.latin;details.appendChild(latin);
+      const latin=document.createElement('p');latin.className='daily-plant-latin';setBotanical(latin,P.latin);details.appendChild(latin);
       const description=document.createElement('p');description.textContent=P.note||P.blurb;details.appendChild(description);
       const facts=document.createElement('dl');
       for(const [label,value] of [['Mature size',matureSizeText(P,false)],['Spacing',plantMeasure(P.space,false)+' on center'],
@@ -2295,7 +2295,7 @@ function drawPlotShapeEditor(){
      13px out, a 40px caption reached back across the edge and under the resize
      square, so "46.5 ft" read "5.5 ft" on every plot. */
   const fts=plotShapeSideLengthsFt(verts);
-  g.font='600 11.5px IBM Plex Sans, sans-serif'; g.textBaseline='middle';
+  g.font='600 11.5px Atkinson Hyperlegible Next, sans-serif'; g.textBaseline='middle';
   for (let i=0;i<4;i++){
     const a=P(verts[i]), b=P(verts[(i+1)%4]);
     const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
@@ -2341,7 +2341,7 @@ function drawPlotShapeEditor(){
   g.beginPath(); g.moveTo(0,8); g.lineTo(0,-6); g.stroke();
   g.beginPath(); g.moveTo(-3.5,-2); g.lineTo(0,-8); g.lineTo(3.5,-2); g.stroke();
   g.restore();
-  g.fillStyle=ink; g.globalAlpha=.9; g.font='600 10.5px IBM Plex Sans, sans-serif';
+  g.fillStyle=ink; g.globalAlpha=.9; g.font='600 10.5px Atkinson Hyperlegible Next, sans-serif';
   g.textAlign='center';
   g.fillText('N',dcx,dcy+23);
   g.fillText(deg+'°',dcx,dcy+35);
@@ -4504,7 +4504,7 @@ function syncMenuBorderChrome(b){
     row.type='button'; row.className='menu-key-row';
     const sw=document.createElement('i'); sw.style.background=menuSeasonColour(k,b.season);
     const nm=document.createElement('span'); nm.textContent=P.name;
-    const la=document.createElement('em'); la.textContent=P.latin;
+    const la=document.createElement('em'); setBotanical(la,P.latin);
     row.append(sw,nm,la); row.onclick=()=>openPlantLibraryAt(k);
     li.appendChild(row); list.appendChild(li);
   });
@@ -4579,7 +4579,7 @@ function menuDailyArtPlant(ch){
 }
 function paintMenuDailyArt(date=new Date()){
   const c=$('menuArtDaily'); if (!c || !c.getContext) return;
-  const face='600 64px Fraunces', fonts=typeof document!=='undefined'?document.fonts:null;
+  const face='600 64px "Source Serif 4"', fonts=typeof document!=='undefined'?document.fonts:null;
   const ready=!fonts || typeof fonts.check!=='function' || fonts.check(face);
   const key=dailyDateKey(date), memo=key+(ready?'':'~');
   if (memo===menuDailyArtKey) return;
@@ -4604,8 +4604,8 @@ function drawMenuDailyPage(lift){
   g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,w,h);
   const sky=g.createLinearGradient(0,0,0,h); sky.addColorStop(0,A.sky[0]); sky.addColorStop(1,A.sky[1]); g.fillStyle=sky; g.fillRect(0,0,w,h);
   g.fillStyle=A.snow?'#e4e6e2':A.grass[1]; g.fillRect(0,h*.86,w,h*.14);
-  const fit=(txt,px,maxW)=>{ let s=px; g.font=`600 ${s}px Fraunces, Georgia, serif`;
-    while (s>8 && g.measureText(txt).width>maxW){ s--; g.font=`600 ${s}px Fraunces, Georgia, serif`; } };
+  const fit=(txt,px,maxW)=>{ let s=px; g.font=`600 ${s}px "Source Serif 4", Georgia, serif`;
+    while (s>8 && g.measureText(txt).width>maxW){ s--; g.font=`600 ${s}px "Source Serif 4", Georgia, serif`; } };
   const pw=w*.57, ph=h*.67, hd=ph*.27, x0=-pw/2, y0=-ph/2;
   g.save(); g.translate(w*.35,h*.5); g.rotate(-.07);
   if (L){ g.fillStyle=`rgba(20,14,11,${.28-.08*L})`; g.fillRect(x0+3+L*3,y0+5+L*5,pw,ph); }   // its shadow, further off
@@ -5625,14 +5625,14 @@ function buildCrashPanel(err,where){
   wrap.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;'+
     'align-items:center;justify-content:center;padding:24px;'+
     'background:rgba(20,14,11,.88);color:#ece3d4;'+
-    "font-family:'IBM Plex Sans',system-ui,sans-serif";
+    "font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif";
   const card=document.createElement('div');
   card.style.cssText='max-width:440px;width:100%;background:#2f231d;'+
     'border:1px solid #40312a;border-radius:9px;padding:22px 24px;'+
     'box-shadow:0 12px 40px rgba(0,0,0,.5)';
   const h=document.createElement('h2');
   h.textContent='SeedHead stopped';
-  h.style.cssText="margin:0 0 8px;font-family:'Fraunces',Georgia,serif;"+
+  h.style.cssText="margin:0 0 8px;font-family:'Source Serif 4',Georgia,serif;"+
     'font-size:24px;font-weight:600;color:#ece3d4';
   const body=document.createElement('p');
   body.textContent='Something went wrong while drawing the garden. This is a bug, not something you did.';

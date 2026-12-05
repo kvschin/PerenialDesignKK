@@ -2643,7 +2643,7 @@ function showPlantCard(p,px2,py2){
     : (g>=100?'Fully established.':`Establishing - ${g}% grown.`))+seasonal;
   const nativeRelationHere=nativeRelation(P,activeFilters().nativeRegion);
   const nativeText=nativeStatusText(P,activeFilters().nativeRegion);
-  el.innerHTML=`<h3>${P.name}</h3><div class="latin">${P.latin}</div>
+  el.innerHTML=`<h3>${P.name}</h3><div class="latin">${botanicalHtml(P.latin)}</div>
     <p>${P.blurb}</p>
     <p style="margin-top:6px;color:var(--text-secondary)">${detailBits.join(' - ')}</p>
     <p style="color:${nativeRelationHere.regional?'var(--color-accent-2-700)':'var(--icon-warm)'}">${nativeText} · ${provenanceLabel(P)}</p>

@@ -455,7 +455,7 @@ function drawSiteUnderlay(ctx,W,H){
       ctx.save(); ctx.strokeStyle='#f4c66a'; ctx.fillStyle='#172733'; ctx.lineWidth=3; ctx.setLineDash([]);
       if (ps.length>1){ ctx.beginPath(); ctx.moveTo(ps[0][0],ps[0][1]); ctx.lineTo(ps[1][0],ps[1][1]); ctx.stroke(); }
       ps.forEach((p,i)=>{ ctx.beginPath(); ctx.arc(p[0],p[1],7,0,Math.PI*2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle='#f4c66a'; ctx.font="700 10px 'IBM Plex Sans', sans-serif"; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(i+1),p[0],p[1]); ctx.fillStyle='#172733'; });
+        ctx.fillStyle='#f4c66a'; ctx.font="700 10px 'Atkinson Hyperlegible Next', sans-serif"; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(i+1),p[0],p[1]); ctx.fillStyle='#172733'; });
       ctx.restore();
     }
   }
@@ -7569,7 +7569,7 @@ function tileCenterScreen(x,y,W,H){
   return [sx,sy+TILE_H/2];
 }
 function drawSelMetricLabel(cx,x,y,label){
-  cx.font='700 11px "IBM Plex Sans", sans-serif';
+  cx.font='700 11px "Atkinson Hyperlegible Next", sans-serif';
   cx.textAlign='center';
   cx.textBaseline='middle';
   cx.lineWidth=4;

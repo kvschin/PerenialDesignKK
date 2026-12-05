@@ -379,7 +379,7 @@ function libItemButton(k,showCat){
   b.append(libraryThumb(k));
   const t=document.createElement('span'); t.className='li-copy';
   const nm=document.createElement('span'); nm.className='li-name'; nm.textContent=P.name;
-  const la=document.createElement('span'); la.className='li-latin'; la.textContent=P.latin;
+  const la=document.createElement('span'); la.className='li-latin'; setBotanical(la,P.latin);
   const fa=document.createElement('span'); fa.className='li-facts'; fa.textContent=libraryRowFacts(P);
   t.append(nm,la,fa);
   b.append(t);
@@ -588,7 +588,7 @@ function showLibraryDetail(key,slide){
   artCol.append(imgs);
   const photo=buildPlantPhoto(key); if (photo) artCol.append(photo);
   const nm=document.createElement('div'); nm.className='ld-name'; nm.textContent=P.name; card.append(nm);
-  const la=document.createElement('div'); la.className='ld-latin'; la.textContent=P.latin; card.append(la);
+  const la=document.createElement('div'); la.className='ld-latin'; setBotanical(la,P.latin); card.append(la);
   const bl=document.createElement('p'); bl.className='ld-blurb'; bl.textContent=P.blurb; card.append(bl);
   const dl=document.createElement('dl'); dl.className='ld-facts';
   facts.forEach(([k,v])=>{ const dt=document.createElement('dt'); dt.textContent=k;

@@ -1,43 +1,63 @@
 /* ---------- Typefaces (self-hosted) ----------
-   These used to load from fonts.googleapis.com, which cost three things a
-   shipped app cannot pay: the chrome fell back to system faces the moment the
-   device was offline (an installed app that needs a network to look right is
-   not an app), a render-blocking round trip to a third party sat in front of
-   every cold start, and a CDN that sees the user's IP is a third-party data
-   disclosure on both store privacy labels — for an app that otherwise collects
-   nothing at all.
+   Source Serif 4 for headings and Atkinson Hyperlegible Next for everything
+   else, each with its italic (0.9.237; they replaced Fraunces and IBM Plex Sans,
+   which shipped no italic, so every italic in the app was the browser slanting
+   the upright letters). See fonts/README.md for where the files come from.
 
-   Both families are SIL Open Font License 1.1, which expressly permits
-   self-hosting and redistribution; fonts/OFL.txt travels with them.
+   Self-hosted, never from fonts.googleapis.com: a CDN costs an installed app its
+   looks offline, puts a third-party round trip in front of every cold start,
+   and shows the user's IP to a third party, which both store privacy labels
+   would have to disclose. Both families are SIL Open Font License 1.1; the
+   licences travel with them in fonts/.
 
-   Google serves ONE variable file per family per subset — the three weights the
-   old CDN request named were byte-identical downloads (verified by checksum),
-   so twelve files collapse to four and 606KB to 208KB. Declaring the real
-   `font-weight` RANGE rather than three static instances is what that file was
-   always for: weight 650 on the menu headings now renders as true 650 instead
-   of snapping up to 700, and Fraunces' optical-size axis tracks font-size on
-   its own. Only latin and latin-ext ship; the app has no Cyrillic, Greek or
-   Vietnamese copy, and unicode-range means an unused subset costs nothing
-   anyway. */
+   Each file is the VARIABLE font for its family, style and subset, so the
+   weight is declared as a range and any weight in it renders true (the menu
+   headings' 650). Source Serif 4 also carries an optical-size axis, which the
+   browser sets from font-size on its own (font-optical-sizing:auto): the 84px
+   wordmark is drawn from the display design and a 15px plant name from the
+   text one. That axis is most of its 453KB; without it the big headings came
+   out heavier and wider than the look that was chosen (Dec 2026). Only latin
+   and latin-ext ship, and unicode-range means an unused subset is never
+   fetched. */
 @font-face{
-  font-family:'Fraunces';font-style:normal;font-weight:400 700;font-display:swap;
-  src:url(fonts/fraunces-latin.woff2) format('woff2');
+  font-family:'Source Serif 4';font-style:normal;font-weight:200 900;font-display:swap;
+  src:url(fonts/source-serif-4-latin.woff2) format('woff2');
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face{
-  font-family:'Fraunces';font-style:normal;font-weight:400 700;font-display:swap;
-  src:url(fonts/fraunces-latin-ext.woff2) format('woff2');
-  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+  font-family:'Source Serif 4';font-style:normal;font-weight:200 900;font-display:swap;
+  src:url(fonts/source-serif-4-latin-ext.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 @font-face{
-  font-family:'IBM Plex Sans';font-style:normal;font-weight:400 600;font-display:swap;
-  src:url(fonts/ibm-plex-sans-latin.woff2) format('woff2');
+  font-family:'Source Serif 4';font-style:italic;font-weight:200 900;font-display:swap;
+  src:url(fonts/source-serif-4-italic-latin.woff2) format('woff2');
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face{
-  font-family:'IBM Plex Sans';font-style:normal;font-weight:400 600;font-display:swap;
-  src:url(fonts/ibm-plex-sans-latin-ext.woff2) format('woff2');
-  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+  font-family:'Source Serif 4';font-style:italic;font-weight:200 900;font-display:swap;
+  src:url(fonts/source-serif-4-italic-latin-ext.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face{
+  font-family:'Atkinson Hyperlegible Next';font-style:normal;font-weight:200 800;font-display:swap;
+  src:url(fonts/atkinson-hyperlegible-next-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face{
+  font-family:'Atkinson Hyperlegible Next';font-style:normal;font-weight:200 800;font-display:swap;
+  src:url(fonts/atkinson-hyperlegible-next-latin-ext.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face{
+  font-family:'Atkinson Hyperlegible Next';font-style:italic;font-weight:200 800;font-display:swap;
+  src:url(fonts/atkinson-hyperlegible-next-italic-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face{
+  font-family:'Atkinson Hyperlegible Next';font-style:italic;font-weight:200 800;font-display:swap;
+  src:url(fonts/atkinson-hyperlegible-next-italic-latin-ext.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 /* ---------- Theme channels ----------
@@ -134,8 +154,8 @@
   --color-accent-700:#d59a63;
   --color-accent-2-200:#33402d;
   --color-accent-2-700:#c2d1af;
-  --font-heading:'Fraunces',Georgia,serif;
-  --font-body:'IBM Plex Sans',system-ui,sans-serif;
+  --font-heading:'Source Serif 4',Georgia,serif;
+  --font-body:'Atkinson Hyperlegible Next',system-ui,sans-serif;
   --shadow-lg:0 24px 64px rgba(0,0,0,.38),0 8px 24px rgba(0,0,0,.28);
   /* Canvas-drawn chrome icons read these through uiInk() in core.js. Real
      colours, not channels — a canvas 2D context cannot resolve rgba(var()). */
@@ -260,7 +280,7 @@
    position:fixed layers) is what lets iOS standalone fill the bottom safe-area
    strip instead of exposing the root --viewport-fill there. */
 html,body{height:100%;min-height:100vh;min-height:100lvh;overflow:hidden;overscroll-behavior:none;
-  position:relative;background:var(--viewport-fill);font-family:'IBM Plex Sans',system-ui,sans-serif;color:var(--seedhead)}
+  position:relative;background:var(--viewport-fill);font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;color:var(--seedhead)}
 button{font-family:inherit;cursor:pointer}
 .ui-icon-sprite{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 .ui-icon{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;
@@ -333,7 +353,7 @@ button:disabled{cursor:not-allowed;opacity:var(--disabled-opacity)}
    #d59a63 this replaced is the dark value, so dark is unchanged. */
 .eyebrow{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--color-accent-700);margin-bottom:10px}
 .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-h1.title{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(46px,9vw,84px);line-height:.95;color:var(--seedhead);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+h1.title{font-family:'Source Serif 4',serif;font-weight:700;font-size:clamp(46px,9vw,84px);line-height:.95;color:var(--seedhead);text-shadow:0 2px 0 rgba(0,0,0,.35)}
 h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
 .tagline{margin:14px 0 30px;color:var(--text-secondary);font-size:15px}
 /* The title's italic word and the eyebrow take the season's colour, written to
@@ -432,7 +452,7 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
 .menu-action:hover{transform:translateY(-1px);border-color:var(--border-strong);
   background:linear-gradient(180deg,rgba(var(--paper-rgb),.88),rgba(var(--paper-rgb),.95))}
 .menu-action:active{transform:translateY(1px) scale(.995)}
-.menu-action strong{display:block;font-family:'Fraunces',serif;font-size:22px;font-weight:650;line-height:1.15;letter-spacing:0}
+.menu-action strong{display:block;font-family:'Source Serif 4',serif;font-size:22px;font-weight:650;line-height:1.15;letter-spacing:0}
 .menu-action small{display:block;margin-top:4px;color:var(--text-secondary);font-size:13px;line-height:1.35}
 .menu-action .menu-chevron{width:22px;height:22px;color:rgba(var(--ink-rgb),.64)}
 .menu-action.primary{background:linear-gradient(180deg,#d49253,#b86b38);border-color:#e1a46a;color:#211610;
@@ -489,7 +509,7 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
   background:rgba(var(--paper-rgb),.88);color:var(--text-primary);box-shadow:0 14px 40px rgba(0,0,0,.30);text-align:left}
 .menu-key-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .menu-key-eyebrow{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--color-accent-700);margin-bottom:3px}
-.menu-key-season{font-family:'Fraunces',serif;font-size:25px;font-weight:600;line-height:1}
+.menu-key-season{font-family:'Source Serif 4',serif;font-size:25px;font-weight:600;line-height:1}
 .menu-pips{display:flex;gap:2px;margin:0 -4px -5px 0}
 .menu-pip{width:30px;height:30px;border:0;border-radius:50%;background:none;display:grid;place-items:center;padding:0}
 .menu-pip i{display:block;width:12px;height:12px;border-radius:50%;background:var(--pip);opacity:.5;
@@ -511,7 +531,7 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
 /* a drift, not a square: the plan sheet's blob at swatch size */
 .menu-key-row i{width:13px;height:11px;align-self:center;border-radius:46% 54% 52% 48%/58% 44% 56% 42%;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),0 0 0 1px rgba(var(--ink-rgb),.24)}
-.menu-key-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.menu-key-row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
 .menu-key-row em{font-style:italic;font-size:12px;color:var(--text-muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* A window too narrow to give the key a column of its own folds it to one
    line: the season, what is in it, and the four dots. */
@@ -613,7 +633,7 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
    brief's sticky footer) can reach the panel's edges without restating it. */
 .panel{background:var(--surface-dialog);border:1.5px solid var(--border-subtle);border-radius:var(--radius-panel);
   --panel-pad:var(--space-5);padding:var(--panel-pad);max-width:560px;width:100%}
-.panel h2{font-family:'Fraunces',serif;font-weight:600;font-size:28px;line-height:1.08;margin-bottom:6px}
+.panel h2{font-family:'Source Serif 4',serif;font-weight:600;font-size:28px;line-height:1.08;margin-bottom:6px}
 .panel .sub{color:var(--text-muted);font-size:13px;line-height:1.45;margin-bottom:18px}
 .field{margin-bottom:var(--space-4)}
 .field label{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--color-accent-700);margin-bottom:6px}
@@ -682,7 +702,7 @@ h1.title em{font-style:italic;font-weight:400;color:var(--bronze)}
    the same drawing and does not grow the icon set. */
 .page-back .ui-icon{width:18px;height:18px;transform:rotate(180deg)}
 .page-title{flex:1 1 auto;min-width:0}
-.page-title h2{font-family:'Fraunces',serif;font-weight:600;font-size:28px;line-height:1.1;margin:0;overflow-wrap:anywhere}
+.page-title h2{font-family:'Source Serif 4',serif;font-weight:600;font-size:28px;line-height:1.1;margin:0;overflow-wrap:anywhere}
 .page-sub{margin:3px 0 0;font-size:13px;line-height:1.45;color:var(--text-secondary)}
 /* The daily screen's line is the date and then the theme its exercise belongs
    to. Here rather than with the daily rules, because the phone override below
@@ -864,8 +884,11 @@ button.lib-cat:hover{background:var(--surface-control-hover);color:var(--action-
   border-radius:var(--radius-panel);padding:10px;margin-bottom:16px}
 .ld-img figure{margin:0;text-align:center}
 .ld-img figcaption{font-size:10px;color:#cdbfa9;margin-top:2px;letter-spacing:.08em}
-.ld-name{font-family:'Fraunces',serif;font-size:28px;font-weight:600;line-height:1.05}
+.ld-name{font-family:'Source Serif 4',serif;font-size:28px;font-weight:600;line-height:1.05}
 .ld-latin{font-style:italic;color:var(--bronze);font-size:14px;margin-bottom:10px}
+/* A botanical name, run by run (botanicalRuns, core.js): each part carries its own
+   style, so it reads right inside an italic container and an upright one. */
+.bn-i{font-style:italic}.bn-r{font-style:normal}.bn-k{padding-left:.12em}
 .ld-blurb{font-size:14px;color:var(--text-secondary);line-height:1.55;margin-bottom:14px}
 .ld-facts{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13px;margin-bottom:14px}
 .ld-facts dt{color:var(--bronze);letter-spacing:.04em}
@@ -873,7 +896,7 @@ button.lib-cat:hover{background:var(--surface-control-hover);color:var(--action-
 .ld-cvs{font-size:13px}
 .ld-cvs h4{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--bronze);margin-bottom:6px}
 .ld-cv{padding:5px 0;border-top:1px solid rgba(var(--ink-rgb),.12);color:var(--text-secondary)}
-.ld-cv b{color:var(--seedhead);font-style:italic}
+.ld-cv b{color:var(--seedhead);font-style:normal} /* a cultivar epithet is set upright */
 .ld-cv span{color:var(--bronze);font-size:12px}
 /* ---------- the real photograph + its credit (js/photos.js) ----------
    The four seasonal illustrations above are what this app knows and a
@@ -1057,7 +1080,7 @@ button.lib-cat:hover{background:var(--surface-control-hover);color:var(--action-
 .guide-play:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .guide-scrub{flex:1;min-width:0;accent-color:var(--bronze)}
 .guide-scrub:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
-.guide-title{font-family:'Fraunces',serif;font-size:26px;font-weight:600;line-height:1.1;margin-bottom:6px}
+.guide-title{font-family:'Source Serif 4',serif;font-size:26px;font-weight:600;line-height:1.1;margin-bottom:6px}
 .guide-lead{font-size:14.5px;color:var(--text-secondary);line-height:1.55;margin-bottom:14px}
 /* The written trail. A row of chips rather than a sentence, because it is a
    path through real controls and the last step is the one you end up holding —
@@ -1254,7 +1277,7 @@ canvas.world-thumb{object-fit:contain}
   padding:22px 12px 14px;text-align:center}
 .worlds-empty canvas{width:116px;height:116px;border-radius:var(--radius-panel);
   border:1px solid rgba(0,0,0,.34);box-shadow:0 6px 18px rgba(0,0,0,.28);background:#2b211b}
-.worlds-empty h3{font-family:'Fraunces',serif;font-size:22px;font-weight:600;line-height:1.15;margin-top:6px}
+.worlds-empty h3{font-family:'Source Serif 4',serif;font-size:22px;font-weight:600;line-height:1.15;margin-top:6px}
 .worlds-empty p{max-width:40ch;font-size:14px;line-height:1.5;color:var(--text-secondary)}
 .worlds-empty .row{justify-content:center;margin-top:6px}
 .worlds-empty .btn{flex:0 1 auto;min-height:44px;padding:10px 18px;font-size:15px}
@@ -1356,7 +1379,7 @@ canvas.world-thumb{object-fit:contain}
 .season-readout:hover{background:var(--surface-control)}
 .season-readout:focus-visible{outline:1.5px solid var(--focus-ring);outline-offset:3px}
 .season-label{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--bronze);margin-bottom:2px}
-.season-name{font-family:'Fraunces',serif;font-size:20px;font-weight:600;line-height:1}
+.season-name{font-family:'Source Serif 4',serif;font-size:20px;font-weight:600;line-height:1}
 .season-day{font-size:11px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
 .time-actions{display:flex;flex-direction:column;gap:5px;min-width:82px}
 .day-bar{width:70px;height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
@@ -1512,7 +1535,7 @@ canvas.world-thumb{object-fit:contain}
    establish a contrast ratio, so they now get the same answer #toast already
    uses — an opaque plate — and the ratio becomes a property of the chrome
    palette instead of a lottery on what the season painted underneath. */
-.compass-edge-label b{font:800 12px/1 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.1em;color:var(--seedhead);
+.compass-edge-label b{font:800 12px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif;letter-spacing:.1em;color:var(--seedhead);
   background:var(--surface-overlay);border:1px solid var(--border-quiet);
   border-radius:var(--radius-control);padding:3px 5px;
   box-shadow:0 2px 6px rgba(25,18,15,.35)}
@@ -1643,15 +1666,15 @@ canvas.layer-eye{display:block}
 #trayTabs .tab:active{transform:translateY(1px)}
 #trayTabs .tab:hover{background:var(--surface-control-hover);color:var(--text-primary)}
 #trayTabs .tab.sel{background:var(--surface-active);color:var(--text-primary)}
-.catalog-mode{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;min-height:34px;border:1px solid var(--border-control);border-radius:var(--radius-control);overflow:hidden;flex:0 0 auto}.catalog-mode button{border:0;background:transparent;color:var(--text-secondary);font:700 11px/1 'IBM Plex Sans',system-ui,sans-serif;padding:0 10px}.catalog-mode button+button{border-left:1px solid var(--border-quiet)}.catalog-mode button.sel{background:var(--surface-active);color:var(--text-primary)}.catalog-mode button:hover{background:var(--surface-control-hover);color:var(--text-primary)}
+.catalog-mode{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;min-height:34px;border:1px solid var(--border-control);border-radius:var(--radius-control);overflow:hidden;flex:0 0 auto}.catalog-mode button{border:0;background:transparent;color:var(--text-secondary);font:700 11px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif;padding:0 10px}.catalog-mode button+button{border-left:1px solid var(--border-quiet)}.catalog-mode button.sel{background:var(--surface-active);color:var(--text-primary)}.catalog-mode button:hover{background:var(--surface-control-hover);color:var(--text-primary)}
 #toolTray{pointer-events:auto;display:flex;gap:var(--space-2);background:var(--surface-workspace);border:1.5px solid var(--border-subtle);
   box-sizing:border-box;border-radius:0 0 var(--radius-panel) var(--radius-panel);padding:var(--space-2);width:var(--catalog-width);max-width:calc(100vw - 24px);overflow-x:auto;min-height:78px;align-items:center}
 .discovery-controls{display:flex;align-items:center;gap:6px;flex:1 0 100%;min-width:0;padding:1px 0 5px}
 .landscape-controls{display:flex;align-items:stretch;gap:6px;flex:1 0 100%;min-width:0;padding:1px 0 5px;flex-wrap:wrap}
 .catalog-minimize{display:flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-height:34px;margin-left:auto;padding:0;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--bronze)}.catalog-minimize:hover{background:var(--surface-control-hover);border-color:var(--border-active);color:var(--text-primary)}.catalog-minimize .ui-icon{width:16px;height:16px}
-.discovery-source,.discovery-filter-trigger{min-height:34px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-primary);font:700 11px/1 'IBM Plex Sans',system-ui,sans-serif;white-space:nowrap;padding:0 10px}
+.discovery-source,.discovery-filter-trigger{min-height:34px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-primary);font:700 11px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif;white-space:nowrap;padding:0 10px}
 .discovery-source-wrap{position:relative;flex:0 0 auto;max-width:210px}.discovery-source{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:132px;max-width:210px;width:100%;overflow:hidden;cursor:pointer}.discovery-source span{overflow:hidden;text-overflow:ellipsis}.discovery-source i{display:flex;flex:0 0 auto;color:var(--bronze)}.discovery-source i .ui-icon{width:14px;height:14px}.discovery-source:hover,.discovery-filter-trigger:hover{background:var(--surface-control-hover);border-color:var(--border-strong)}
-.discovery-source-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:56;display:flex;flex-direction:column;min-width:220px;max-width:min(320px,calc(100vw - 28px));max-height:min(54vh,330px);overflow-y:auto;padding:6px;background:var(--surface-dialog);border:1.5px solid var(--border-subtle);border-radius:var(--radius-panel);box-shadow:var(--shadow-overlay);animation:popoverEnter var(--motion-menu) var(--ease-emphasized)}.discovery-source-label{margin:6px 7px 3px;color:var(--bronze);font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.discovery-source-label:first-child{margin-top:2px}.discovery-source-item{min-height:34px;border:1px solid transparent;border-radius:var(--radius-control);background:transparent;color:var(--text-secondary);font:700 11px/1.1 'IBM Plex Sans',system-ui,sans-serif;padding:7px 9px;text-align:left}.discovery-source-item:hover{background:var(--surface-control-hover);color:var(--text-primary)}.discovery-source-item.sel{border-color:var(--border-active);background:var(--surface-active);color:var(--text-primary)}
+.discovery-source-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:56;display:flex;flex-direction:column;min-width:220px;max-width:min(320px,calc(100vw - 28px));max-height:min(54vh,330px);overflow-y:auto;padding:6px;background:var(--surface-dialog);border:1.5px solid var(--border-subtle);border-radius:var(--radius-panel);box-shadow:var(--shadow-overlay);animation:popoverEnter var(--motion-menu) var(--ease-emphasized)}.discovery-source-label{margin:6px 7px 3px;color:var(--bronze);font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.discovery-source-label:first-child{margin-top:2px}.discovery-source-item{min-height:34px;border:1px solid transparent;border-radius:var(--radius-control);background:transparent;color:var(--text-secondary);font:700 11px/1.1 'Atkinson Hyperlegible Next',system-ui,sans-serif;padding:7px 9px;text-align:left}.discovery-source-item:hover{background:var(--surface-control-hover);color:var(--text-primary)}.discovery-source-item.sel{border-color:var(--border-active);background:var(--surface-active);color:var(--text-primary)}
 #trayFind,.catalog-search{min-width:120px;flex:1;padding:7px 10px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-input);color:var(--text-primary);font:inherit;font-size:12px}
 #trayFind:focus,.catalog-search:focus{outline:none;border-color:var(--focus-ring)}
 .discovery-filter-trigger{color:var(--bronze)}
@@ -1874,18 +1897,18 @@ canvas.daily-history-thumb{object-fit:contain}
 .plant-result-main{display:flex;align-items:center;gap:4px;min-width:0;flex:1;border:0;background:none;color:var(--text-primary);text-align:left;padding:7px 70px 7px 5px}
 .plant-result-main:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .plant-result-art{width:70px;height:78px;flex:0 0 70px;object-fit:contain;align-self:flex-end}
-.plant-result-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.plant-result-copy>b{font-family:'Fraunces',serif;font-size:15px;line-height:1.05;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.plant-result-copy>em{font-size:10px;color:var(--bronze);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plant-result-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.plant-result-copy>b{font-family:'Source Serif 4',serif;font-size:15px;line-height:1.05;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.plant-result-copy>em{font-size:10px;color:var(--bronze);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plant-result-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:10px;color:var(--text-secondary)}.plant-result-meta small{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
 .plant-result-dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.35);flex:0 0 auto}
 .plant-result-actions{position:absolute;right:5px;top:5px;display:flex;gap:3px}.plant-result-heart,.plant-result-add{display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--border-quiet);border-radius:var(--radius-control);background:rgba(20,14,12,.38);color:var(--bronze)}.plant-result-heart.on{background:var(--bronze);border-color:var(--bronze);color:var(--ink)}.plant-result-heart:hover,.plant-result-add:hover{background:var(--surface-control-hover);border-color:var(--border-strong)}.plant-result-heart .ui-icon,.plant-result-add .ui-icon{width:15px;height:15px}
 .plant-family-main{cursor:pointer}.plant-family-open{position:absolute;right:8px;top:8px;display:flex;align-items:center;gap:3px;color:var(--bronze);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}.plant-family-open i{display:flex}.plant-family-open .ui-icon{width:14px;height:14px}.plant-family-card.sel .plant-family-open{color:var(--text-primary)}
-.cultivar-drill-head{position:sticky;top:-10px;z-index:4;display:flex;align-items:center;gap:12px;margin:-10px -10px 9px;padding:9px 10px;border-bottom:1px solid var(--border-quiet);background:var(--surface-workspace)}.cultivar-drill-back{display:flex;align-items:center;gap:5px;min-height:34px;padding:0 9px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-primary);font:700 11px/1 'IBM Plex Sans',system-ui,sans-serif}.cultivar-drill-back:hover{background:var(--surface-control-hover);border-color:var(--border-strong)}.cultivar-drill-back .ui-icon{width:14px;height:14px;transform:rotate(180deg)}.cultivar-drill-title{display:flex;flex-direction:column;min-width:0}.cultivar-drill-title strong{font-family:'Fraunces',serif;font-size:17px;color:var(--text-primary)}.cultivar-drill-title small{margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);font-size:10px}.plant-variant-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}.plant-variant-card{min-height:118px}.plant-variant-details{display:-webkit-box;overflow:hidden;color:var(--text-muted);font-size:9px;line-height:1.25;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.discovery-load-more{display:block;min-height:40px;margin:10px auto 1px;padding:0 14px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-primary);font:700 12px/1 'IBM Plex Sans',system-ui,sans-serif}.discovery-load-more:hover{background:var(--surface-control-hover);border-color:var(--border-strong)}
+.cultivar-drill-head{position:sticky;top:-10px;z-index:4;display:flex;align-items:center;gap:12px;margin:-10px -10px 9px;padding:9px 10px;border-bottom:1px solid var(--border-quiet);background:var(--surface-workspace)}.cultivar-drill-back{display:flex;align-items:center;gap:5px;min-height:34px;padding:0 9px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-primary);font:700 11px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif}.cultivar-drill-back:hover{background:var(--surface-control-hover);border-color:var(--border-strong)}.cultivar-drill-back .ui-icon{width:14px;height:14px;transform:rotate(180deg)}.cultivar-drill-title{display:flex;flex-direction:column;min-width:0}.cultivar-drill-title strong{font-family:'Source Serif 4',serif;font-size:17px;color:var(--text-primary)}.cultivar-drill-title small{margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);font-size:10px}.plant-variant-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}.plant-variant-card{min-height:118px}.plant-variant-details{display:-webkit-box;overflow:hidden;color:var(--text-muted);font-size:9px;line-height:1.25;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.discovery-load-more{display:block;min-height:40px;margin:10px auto 1px;padding:0 14px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-primary);font:700 12px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif}.discovery-load-more:hover{background:var(--surface-control-hover);border-color:var(--border-strong)}
 .discovery-empty{display:flex;min-height:140px;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--text-muted);font-size:12px;text-align:center}.discovery-empty .btn{font-size:12px;padding:9px 12px}
 .discovery-color-chip{display:inline-flex;align-items:center;gap:5px}
-.palette-list{display:flex;flex-direction:column;gap:7px;margin-top:12px}.palette-manager-row{display:flex;align-items:stretch;gap:5px}.palette-row-action{min-width:58px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-secondary);font:700 11px/1 'IBM Plex Sans',system-ui,sans-serif}.palette-row-action:hover{background:var(--surface-control-hover);color:var(--text-primary)}.palette-row-action.add{color:#dff2d2;border-color:rgba(133,186,108,.7);background:rgba(79,127,67,.36)}.palette-row-action.remove,.palette-row-action.danger{color:var(--action-danger-text);border-color:rgba(224,138,122,.4);background:var(--surface-danger)}.palette-assignment-name{display:flex;flex:1;flex-direction:column;justify-content:center;min-width:0;padding:8px 10px;border:1px solid var(--border-quiet);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-primary)}.palette-assignment-name b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.palette-assignment-name small{margin-top:2px;color:var(--text-muted);font-size:10px}
+.palette-list{display:flex;flex-direction:column;gap:7px;margin-top:12px}.palette-manager-row{display:flex;align-items:stretch;gap:5px}.palette-row-action{min-width:58px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-secondary);font:700 11px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif}.palette-row-action:hover{background:var(--surface-control-hover);color:var(--text-primary)}.palette-row-action.add{color:#dff2d2;border-color:rgba(133,186,108,.7);background:rgba(79,127,67,.36)}.palette-row-action.remove,.palette-row-action.danger{color:var(--action-danger-text);border-color:rgba(224,138,122,.4);background:var(--surface-danger)}.palette-assignment-name{display:flex;flex:1;flex-direction:column;justify-content:center;min-width:0;padding:8px 10px;border:1px solid var(--border-quiet);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-primary)}.palette-assignment-name b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.palette-assignment-name small{margin-top:2px;color:var(--text-muted);font-size:10px}
 .palette-create{margin-top:16px;padding-top:14px;border-top:1px solid var(--border-quiet)}.palette-create>label{display:block;margin-bottom:6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--bronze)}.palette-create input{min-width:0;flex:1;padding:10px 11px;border:1.5px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-input);color:var(--text-primary);font:inherit;font-size:14px}.palette-create .row{flex-wrap:nowrap}.palette-create .btn{min-width:84px;padding:10px 12px;font-size:13px}
-.palette-unavailable{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border:1px dashed var(--border-quiet);border-radius:var(--radius-control);background:rgba(34,24,19,.28)}.palette-unavailable>p{margin:0;color:var(--text-muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.palette-unavailable-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-secondary)}.palette-unavailable-info{display:flex;min-width:0;flex:1;flex-direction:column;gap:2px}.palette-unavailable-info>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.palette-unavailable-info>small{color:var(--text-muted);font-size:9px;line-height:1.2}.palette-unavailable-row button,.palette-rename button{min-height:30px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-secondary);font:700 10px/1 'IBM Plex Sans',system-ui,sans-serif;padding:0 9px}.palette-rename{display:flex;gap:5px;padding:7px 0}.palette-rename input{min-width:0;flex:1;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-input);color:var(--text-primary);font:inherit;font-size:12px;padding:7px 9px}
+.palette-unavailable{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border:1px dashed var(--border-quiet);border-radius:var(--radius-control);background:rgba(34,24,19,.28)}.palette-unavailable>p{margin:0;color:var(--text-muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.palette-unavailable-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-secondary)}.palette-unavailable-info{display:flex;min-width:0;flex:1;flex-direction:column;gap:2px}.palette-unavailable-info>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.palette-unavailable-info>small{color:var(--text-muted);font-size:9px;line-height:1.2}.palette-unavailable-row button,.palette-rename button{min-height:30px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-secondary);font:700 10px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif;padding:0 9px}.palette-rename{display:flex;gap:5px;padding:7px 0}.palette-rename input{min-width:0;flex:1;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--surface-input);color:var(--text-primary);font:inherit;font-size:12px;padding:7px 9px}
 .tray-empty{font-size:12px;color:var(--text-muted);padding:4px 10px;white-space:nowrap}
 .search-count{align-self:center;flex:0 0 auto;padding:5px 8px;border-radius:var(--radius-pill);background:var(--surface-control);
   color:var(--text-muted);font-size:10px;font-weight:700;white-space:nowrap}
@@ -1943,7 +1966,7 @@ canvas.daily-history-thumb{object-fit:contain}
   border:1.5px solid var(--border-subtle);border-radius:var(--radius-pill);padding:4px;color:var(--text-secondary);
   box-shadow:var(--shadow-control)}
 .zoom-pill button{min-width:34px;height:30px;border:none;border-radius:var(--radius-pill);background:var(--surface-control);
-  color:var(--text-primary);font:700 12px/1 'IBM Plex Sans',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;
+  color:var(--text-primary);font:700 12px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;
   transition:background var(--motion-control),transform var(--motion-control) var(--ease-standard)}
 .zoom-pill button:active{transform:translateY(1px)}
 .zoom-pill button .ui-icon{width:15px;height:15px}
@@ -1969,7 +1992,7 @@ canvas.daily-history-thumb{object-fit:contain}
   .selection-summary{order:1;padding:2px 7px}
 }
 .selection-actions button{border:1px solid var(--border-quiet);border-radius:var(--radius-pill);background:var(--surface-control);
-  color:var(--text-secondary);padding:8px 11px;font:700 11px/1 'IBM Plex Sans',system-ui,sans-serif;white-space:nowrap}
+  color:var(--text-secondary);padding:8px 11px;font:700 11px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif;white-space:nowrap}
 .selection-actions button:hover{background:var(--surface-control-hover);color:var(--text-primary)}
 .selection-actions button.sel{background:var(--surface-selection);border-color:var(--selection);color:var(--text-primary)}
 .selection-actions button.danger{border-color:rgba(224,138,122,.5);color:var(--action-danger-text);background:var(--surface-danger)}
@@ -1984,14 +2007,14 @@ canvas.daily-history-thumb{object-fit:contain}
 .selection-more{position:fixed;z-index:48;display:flex;flex-direction:column;width:196px;padding:6px;border:1.5px solid var(--border-subtle);
   border-radius:var(--radius-panel);background:var(--surface-dialog);box-shadow:var(--shadow-overlay)}
 .selection-more button{min-height:40px;padding:8px 10px;border:0;border-radius:var(--radius-control);background:transparent;
-  color:var(--text-secondary);font:700 11px/1.2 'IBM Plex Sans',system-ui,sans-serif;text-align:left}
+  color:var(--text-secondary);font:700 11px/1.2 'Atkinson Hyperlegible Next',system-ui,sans-serif;text-align:left}
 .selection-more button:hover,.selection-more button:focus-visible{background:var(--surface-control-hover);color:var(--text-primary)}
 .selection-more button.danger{color:var(--action-danger-text)}
 .selection-more button:disabled{opacity:var(--disabled-opacity)}
 .gesture-cancel{position:absolute;left:50%;top:50%;z-index:26;transform:translate(-50%,-50%);
   pointer-events:none;background:var(--surface-overlay);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   border:1.5px solid var(--border-subtle);border-radius:var(--radius-pill);padding:10px 16px;color:var(--text-primary);
-  font:700 12px/1 'IBM Plex Sans',system-ui,sans-serif;opacity:0;transition:opacity .18s ease}
+  font:700 12px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif;opacity:0;transition:opacity .18s ease}
 .gesture-cancel.show{opacity:1}
 /* Centred, and clear of the toast band. It used to sit hard against the left
    edge at 58px, which put it straight over the tool rail — covering the Plant
@@ -2238,7 +2261,7 @@ canvas.daily-history-thumb{object-fit:contain}
 #updateBar[hidden]{display:none}
 #updateBar button{min-height:32px;padding:7px 12px;border-radius:var(--radius-control);
   border:1px solid var(--border-quiet);background:var(--surface-control);color:var(--text-primary);
-  font:700 12px/1 'IBM Plex Sans',system-ui,sans-serif}
+  font:700 12px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif}
 #updateBar button.primary{background:var(--action-primary);border-color:var(--action-primary);color:var(--ink)}
 body.has-update #toast{top:calc(124px + env(safe-area-inset-top))}
 @media (pointer:coarse){ #updateBar button{min-height:44px;padding:11px 16px} }
@@ -2256,7 +2279,7 @@ body.has-update #toast{top:calc(124px + env(safe-area-inset-top))}
 #staleBar .stale-actions{display:flex;gap:8px;flex:0 0 auto}
 #staleBar button{min-height:32px;padding:7px 12px;border-radius:var(--radius-control);
   border:1px solid var(--border-quiet);background:var(--surface-control);color:var(--text-primary);
-  font:700 12px/1 'IBM Plex Sans',system-ui,sans-serif}
+  font:700 12px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif}
 #staleBar button.primary{background:var(--action-primary);border-color:var(--action-primary);color:var(--ink)}
 body.has-stale #toast{top:calc(150px + env(safe-area-inset-top))}
 body.has-stale #updateBar{top:calc(150px + env(safe-area-inset-top))}
@@ -2271,7 +2294,7 @@ body.has-stale #updateBar{top:calc(150px + env(safe-area-inset-top))}
   transform:translate(-50%,-100%);padding:5px;border:1px solid var(--border-active);
   border-radius:var(--radius-panel);background:var(--surface-overlay);box-shadow:var(--shadow-overlay)}
 #buildingActions button{min-height:32px;border:1px solid var(--border-quiet);border-radius:var(--radius-control);
-  background:var(--surface-control);color:var(--text-primary);padding:6px 9px;font:700 11px/1 'IBM Plex Sans',system-ui,sans-serif}
+  background:var(--surface-control);color:var(--text-primary);padding:6px 9px;font:700 11px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif}
 #buildingActions button.primary{background:var(--action-primary);border-color:var(--action-primary);color:var(--ink)}
 #plantCard{position:fixed;top:108px;right:10px;background:var(--surface-dialog);
   border:1.5px solid var(--border-control);border-radius:var(--radius-panel);padding:14px 26px 14px 18px;z-index:25;max-width:300px;display:none;box-shadow:var(--shadow-overlay)}
@@ -2296,9 +2319,9 @@ body.has-stale #updateBar{top:calc(150px + env(safe-area-inset-top))}
 .card-x .ui-icon{width:15px;height:15px}
 .card-x:hover{color:var(--seedhead)}
 .card-action{margin-top:9px;padding:7px 12px;border:1px solid var(--border-active);border-radius:var(--radius-pill);
-  background:var(--surface-active);color:var(--text-primary);font:700 11px/1 'IBM Plex Sans',system-ui,sans-serif}
+  background:var(--surface-active);color:var(--text-primary);font:700 11px/1 'Atkinson Hyperlegible Next',system-ui,sans-serif}
 .card-action:hover{background:var(--surface-control-hover)}
-#plantCard h3{font-family:'Fraunces',serif;font-size:19px}
+#plantCard h3{font-family:'Source Serif 4',serif;font-size:19px}
 #plantCard .latin{font-style:italic;color:var(--bronze);font-size:12px;margin-bottom:6px}
 #plantCard p{font-size:12.5px;color:var(--text-secondary);line-height:1.5}
 /* A tree or shrub is shown at a height chosen for it, and its card sets it (woodySizeRow, 0.9.221). */
@@ -2331,7 +2354,7 @@ body.has-stale #updateBar{top:calc(150px + env(safe-area-inset-top))}
 .site-photo-fields{display:grid;gap:8px}.site-photo-fields label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;color:var(--text-secondary);font-size:10px;font-weight:700}
 .site-photo-fields label>input[type=range]{grid-column:1/-1;width:100%}.site-photo-fields label span{color:var(--text-primary)}
 .site-photo-fields input[type=number]{width:72px;padding:6px 7px;border:1px solid var(--border-subtle);border-radius:var(--radius-control);background:var(--surface-input);color:var(--text-primary);font:inherit}
-.site-photo-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:10px}.site-photo-controls>button,.site-photo-nudge button{min-height:36px;border:1px solid var(--border-quiet);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-secondary);font:700 9.5px/1.1 'IBM Plex Sans',system-ui,sans-serif}
+.site-photo-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:10px}.site-photo-controls>button,.site-photo-nudge button{min-height:36px;border:1px solid var(--border-quiet);border-radius:var(--radius-control);background:var(--surface-control);color:var(--text-secondary);font:700 9.5px/1.1 'Atkinson Hyperlegible Next',system-ui,sans-serif}
 .site-photo-controls>.site-photo-calibrate{grid-column:1/-1;border-color:var(--border-active);color:var(--text-primary)}.site-photo-controls>.site-photo-calibrate[aria-pressed=true]{background:var(--surface-control-active);color:var(--bronze)}
 .site-photo-controls button:hover{background:var(--surface-control-hover);color:var(--text-primary)}.site-photo-nudge{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,36px);justify-content:center;gap:3px}
 .site-photo-nudge button:nth-child(1){grid-column:2}.site-photo-nudge button:nth-child(2){grid-column:1;grid-row:2}.site-photo-nudge button:nth-child(3){grid-column:3;grid-row:2}.site-photo-nudge button:nth-child(4){grid-column:2;grid-row:2}
@@ -3300,7 +3323,7 @@ body.left-handed-layout .canvas-tool.sel::after{left:auto;right:2px}
 
 /* ---------- Docked application shell ---------- */
 .canvas-stage{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.garden-opening{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--surface-workspace);color:var(--text-primary);font:500 20px 'Fraunces',serif;pointer-events:auto}
+.garden-opening{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--surface-workspace);color:var(--text-primary);font:500 20px 'Source Serif 4',serif;pointer-events:auto}
 body.garden-opening-active #gameCanvas{visibility:hidden}
 /* finishGardenOpen(true): the finished garden comes up through the cover. */
 .garden-opening.leaving{opacity:0;pointer-events:none;transition:opacity .25s var(--ease-standard)}
@@ -3691,12 +3714,12 @@ body.garden-opening-active #gameCanvas{visibility:hidden}
    a plant and reading its notes. Source links remain usable on narrow screens. */
 .plant-result-card.has-guidance{flex-wrap:wrap;align-content:flex-start}
 .plant-result-card.has-guidance>.plant-result-main{flex-basis:100%}
-.plant-guidance-button{display:block;width:100%;min-height:44px;padding:9px 12px;border:0;border-top:1px solid var(--border-quiet);background:var(--surface-control);color:var(--text-secondary);font:600 12px/1.4 'IBM Plex Sans',sans-serif;text-align:left;white-space:normal}
+.plant-guidance-button{display:block;width:100%;min-height:44px;padding:9px 12px;border:0;border-top:1px solid var(--border-quiet);background:var(--surface-control);color:var(--text-secondary);font:600 12px/1.4 'Atkinson Hyperlegible Next',sans-serif;text-align:left;white-space:normal}
 .plant-guidance-button:hover{background:var(--surface-control-hover)}
 .plant-guidance-panel{max-width:580px}
 .plant-guidance{margin:14px 0;color:var(--text-primary);font-size:13px;line-height:1.5}
 .plant-guidance p{margin:6px 0}
-.plant-guidance h3{font:700 14px/1.4 'IBM Plex Sans',sans-serif;margin:8px 0}
+.plant-guidance h3{font:700 14px/1.4 'Atkinson Hyperlegible Next',sans-serif;margin:8px 0}
 .plant-guidance-note{margin:12px 0}
 .plant-guidance-source{font-size:12px;color:var(--text-secondary);overflow-wrap:anywhere}
 .plant-guidance-source a{color:inherit;text-decoration:underline;text-underline-offset:3px}

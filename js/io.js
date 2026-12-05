@@ -1789,7 +1789,7 @@ function openExport(){
     /* areaFt stays SQUARE FEET on the row — it is what the CSV writes and
        what the total is summed from — and only the cell is converted. Summing
        formatted strings is how a total stops matching its own column. */
-    const tr=rows.map(r=>`<tr><td>${r.name}<div class="latin">${r.latin}</div><small>${r.nativeStatus} · ${r.provenance}</small></td>
+    const tr=rows.map(r=>`<tr><td>${r.name}<div class="latin">${botanicalHtml(r.latin)}</div><small>${r.nativeStatus} · ${r.provenance}</small></td>
       <td>${r.count}</td><td>${areaNumberText(r.areaFt)}</td><td>${plantMeasure(r.space,true)}</td><td><b>${r.order}</b></td></tr>`).join('');
     const tot=rows.reduce((a,r)=>({c:a.c+r.count,o:a.o+r.order}),{c:0,o:0});
     /* The area total is the planted GROUND, each tile once (plantedGround): a
@@ -1955,7 +1955,7 @@ function openBloomCalendar(){
     const head=`<div class="bloom-head">Species</div>${CAL_MONTHS.map(m=>`<div class="bloom-head month">${CAL_MONTH_LABELS[m-1]}</div>`).join('')}`;
     const lines=rows.map((r,i)=>{
       const cells=CAL_MONTHS.map(m=>bloomMonthCellHtml(r,m,i)).join('');
-      return `<div class="bloom-name"><b>${htmlEscape(r.name)}</b><small>${htmlEscape(r.latin)}</small><em>${r.count} planted</em></div>${cells}`;
+      return `<div class="bloom-name"><b>${htmlEscape(r.name)}</b><small>${botanicalHtml(r.latin)}</small><em>${r.count} planted</em></div>${cells}`;
     }).join('');
     body.innerHTML=`<div class="bloom-wrap"><div class="bloom-grid">${head}${lines}</div></div>
       <p class="note">Bloom timing is approximate and region-dependent. Use it as a planning guide; zone, weather, microclimate, and cultivar differences can shift bloom windows earlier or later.</p>`;
@@ -2277,6 +2277,34 @@ function planBotanicalName(s,v){
   if (!cv || cv.latin || cv.fullName || !cv.name) return latin;
   return latin+' '+cv.name;
 }
+/* The schedule's botanical column, set as a botanical name is set
+   (botanicalRuns, core.js): `lines` are what planWrapText made of `full`, and
+   each is drawn as its italic and upright runs, found by its place in `full`.
+   Upright after italic gets 0.12 of the size more room, the bn-k rule. A line
+   that is not a piece of `full` (a word too long for the column, cut with an
+   ellipsis) is drawn as it is. Leaves ctx.font as it found it. */
+function drawBotanicalLines(ctx,lines,full,x,y,lineH,size){
+  const font=ctx.font, runs=botanicalRuns(full||'');
+  let from=0;
+  lines.forEach((ln,j)=>{
+    const ly=y+j*lineH, at=full?full.indexOf(ln,from):-1;
+    if (at<0){ ctx.font=font; ctx.fillText(ln,x,ly); return; }
+    from=at+ln.length;
+    let pos=0, cx=x, prevItalic=false;
+    runs.forEach(r=>{
+      const a=Math.max(pos,at), b=Math.min(pos+r.t.length,at+ln.length);
+      if (b>a){
+        const seg=r.t.slice(a-pos,b-pos);
+        if (prevItalic && !r.i) cx+=size*0.12;
+        ctx.font=(r.i?'italic ':'')+font;
+        ctx.fillText(seg,cx,ly); cx+=ctx.measureText(seg).width;
+        prevItalic=r.i;
+      }
+      pos+=r.t.length;
+    });
+  });
+  ctx.font=font;
+}
 // the common name WITHOUT the cultivar — the botanical column carries that
 function planCommonName(s,v){
   const P=plantDef(s,v||null), base=PLANTS[s];
@@ -2388,7 +2416,7 @@ function shrubPlanComponents(){
 }
 function drawPlanCode(ctx,code,lx,ly,fs,ink){
   ctx.textAlign='center';
-  ctx.font=`600 ${fs}px IBM Plex Sans`;
+  ctx.font=`600 ${fs}px Atkinson Hyperlegible Next`;
   ctx.strokeStyle='rgba(247,243,232,0.85)'; ctx.lineWidth=3;
   ctx.strokeText(code,lx,ly); ctx.fillStyle=ink||'#2c241c'; ctx.fillText(code,lx,ly);
 }
@@ -2403,7 +2431,7 @@ function drawStandLabel(ctx,code,qty,lx,ly,fs,ink){
   drawPlanCode(ctx,code,lx,ly-rise,fs,ink);
   if (!sub) return;
   const ss=Math.max(7,Math.round(fs*0.74));
-  ctx.font=`600 ${ss}px IBM Plex Sans`; ctx.textAlign='center';
+  ctx.font=`600 ${ss}px Atkinson Hyperlegible Next`; ctx.textAlign='center';
   ctx.strokeStyle='rgba(247,243,232,0.85)'; ctx.lineWidth=3;
   ctx.strokeText(sub,lx,ly-rise+ss+1);
   ctx.fillStyle='rgba(110,95,72,0.95)'; ctx.fillText(sub,lx,ly-rise+ss+1);
@@ -2432,12 +2460,12 @@ const PLAN_LABEL_PAD=2;            // clear paper demanded between two labels
 const PLAN_LABEL_RING=3;           // how many steps outward it will try
 const PLAN_LEADER_MIN=7;           // displacement past which a leader is drawn
 function planLabelBox(ctx,code,qty,fs){
-  ctx.font=`600 ${fs}px IBM Plex Sans`;
+  ctx.font=`600 ${fs}px Atkinson Hyperlegible Next`;
   let w=ctx.measureText(code).width, top=fs*0.78, bot=2;
   const sub=standLabelSub(qty);
   if (sub){
     const ss=Math.max(7,Math.round(fs*0.74));
-    ctx.font=`600 ${ss}px IBM Plex Sans`;
+    ctx.font=`600 ${ss}px Atkinson Hyperlegible Next`;
     w=Math.max(w,ctx.measureText(sub).width);
     const rise=fs*0.42;
     top=rise+fs*0.78; bot=ss+1+ss*0.28-rise;
@@ -2569,7 +2597,7 @@ function drawPlanExisting(ctx,g){
     ctx.fillStyle='rgba(120,112,98,0.06)'; ctx.beginPath(); ctx.arc(cx2,cy2,r,0,7); ctx.fill();
     ctx.strokeStyle='#7d7466'; ctx.lineWidth=1.1; ctx.setLineDash([1.5,3]); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle='#6b6356'; ctx.beginPath(); ctx.arc(cx2,cy2,Math.max(2.2,cell*0.16),0,7); ctx.fill();
-    ctx.font='italic 9px IBM Plex Sans'; ctx.textAlign='center';
+    ctx.font='italic 9px Atkinson Hyperlegible Next'; ctx.textAlign='center';
     ctx.fillText('ex. '+def.name,cx2,cy2+Math.max(11,cell*0.5));
   }
   ctx.beginPath();
@@ -3252,13 +3280,13 @@ function planWrapText(ctx,str,maxW,maxLines){
 function planScheduleLayout(ctx,g,ids){
   const col=planScheduleCols(g), rows=[];
   let h=ids.length?PLAN_ROW_H:0;          // the column header
-  if (ctx) ctx.font='10px IBM Plex Sans'; // the weight the names are drawn at
+  if (ctx) ctx.font='10px Atkinson Hyperlegible Next'; // the weight the names are drawn at
   ids.forEach(id=>{
     const [s,v]=id.split('|');
     const latin=ctx?planWrapText(ctx,planBotanicalName(s,v||null),col.wLatin-col.gapC):[''];
     const common=ctx?planWrapText(ctx,planCommonName(s,v||null),col.wCommon-col.gapC):[''];
     const rh=PLAN_ROW_H+(Math.max(latin.length,common.length)-1)*PLAN_ROW_LINE;
-    rows.push({id,latin,common,h:rh});
+    rows.push({id,latin,common,h:rh,full:ctx?planBotanicalName(s,v||null):''});
     h+=rh;
   });
   return {col,rows,h};
@@ -3483,8 +3511,8 @@ function planKeyWidths(shared){
     ctx.font=font; return map[id]=ctx.measureText(text(id)).width;
   };
   return shared.keyW={
-    code:id=>ask(code,id,'600 10px IBM Plex Sans',i=>shared.codes[i]||''),
-    name:id=>ask(name,id,'10px IBM Plex Sans',i=>planKeyName(i.split('|')[0],i.split('|')[1]||null))};
+    code:id=>ask(code,id,'600 10px Atkinson Hyperlegible Next',i=>shared.codes[i]||''),
+    name:id=>ask(name,id,'10px Atkinson Hyperlegible Next',i=>planKeyName(i.split('|')[0],i.split('|')[1]||null))};
 }
 // where a key's names start in a column, and how wide they may run, given its widest tag
 function planKeyCols(codeW,colW){
@@ -3708,7 +3736,7 @@ function planBedKeyBox(ctx,shared,piece,layer,cols,colW){
   let codeW=0;
   const W=planKeyWidths(shared); ids.forEach(id=>{ codeW=Math.max(codeW,W.code(id)); });
   const {nameX,nameW}=planKeyCols(codeW,colW);
-  if (ctx) ctx.font='10px IBM Plex Sans';
+  if (ctx) ctx.font='10px Atkinson Hyperlegible Next';
   const rows=ids.map(id=>{
     const s=id.split('|')[0], v=id.split('|')[1]||null, name=planKeyName(s,v);
     const lines=ctx?planWrapText(ctx,name,nameW,2):[name];
@@ -3805,7 +3833,7 @@ function drawPlanBedFrame(ctx,g,beds,piece){
     const o=mates.find(q=>q!==piece && mx>=q.core.x0 && mx<q.core.x1 && my>=q.core.y0 && my<q.core.y1);
     return o ? o.name : 'the next sheet'; };
   ctx.strokeStyle='#2c241c'; ctx.lineWidth=1.3; ctx.setLineDash([9,3,2,3]);
-  ctx.font='600 8px IBM Plex Sans'; ctx.fillStyle='#2c241c';
+  ctx.font='600 8px Atkinson Hyperlegible Next'; ctx.fillStyle='#2c241c';
   const line=(x1,y1,x2,y2,text,vertical)=>{
     ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
     ctx.save(); ctx.setLineDash([]);
@@ -3832,7 +3860,7 @@ function drawPlanBedKey(ctx,g,shared,piece,layer){
   if (!box.rows) return;
   const q=planBedQty(shared)[shared.beds.pieces.indexOf(piece)][layer==='bulbs'?'bulbs':'plants'];
   ctx.save();
-  ctx.textAlign='left'; ctx.font='600 10px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+  ctx.textAlign='left'; ctx.font='600 10px Atkinson Hyperlegible Next'; ctx.fillStyle='#6e5f48';
   ctx.fillText(`${layer==='bulbs'?'BULBS':'PLANTS'} IN ${piece.name.toUpperCase()}`, lay.keyX, lay.keyY-8);
   ctx.strokeStyle='rgba(120,108,86,0.45)'; ctx.lineWidth=0.8;
   ctx.beginPath(); ctx.moveTo(lay.keyX,lay.keyY-3); ctx.lineTo(lay.keyX+lay.keyW,lay.keyY-3); ctx.stroke();
@@ -3845,16 +3873,16 @@ function drawPlanBedKey(ctx,g,shared,piece,layer){
       const swatch=planTintOf(shared.tints,s,v,shared.bulbIds.has(id)?'zone':null);
       ctx.fillStyle=swatch.fill; ctx.fillRect(x,y-7,9,9);
       ctx.strokeStyle=swatch.edge; ctx.lineWidth=1; ctx.strokeRect(x,y-7,9,9);
-      ctx.fillStyle='#2c241c'; ctx.font='600 10px IBM Plex Sans'; ctx.textAlign='left';
+      ctx.fillStyle='#2c241c'; ctx.font='600 10px Atkinson Hyperlegible Next'; ctx.textAlign='left';
       ctx.fillText(shared.codes[id],x+13,y);
       ctx.textAlign='right'; ctx.fillText(String(q[id]),x+colW,y);
-      ctx.textAlign='left'; ctx.font='10px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+      ctx.textAlign='left'; ctx.font='10px Atkinson Hyperlegible Next'; ctx.fillStyle='#6e5f48';
       row.lines.forEach((ln,j)=>ctx.fillText(ln,x+box.nameX,y+j*PLAN_ROW_LINE));
       y+=row.h-PLAN_ROW_H;
     });
     if (y>foot) foot=y;
   });
-  ctx.font='9px IBM Plex Sans'; ctx.fillStyle='#6e5f48'; ctx.textAlign='left';
+  ctx.font='9px Atkinson Hyperlegible Next'; ctx.fillStyle='#6e5f48'; ctx.textAlign='left';
   planWrapText(ctx,'Counts are for this sheet. Botanical names and spacing are in the plant schedule.',lay.keyW,2)
     .forEach((ln,j)=>{ const y=foot+PLAN_ROW_H+j*PLAN_ROW_LINE; if (y<g.H2-6) ctx.fillText(ln,lay.keyX,y); });
   ctx.restore();
@@ -3873,9 +3901,9 @@ function drawPlanPaper(ctx,g,sheetName){
      part of the plot. Both are the geometry's to state, so this stays a painter
      of whatever sheet it is handed. */
   const fit=t=>g.titleW ? planFitText(ctx,t,g.titleW) : t;
-  ctx.font='600 22px Fraunces, serif';
+  ctx.font='600 22px "Source Serif 4", serif';
   ctx.fillText(fit(game.worldName||'Design plan'), padL, 38);
-  ctx.font='11px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+  ctx.font='11px Atkinson Hyperlegible Next'; ctx.fillStyle='#6e5f48';
   ctx.fillText(fit(`${sheetName} · SeedHead Garden Design · ${new Date().toLocaleDateString()}`), padL, 56);
   const ftPerTile=TILE_IN/12;
   /* "at full size" is not hedging: a browser's fit-to-page rescales the sheet
@@ -3888,10 +3916,10 @@ function drawPlanPaper(ctx,g,sheetName){
      who prints it needs to know that BEFORE the bottom goes missing rather
      than after. Its own short line, so the line above never overflows. */
   if (planOverPage(g)){
-    ctx.font='9px IBM Plex Sans'; ctx.fillStyle='#a2581f';
+    ctx.font='9px Atkinson Hyperlegible Next'; ctx.fillStyle='#a2581f';
     ctx.fillText(`Larger than one portrait page (${(g.W2/PLAN_DPI).toFixed(1)}″ × ${(g.H2/PLAN_DPI).toFixed(1)}″)`
       + (g.overNote || ' — print to a bigger sheet, or scale to fit and read the bar'), padL, PLAN_WARN_Y);
-    ctx.font='11px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+    ctx.font='11px Atkinson Hyperlegible Next'; ctx.fillStyle='#6e5f48';
   }
 }
 /* True north rotates inside the plan; the garden drawing itself stays in the
@@ -3908,7 +3936,7 @@ function drawPlanNorth(ctx,g){
   ctx.beginPath(); ctx.moveTo(nt[0],nt[1]); ctx.lineTo(hb[0]+perp[0]*5,hb[1]+perp[1]*5);
   ctx.lineTo(hb[0]-perp[0]*5,hb[1]-perp[1]*5); ctx.closePath();
   ctx.fillStyle='#2c241c'; ctx.fill();
-  ctx.font='10px IBM Plex Sans'; ctx.textAlign='center';
+  ctx.font='10px Atkinson Hyperlegible Next'; ctx.textAlign='center';
   ctx.fillText('N',nc[0]+nd[0]*34,nc[1]+nd[1]*34+3);
 }
 // the site UNDER the planting: grid, grade, terrain, hardscape, fixtures
@@ -4262,7 +4290,7 @@ function drawPlanStructures(ctx,g){
     ctx.beginPath(); b.vertices.forEach(([x,y],i)=>{ if (i) ctx.lineTo(X(x),Y(y)); else ctx.moveTo(X(x),Y(y)); }); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.setLineDash([]);
     const r=buildingBounds(b);
-    if (r){ ctx.fillStyle='#2c241c'; ctx.font='600 9px IBM Plex Sans'; ctx.textAlign='center';
+    if (r){ ctx.fillStyle='#2c241c'; ctx.font='600 9px Atkinson Hyperlegible Next'; ctx.textAlign='center';
       ctx.fillText(b.status==='proposed'?'PROPOSED':(b.label||'EXISTING').toUpperCase(),X((r.x0+r.x1+1)/2),Y((r.y0+r.y1+1)/2)+3); }
     ctx.restore();
   });
@@ -4274,7 +4302,7 @@ function drawPlanStructures(ctx,g){
     const [dX,dY]=doorPos(hh);
     ctx.fillStyle='#4a4238';
     ctx.fillRect(X(dX)+cell*0.3,Y(dY)-2,cell*0.4,3);
-    if (hh.w*cell>40){ ctx.font='10px IBM Plex Sans'; ctx.textAlign='center';
+    if (hh.w*cell>40){ ctx.font='10px Atkinson Hyperlegible Next'; ctx.textAlign='center';
       ctx.fillText('HOUSE', X(hh.x)+hh.w*cell/2, Y(hh.y)+hh.h*cell/2+3); }
   });
   // lot boundary: the shape the garden sits on, or the full rectangle when
@@ -4303,7 +4331,7 @@ function drawPlanKeyRows(ctx,g,y0,site){
     ctx.fillStyle=mixHex(lightTone('warm').col,'#f7f3e8',0.22);
     ctx.strokeStyle='#5c5445'; ctx.lineWidth=1.1;
     ctx.beginPath(); ctx.arc(cx2+4.5,cy2-3,4,0,7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle='#2c241c'; ctx.font='10px IBM Plex Sans';
+    ctx.fillStyle='#2c241c'; ctx.font='10px Atkinson Hyperlegible Next';
     ctx.fillText(`LIGHT - lighting fixture (${lightsLive.length})`, cx2+14, cy2);
   }
   if (bouldersLive.length){
@@ -4311,7 +4339,7 @@ function drawPlanKeyRows(ctx,g,y0,site){
     ctx.fillStyle=mixHex('#7f8178','#f7f3e8',0.2);
     ctx.strokeStyle='#5c5445'; ctx.lineWidth=1.1;
     ctx.beginPath(); ctx.ellipse(cx2+5,cy2-3,5,3.2,0,0,7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle='#2c241c'; ctx.font='10px IBM Plex Sans';
+    ctx.fillStyle='#2c241c'; ctx.font='10px Atkinson Hyperlegible Next';
     ctx.fillText(`BOULDER - stone feature (${bouldersLive.length})`, cx2+14, cy2);
   }
   if (site.softCount){
@@ -4319,7 +4347,7 @@ function drawPlanKeyRows(ctx,g,y0,site){
     ctx.save(); ctx.strokeStyle='rgba(122,90,44,0.75)'; ctx.lineWidth=0.9;
     for (const r of [3,6,9]){ ctx.beginPath(); ctx.ellipse(cx2+11,cy2-3.5,r*1.2,r*0.5,0,0,7); ctx.stroke(); }
     ctx.restore();
-    ctx.fillStyle='#6e5f48'; ctx.font='10px IBM Plex Sans'; ctx.textAlign='left';
+    ctx.fillStyle='#6e5f48'; ctx.font='10px Atkinson Hyperlegible Next'; ctx.textAlign='left';
     ctx.fillText(`Berms and swales in contours every ${fmtLengthIn(ELEV_RISER_IN)}; the height is at the crown.`, cx2+28, cy2);
   }
   if (site.existingCount){
@@ -4328,7 +4356,7 @@ function drawPlanKeyRows(ctx,g,y0,site){
     ctx.strokeStyle='rgba(70,62,52,0.6)'; ctx.lineWidth=0.7; ctx.beginPath();
     for (let d=-10;d<26;d+=4){ ctx.moveTo(cx2+d,cy2+1); ctx.lineTo(cx2+d+9,cy2-8); } ctx.stroke(); ctx.restore();
     ctx.strokeStyle='#7d7466'; ctx.lineWidth=0.8; ctx.strokeRect(cx2,cy2-8,22,9);
-    ctx.fillStyle='#6e5f48'; ctx.font='10px IBM Plex Sans'; ctx.textAlign='left';
+    ctx.fillStyle='#6e5f48'; ctx.font='10px Atkinson Hyperlegible Next'; ctx.textAlign='left';
     ctx.fillText('Hatched = existing, to remain; not on the plant schedule or the orders.', cx2+28, cy2);
   }
   if (treesLive.length){
@@ -4337,7 +4365,7 @@ function drawPlanKeyRows(ctx,g,y0,site){
     ctx.strokeStyle='#6e5f48'; ctx.lineWidth=1.1; ctx.setLineDash([5,4]);
     ctx.beginPath(); ctx.moveTo(cx2,cy2-3); ctx.lineTo(cx2+22,cy2-3); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle='#6e5f48'; ctx.font='10px IBM Plex Sans'; ctx.textAlign='left';
+    ctx.fillStyle='#6e5f48'; ctx.font='10px Atkinson Hyperlegible Next'; ctx.textAlign='left';
     ctx.fillText('Dashed = mature crown in Established preview; Today shows current reach.', cx2+28, cy2);
   }
 }
@@ -4356,7 +4384,7 @@ function drawPlanScaleBar(ctx,g){
   ctx.beginPath(); ctx.moveTo(bx2,by2); ctx.lineTo(bx2+barPx,by2); ctx.stroke();
   for (const f of [0,0.5,1]){ ctx.beginPath();
     ctx.moveTo(bx2+barPx*f,by2-4); ctx.lineTo(bx2+barPx*f,by2+4); ctx.stroke(); }
-  ctx.font='9px IBM Plex Sans'; ctx.textAlign='center'; ctx.fillStyle='#2c241c';
+  ctx.font='9px Atkinson Hyperlegible Next'; ctx.textAlign='center'; ctx.fillStyle='#2c241c';
   ctx.fillText(fmtFeet(barFt), bx2+barPx/2, by2-8);
 }
 
@@ -4374,9 +4402,9 @@ function drawPlanSchedule(ctx,g,y0,sched,shared){
   const {wQty,wSpace,xCode,xLatin,xCommon,xQty,xSpace,tblW}=sched.col;
   if (!sched.rows.length) return;   // an empty garden gets an empty sheet
   ctx.textAlign='left';
-  ctx.font='600 10px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+  ctx.font='600 10px Atkinson Hyperlegible Next'; ctx.fillStyle='#6e5f48';
   ctx.fillText('PLANT SCHEDULE', padL, y0-8);
-  ctx.font='600 9px IBM Plex Sans';
+  ctx.font='600 9px Atkinson Hyperlegible Next';
   ctx.fillText('KEY',xCode,y0);
   ctx.fillText('BOTANICAL NAME',xLatin,y0);
   ctx.fillText('COMMON NAME',xCommon,y0);
@@ -4397,11 +4425,11 @@ function drawPlanSchedule(ctx,g,y0,sched,shared){
     ctx.fillRect(xCode,cy-7,9,9);
     ctx.strokeStyle=swatch.edge; ctx.lineWidth=1;
     ctx.strokeRect(xCode,cy-7,9,9);
-    ctx.textAlign='left'; ctx.fillStyle='#2c241c'; ctx.font='600 10px IBM Plex Sans';
+    ctx.textAlign='left'; ctx.fillStyle='#2c241c'; ctx.font='600 10px Atkinson Hyperlegible Next';
     ctx.fillText(shared.codes[id],xCode+13,cy);
-    ctx.font='10px IBM Plex Sans';
-    row.latin.forEach((ln,j)=>{ ctx.fillStyle='#2c241c';
-      ctx.fillText(ln,xLatin,cy+j*PLAN_ROW_LINE); });
+    ctx.font='10px Atkinson Hyperlegible Next';
+    ctx.fillStyle='#2c241c';
+    drawBotanicalLines(ctx,row.latin,row.full,xLatin,cy,PLAN_ROW_LINE,10);
     row.common.forEach((ln,j)=>{ ctx.fillStyle='#6e5f48';
       ctx.fillText(ln,xCommon,cy+j*PLAN_ROW_LINE); });
     ctx.fillStyle='#2c241c'; ctx.textAlign='right';
@@ -4415,7 +4443,7 @@ function drawPlanKeyBand(ctx,g,y0,band,shared){
   const {padL}=g, {colW,gap,rows,ids,tblW}=band;
   if (!ids.length) return;
   ctx.textAlign='left';
-  ctx.font='600 10px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+  ctx.font='600 10px Atkinson Hyperlegible Next'; ctx.fillStyle='#6e5f48';
   ctx.fillText('KEY', padL, y0-8);
   ctx.strokeStyle='rgba(120,108,86,0.45)'; ctx.lineWidth=0.8;
   ctx.beginPath(); ctx.moveTo(padL,y0+4); ctx.lineTo(padL+tblW,y0+4); ctx.stroke();
@@ -4426,12 +4454,12 @@ function drawPlanKeyBand(ctx,g,y0,band,shared){
     const swatch=planTintOf(shared.tints,s,v,shared.bulbIds.has(id)?'zone':null);
     ctx.fillStyle=swatch.fill; ctx.fillRect(x,y-7,9,9);
     ctx.strokeStyle=swatch.edge; ctx.lineWidth=1; ctx.strokeRect(x,y-7,9,9);
-    ctx.fillStyle='#2c241c'; ctx.font='600 10px IBM Plex Sans';
+    ctx.fillStyle='#2c241c'; ctx.font='600 10px Atkinson Hyperlegible Next';
     ctx.fillText(shared.codes[id],x+13,y);
-    ctx.font='10px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+    ctx.font='10px Atkinson Hyperlegible Next'; ctx.fillStyle='#6e5f48';
     ctx.fillText(planFitText(ctx,planCommonName(s,v),colW-46),x+42,y);
   });
-  ctx.font='9px IBM Plex Sans'; ctx.fillStyle='#6e5f48';
+  ctx.font='9px Atkinson Hyperlegible Next'; ctx.fillStyle='#6e5f48';
   ctx.fillText('Botanical names, quantities and spacing: see the plant schedule sheet.',
     padL, y0+(rows+1)*PLAN_ROW_H+4);
 }
