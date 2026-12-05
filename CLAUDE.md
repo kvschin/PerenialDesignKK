@@ -2280,6 +2280,67 @@ Rough order of the logic, top to bottom (the numbering predates the split):
    twelve trees and shrubs at every offered size in four seasons bake in 104-107 ms
    either way (headless Chrome, min of runs); the most any one gained was 0.4 ms
    (a 5 ft lilac now in flower), and the larger young trees got cheaper.
+   **The rest of the tree audit: fruit, racemes, named flowers, maples, amount**
+   (0.9.239; `docs/plant-data/tree-flower-audit.md` causes 3-6 and 8). *Fruit*
+   (`drawTreeFruitBatch`, the 0.9.236 batch, a few fills a colour a tree): `gumball`
+   (sweetgum's bristly ball on a long stalk), `bur` (a chestnut's long-spined bur)
+   and `spiny` (a beech's or buckeye's husk), which split in fall (`huskOpen`, the
+   share; valves splayed round the nut, `nutCol`, `nutShape:'tri'`, `nutEye`, a
+   buckeye's pale eye), `cone` (tuliptree upright, river birch upright, paper birch
+   hanging: `coneHang`, `coneLen`, `coneW`, `coneTip`), `catkin` (a birch's male
+   catkins through winter), `hops` (a hornbeam's 3-lobed bracts), `bract` (a
+   basswood's nutlets under its strap bract), `capsules` (dry capsules on the old
+   panicle: tree lilac and crape myrtle upright, sourwood down its splayed sprays,
+   `capHang`), `cotton` (a cottonwood's split capsules), `mulberry` (an aggregate
+   berry, some still red: `unripe`, `unripeShare`; red mulberry was a pickle) and
+   `bud` (a deciduous magnolia's fuzzy winter bud at its twig tip, pointing the way
+   the twig grows: `TREE_FRUIT_TIP` places these at the tip). `look.winterFruit`
+   names the shape Winter's seed colour draws in where it is a different thing (a
+   birch's catkins, a magnolia's buds). *Racemes, panicles, catkins*
+   (`TB_FORMS`, `tbFormSite`, `drawTreeForms`; `look.bloomForm`): a form says which
+   way the cluster points (up, hang, splay, fingers), its length and profile and what
+   its flowers are (dot, urn, ruffle, strap petal); a spike is a quadratic, its flowers
+   from a stream of its own, all batched. yellowwood `wisteria`, fringetree `fringe`,
+   sourwood `fingers`, basswood `bractCyme`, macadamia and the nut trees, birches,
+   cottonwood and mulberry `tassel`, the chestnuts `catkinUp`, strawberry tree
+   `urns`, buckeye, loquat and Carolina cherry laurel `candle`, tree lilac `plume`,
+   crape myrtle `crepe`. Two things it had to keep right: a spike that would leave the
+   crown is SHORTENED, never bent (bent toward the middle, a candle at the crown's edge
+   lay down as a horizontal chain), and a form tree's site is pulled in toward the
+   crown's middle where the crown is narrow (pushed along x alone, every site near the
+   apex landed on one line: a white column up the top of the tree, which the old
+   panicles had too). A form's flowers share the tree's ordinary floret budget; doubled,
+   a crape myrtle carried 2,400 and baked in 20 ms. *Named flowers*
+   (`TB_SHAPES` rings and `TB_SHAPE_PAINT`): `strapStar` (star magnolia), `bowl`
+   (southern), `cupMag` (sweetbay), `bracts` (dogwood, notched), `goblet` (saucer,
+   yulan, 'Jane': `innerCol`, `baseCol`), `tulip` (tuliptree, its eye the orange
+   band), `calyx` (pomegranate), `lipped` (desert willow, `throatCol`), `nodCup`
+   (pawpaw). They keep the size and count named flowers had (0.9.229, Kevin's choice):
+   drawn at the blossom's size and more of them, a dogwood's bloom went to specks.
+   *Maples*: red, Freeman and silver maple string tiny tufts along the bare twigs
+   (`bloomArrange:'along'`, small florets), a haze; sugar maple's hang on long stalks
+   (`bloomArrange:'dangle'`). *Amount*: since 0.9.229 a fruiting tree carries 130-300
+   fruit, not the audit's 8-16, so what was left was how they sit: hawthorn, crabapple
+   and dogwood bear in clusters (`fruitCluster` with a `fruitShape`, without which the
+   old bead path ignored clusters); pear and quince fruit no longer match their fall
+   leaves, and are green in summer. Data, every statement sourced in
+   `docs/plant-data/tree-fruit-sources.json` (MBG, NC State, Wikipedia): river and
+   paper birch and cottonwood flower in catkins (bloom months added), river birch's
+   cones come in late spring and are gone by summer, cottonwood's cotton follows its
+   catkins, basswood, chestnut, buckeye and tuliptree carry green fruit after their
+   flowers, buckeye's husk is light brown, sweetgum 'Rotundiloba' is fruitless.
+   Checked: the drawing hash (every species and cultivar, four seasons, two seeds,
+   three bloom levels, against 0.9.238) changes only the trees above (105 of 1,858 choices); 4,968 drawings
+   of them at three growths stay inside their sprite boxes; tests hold every shape,
+   form and named flower to a painter, the husks shut except in fall, the buds' aim,
+   a walnut's catkins hanging. Cost, a bake of each changed tree in bloom or fruit
+   (headless Chrome, software raster, 1.5 scale, both orders, min of runs): 52 -> 76 ms
+   for 39 bakes together, the dearest single one American chestnut in bloom, 2.7 ->
+   4.9 ms. A held fast-forward over the arboretum test garden (`dev/ff-bench.cjs`, a year, twice
+   a build) is unchanged: 16.9-19.8 ms a frame by season against 16.5-19.9, the same bakes and
+   cache. Not done: redbud's flowers on its trunk and old limbs, apple and pear
+   flowering as their leaves expand, strawberry tree's warty fruit, and the classic
+   tree (`?habit=0`) keeps its old drawing.
    **The Established view lives through the year** (0.9.196; `seasonGrowth`,
    `displayPlantGrowth`, `NEW_GARDEN_DAY`, world.js; `sceneEntGrowth`,
    `seasonGrowthNow`, renderer.js; `dailyOpenDay`, screens.js;

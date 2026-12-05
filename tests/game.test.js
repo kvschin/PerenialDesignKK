@@ -4455,6 +4455,49 @@ test('a tree or shrub planted young carries its fruit, as thickly as a grown one
   for (const g of [0,0.1,0.3,0.6,1]) assert(Math.abs(treeRealGrowth(PLANTS.whiteoak,treeDrawGrowth(PLANTS.whiteoak,g))-g)<1e-9,'treeRealGrowth undoes treeDrawGrowth at '+g);
 });
 
+test('husks, gum balls, cones, catkins, capsules, cotton, mulberries and buds: each its own shape, a fill or two a colour', () => {
+  /* The rest of the tree audit's cause 6 (0.9.239): every fruit without a shape
+     was the same lit ball, and red mulberry's was a pickle. */
+  // every shape the catalog names is one the painter knows
+  const single=new Set(['round','pear','fig','oval','pod','nut','husk','pomegranate']);
+  for (const k of PLANT_KEYS) for (const v of [null,...Object.keys(PLANTS[k].cv||{})]){ const L=plantDef(k,v).look||{};
+    for (const sh of [L.fruitShape,L.winterFruit]) if (sh) assert(single.has(sh)||TREE_FRUIT_BATCH[sh],k+(v?':'+v:'')+': no painter for '+sh); }
+  // what a tree's fruit pass hands the batch, and how many fills and strokes the batch makes
+  const run=(k,season,lvl,detail)=>{ let got=null; const real=drawTreeFruitBatch;
+    drawTreeFruitBatch=function(c,L,sh,it,col,open){ got={sh,n:it.length/4,col,open,ops:0};
+      const counting=new Proxy(c,{ get:(o,p)=>p==='fill'||p==='stroke' ? ()=>{ got.ops++; } : typeof o[p]==='function' ? o[p].bind(o) : o[p],
+        set:(o,p,v)=>{ o[p]=v; return true; } });
+      return real.call(this,counting,L,sh,it,col,open); };
+    try { drawPlant(new Proxy({}, { get:(o,p)=>p in o ? o[p]
+        : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop(){}})
+        : p==='getTransform' ? ()=>({a:3,b:0,c:0,d:3,e:0,f:0}) : ()=>{},
+        set:(o,p,v)=>{ o[p]=v; return true; } }),0,0,k,1,season,4242,0,null,lvl===undefined?0:lvl,detail,LEAF_FULL); }
+    finally { drawTreeFruitBatch=real; }
+    return got; };
+  const want=[['sweetgum','Fall','gumball'],['americanchestnut','Fall','bur'],['europeanbeech','Fall','spiny'],['ohiobuckeye','Fall','spiny'],
+    ['tuliptree','Winter','cone'],['paperbirch','Summer','cone'],['paperbirch','Winter','catkin'],['riverbirch','Winter','catkin'],
+    ['europeanhornbeam','Summer','hops'],['basswood','Fall','bract'],['sourwood','Fall','capsules'],['treelilac','Fall','capsules'],
+    ['crapemyrtle','Winter','capsules'],['cottonwood','Spring','cotton'],['redmulberry','Summer','mulberry'],['magnolia','Winter','bud'],
+    ['saucermagnolia','Winter','bud'],['yulanmagnolia','Winter','bud']];
+  for (const [k,season,sh] of want){ const g=run(k,season,0,{spent:1});
+    assert(g && g.sh===sh,k+' '+season+': '+sh+' ('+(g&&g.sh)+')');
+    assert(g.n>=3,k+' '+season+': fruit to draw ('+g.n+')');
+    assert(g.ops<=12,k+' '+season+': '+g.ops+' fills and strokes for '+g.n+' fruit, which is a few a colour whatever the count'); }
+  // husks split in fall and only then
+  assertEqual(run('ohiobuckeye','Summer',0,{spent:1}).open,0,'a buckeye husk is shut in summer');
+  assert(run('ohiobuckeye','Fall').open>0 && run('europeanbeech','Fall').open>0 && run('americanchestnut','Fall').open>0,'and split in fall');
+  // red mulberry is no longer a pickle, nor its cultivar
+  assertEqual(plantDef('redmulberry','illinoiseverbearing').look.fruitShape,'mulberry','the cultivar too');
+  // a magnolia's buds point the way their twigs grow, not one shared lean
+  const buds=[]; { const real=drawTreeFruitBatch; drawTreeFruitBatch=(c,L,sh,it)=>{ for (let i=0;i<it.length;i+=4) buds.push(it[i+3]); };
+    try { drawPlant(new Proxy({}, { get:(o,p)=>p in o ? o[p] : (p==='createLinearGradient'||p==='createRadialGradient') ? ()=>({addColorStop(){}}) : ()=>{},
+      set:(o,p,v)=>{ o[p]=v; return true; } }),0,0,'magnolia',1,'Winter',4242,0,null,0); } finally { drawTreeFruitBatch=real; } }
+  const spreadOf=a=>Math.max(...a)-Math.min(...a);
+  assert(buds.length>3 && spreadOf(buds)>1.5,'buds point several ways ('+buds.slice(0,6).map(a=>a.toFixed(2)).join(' ')+')');
+  // the fruitless sweetgum bears none
+  assertEqual(plantDef('sweetgum','rotundiloba').look.seedN,0,"'Rotundiloba' is fruitless (MBG)");
+});
+
 test('a tree whose fruit follows its flowers has none under them, and the audit\'s fruit seasons hold', () => {
   /* The tree audit's cause 7 (0.9.233): the tree fruit pass drew whenever a
      season had a seed colour, so a red maple was in samaras under its own
@@ -6446,7 +6489,8 @@ test('every tree bloomStyle and flowerShape is one the blossom pass draws', () =
     for (const v of [null,...Object.keys(PLANTS[key].cv||{})]){
       const L=plantDef(key,v).look||{};
       if (L.bloomStyle!==undefined && !styles.has(L.bloomStyle)) bad.push(`${key}${v?'.'+v:''} bloomStyle ${L.bloomStyle}`);
-      if (L.flowerShape!==undefined && !TB_SHAPES[L.flowerShape] && !shapes.includes(L.flowerShape)) bad.push(`${key}${v?'.'+v:''} flowerShape ${L.flowerShape}`);
+      if (L.flowerShape!==undefined && !TB_SHAPES[L.flowerShape] && !TB_SHAPE_PAINT[L.flowerShape] && !shapes.includes(L.flowerShape)) bad.push(`${key}${v?'.'+v:''} flowerShape ${L.flowerShape}`);
+      if (L.bloomForm!==undefined && !TB_FORMS[L.bloomForm]) bad.push(`${key}${v?'.'+v:''} bloomForm ${L.bloomForm}`);
     }
   }
   assert(!bad.length, bad.join('; '));
@@ -6476,8 +6520,11 @@ test('a tree in bloom carries blossom for its crown, and keeps it in place as th
   assert(half.length<full.length && half.every(c=>full.includes(c)), 'as the bloom rises florets are added, never moved');
   const sparse=args('floweringcherry',0).slice(); sparse[1]=Object.assign({},sparse[1],{flowerN:12});
   assert(ell(draw(sparse,{8:0})).length<full.length*0.6, 'look.flowerN is a density: a sparse bloomer carries less');
-  const walnut=draw(args('blackwalnut',2),{8:0});
-  assert(walnut.filter(c=>c.startsWith('quadraticCurveTo(')).length>10 && !ell(walnut).length, 'catkins are strokes, not beads');
+  // a walnut's catkins (0.9.239, bloomForm 'tassel'): slender spikes hanging below the twig, not beads or sausages
+  let spikes=0, hang=0; { const realF=drawTreeForms; drawTreeForms=function(c,L,S,col,F,fr,nF,ns){ spikes=ns;
+      for (let i=0;i<ns;i++) if (TBF_SP[i*8+5]>TBF_SP[i*8+1]) hang++; return realF.apply(this,arguments); };
+    try { draw(args('blackwalnut',2),{8:0}); } finally { drawTreeForms=realF; } }
+  assert(spikes>10 && hang===spikes, 'catkins hang ('+hang+' of '+spikes+')');
   // the wash is for bare wood: a redbud before its leaves, never an apple in leaf
   assertEqual(args('redbud',0)[8],1,'a redbud blooms on bare wood');
   assertEqual(args('apple',LEAF_FULL)[8],0,'an apple blooms among its leaves');
@@ -33311,7 +33358,7 @@ test('a plant in full bloom, and every plant with nothing to carry, draws as it 
   // a shrub or tree whose fruit waits for its flowers (look.fruitAfter, 0.9.218;
   // trees 0.9.233) is meant to change: no ripe fruit under its flowers, and its own tests hold it
   const held = PLANT_KEYS.filter(k => fruitHeld(PLANTS[k]));
-  assertEqual(held.sort().join(','), 'americanelder,californiacoffeeberry,desertwillow,europeanelder,freemanmaple,fringetree,loworegongrape,redmaple,salal,silvermaple,yellowwood', 'the held-fruit shrubs and trees');
+  assertEqual(held.sort().join(','), 'americanchestnut,americanelder,basswood,californiacoffeeberry,chinesechestnut,cottonwood,crapemyrtle,desertwillow,europeanelder,freemanmaple,fringetree,loworegongrape,ohiobuckeye,redmaple,riverbirch,salal,silvermaple,tuliptree,yellowwood', 'the held-fruit shrubs and trees');
   for (const k of PLANT_KEYS){
     const P = PLANTS[k];
     if (P.hidden || fruitHeld(P)) continue;

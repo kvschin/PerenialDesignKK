@@ -1,0 +1,358 @@
+{
+  "about": "Tree fruit shapes and timing for the rest of the tree audit's cause 6 (0.9.239): what each fruit looks like and when it shows, with the page each statement comes from. Colours are drawn from these descriptions; none is measured. MBG = Missouri Botanical Garden Plant Finder; NC State = NC State Extension Gardener Plant Toolbox.",
+  "retrieved": "2026-12-04",
+  "trees": {
+    "sweetgum": {
+      "fruitShape": "gumball",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=281024"
+      ],
+      "says": "gum balls which are hard, spherical, bristly fruiting clusters to 1.5\" diameter ... mature to dark brown and usually remain on the tree through the winter",
+      "cultivars": {
+        "rotundiloba": "MBG names 'Rotundiloba' as a fruitless cultivar: seedN 0"
+      }
+    },
+    "americanchestnut": {
+      "fruitShape": "bur",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280744"
+      ],
+      "says": "nuts ... encased in spiny burrs (2-3\" diameter); flowers June",
+      "data": "Summer seed green (burs follow the June-July flowers, look.fruitAfter); in fall huskOpen 0.45 of them split to show their nuts. Green colour estimated."
+    },
+    "chinesechestnut": {
+      "fruitShape": "bur",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280731"
+      ],
+      "says": "chestnuts which are encased in spiny dehiscent burs (2-3\" diameter), usually 2-3 nuts per bur",
+      "data": "As American chestnut."
+    },
+    "europeanbeech": {
+      "fruitShape": "spiny",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280764"
+      ],
+      "says": "triangular nuts enclosed by spiny bracts. Beechnuts ripen in fall",
+      "data": "Four valves, two triangular nuts (nutShape 'tri'); huskOpen 0.5 in fall."
+    },
+    "americanbeech": {
+      "fruitShape": "spiny",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280709"
+      ],
+      "says": "triangular nuts enclosed by spiny bracts. Beechnuts ripen in fall",
+      "data": "As European beech."
+    },
+    "ohiobuckeye": {
+      "fruitShape": "spiny",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=281045"
+      ],
+      "says": "a globular dehiscent capsule consisting of 1-2 buckeyes encased by a leathery light brown partitioned husk covered with warty spines ... the shiny dark mahogany brown fruit (eye-of-the-buck)",
+      "data": "Fall husk recoloured light brown (was dark brown); a green husk in summer after the April-May flowers (look.fruitAfter); in fall huskOpen 0.7 split to show the dark glossy nut and its pale eye. Colours estimated."
+    },
+    "tuliptree": {
+      "fruitShape": "cone",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282514"
+      ],
+      "says": "Flowers are followed by dry, scaly, oblong, cone-shaped brown fruits, each bearing numerous winged seeds",
+      "data": "Upright cones, green in summer after the flowers (look.fruitAfter), brown in fall, a weathered grey-tan in winter (held through winter, the audit). Colours estimated."
+    },
+    "riverbirch": {
+      "fruitShape": "cone",
+      "winterFruit": "catkin",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=277830",
+        "https://en.wikipedia.org/wiki/Betula_nigra"
+      ],
+      "says": "MBG: April to May bloom; drooping, brownish male catkins and smaller, upright, greenish female catkins. Wikipedia: the fruit is unusual among birches in maturing in late spring.",
+      "data": "bloomMonths [4,5] with catkin flowers; upright cones after the flowers in late spring (look.fruitAfter), gone by summer (its summer seed colour removed); brown male catkins in winter."
+    },
+    "paperbirch": {
+      "fruitShape": "cone",
+      "winterFruit": "catkin",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=242294"
+      ],
+      "says": "March to April bloom; yellowish-brown male flowers in drooping catkins (to 4\" long) ... Female flowers are followed by drooping cone-like fruits ... that typically mature in late summer",
+      "data": "bloomMonths [3,4], its spring 'seed' colour (which was the catkins) made the bloom; hanging cones green in summer and brown in fall; brown male catkins in winter, as before."
+    },
+    "europeanhornbeam": {
+      "fruitShape": "hops",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=277824"
+      ],
+      "says": "Fruits are small nutlets in 3-lobed bracts that appear in drooping 5\" long clusters in summer"
+    },
+    "americanhornbeam": {
+      "fruitShape": "hops",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=277833",
+        "https://plants.ces.ncsu.edu/plants/carpinus-caroliniana/"
+      ],
+      "says": "MBG: distinctive clusters of winged nutlets. NC State: 3-lobed bracts 1 to 1 1/2 inches long"
+    },
+    "basswood": {
+      "fruitShape": "bract",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287365"
+      ],
+      "says": "small nutlets which follow the flowers and ripen by late summer ... Each cyme droops from a showy, papery, narrow, leaf-like bract (to 5\" long)",
+      "data": "Green nutlets in summer after the June flowers (look.fruitAfter); the existing fall and winter colours kept. Green estimated."
+    },
+    "sourwood": {
+      "fruitShape": "capsules",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279971"
+      ],
+      "says": "Flower panicle stems remains in place as the flowers give way to 5-parted dry capsules that ripen to silver-gray in September ... ornamental interest after leaf drop into winter",
+      "data": "capHang: down one side of the drooping, splayed sprays."
+    },
+    "treelilac": {
+      "fruitShape": "capsules",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282976"
+      ],
+      "says": "Flowers give way to loose clusters of brown capsules that persist into winter"
+    },
+    "crapemyrtle": {
+      "fruitShape": "capsules",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282496"
+      ],
+      "says": "Flowers give way to round seed capsules which often persist well into winter",
+      "data": "look.fruitAfter, so the capsules wait for the July-September flowers."
+    },
+    "cottonwood": {
+      "fruitShape": "cotton",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=286781"
+      ],
+      "says": "March to April bloom; tiny male and female flowers appear in separate catkins on separate male and female trees ... Female flowers give way to dehiscent capsules that split open when ripe (May in St. Louis), broadcasting abundant densely-tufted seeds ... silky white hairs",
+      "data": "bloomMonths [3,4] with greenish (female) catkins; cotton after them in late spring (look.fruitAfter). The record is a female tree; MBG notes cottonless male cultivars exist. Catkin colour estimated."
+    },
+    "redmulberry": {
+      "fruitShape": "mulberry",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282738"
+      ],
+      "says": "sweet blackberry-like edible fruits (to 1\" long) that are reddish to dark purple in color",
+      "data": "unripe '#b02a3c' on unripeShare 0.3 of them, the rest the existing dark purple. 'Illinois Everbearing' takes the same shape (it was the same pickle)."
+    },
+    "magnolia": {
+      "winterFruit": "bud",
+      "sources": [
+        "https://plants.ces.ncsu.edu/plants/magnolia-stellata/"
+      ],
+      "says": "In the winter, pubescent floral buds appear ... The terminal flower buds are tan, fuzzy, and about 1/2-inch long",
+      "data": "Winter seed colour made a tan bud at each twig tip (it drew knobs along the twigs). Colour estimated."
+    },
+    "saucermagnolia": {
+      "winterFruit": "bud",
+      "sources": [
+        "https://plants.ces.ncsu.edu/plants/magnolia-x-soulangeana/"
+      ],
+      "says": "Buds are silky pubescent, and are less than an inch long. Large terminal flower buds that are hairy appear on stems one year ahead of bloom.",
+      "data": "As star magnolia, a little larger."
+    },
+    "yulanmagnolia": {
+      "winterFruit": "bud",
+      "sources": [
+        "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282526"
+      ],
+      "says": "MBG pictures its bud; the description is of the flowers. Drawn as saucer magnolia's (its parent, M. denudata x M. liliiflora, per MBG's saucer magnolia page).",
+      "data": "Estimate, from saucer magnolia."
+    }
+  },
+  "flowers": {
+    "about": "Flower forms and named flower shapes (0.9.239). Each 'says' is the description the drawing follows; the audit's tables quote the same MBG pages. Sizes are the drawing's (the K convention of 0.9.229 for racemes, the old size for named flowers), not measured.",
+    "yellowwood": {
+      "bloomForm": "wisteria",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "Wisteria-like... drooping panicles (10-15\" long) will cover a mature tree"
+    },
+    "fringetree": {
+      "bloomForm": "fringe",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "airy... drooping clusters (4-6\" long) of fringe-like, creamy white petals"
+    },
+    "sourwood": {
+      "bloomForm": "fingers",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "lily-of-the-valley-like flowers on slender, drooping, one-sided panicles 4-8\", splayed like fingers"
+    },
+    "basswood": {
+      "bloomForm": "bractCyme",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "pale yellow cymes of 5-10 flowers hanging from a pale strap-shaped bract"
+    },
+    "macadamia": {
+      "bloomForm": "tassel",
+      "source": "the audit",
+      "says": "long slender racemes of white to pinkish flowers"
+    },
+    "strawberrytree": {
+      "bloomForm": "urns",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "urn-shaped pinkish-white flowers in drooping panicles to 2\""
+    },
+    "ohiobuckeye": {
+      "bloomForm": "candle",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "upright clusters of greenish-yellow tubular flowers"
+    },
+    "treelilac": {
+      "bloomForm": "plume",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "fluffy upright panicles to 12\""
+    },
+    "loquat": {
+      "bloomForm": "candle",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "stiff, rust-woolly panicles to 6\" of white flowers",
+      "data": "coreCol a rust estimate"
+    },
+    "crapemyrtle": {
+      "bloomForm": "crepe",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "crepe-papery inflorescences (to 6-18\" long)... crimped petals"
+    },
+    "americanchestnut": {
+      "bloomForm": "catkinUp",
+      "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280744",
+      "says": "creamy yellow-white male flowers are densely clustered in slender catkins (4-8\" long)"
+    },
+    "chinesechestnut": {
+      "bloomForm": "catkinUp",
+      "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280731",
+      "says": "creamy yellowish-white flowers appear in catkins in late spring (June in St. Louis)"
+    },
+    "carolinacherrylaurel": {
+      "bloomForm": "candle",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "dense racemes (2-3\" long) of tiny white flowers"
+    },
+    "nutTrees": {
+      "keys": [
+        "pecan",
+        "blackwalnut",
+        "englishwalnut",
+        "butternut",
+        "shagbarkhickory"
+      ],
+      "bloomForm": "tassel",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "slender tassels 3-6\" long; hickory and pecan in threes (formN 3)"
+    },
+    "redmulberry": {
+      "bloomForm": "tassel",
+      "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282738",
+      "says": "unisexual greenish flowers in small catkin-like spikes appear in early spring"
+    },
+    "catkinTrees": {
+      "keys": [
+        "riverbirch",
+        "paperbirch",
+        "cottonwood"
+      ],
+      "bloomForm": "tassel",
+      "source": "see the trees section above",
+      "says": "catkins"
+    },
+    "magnolia": {
+      "flowerShape": "strapStar",
+      "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282531",
+      "says": "Each flower typically has 12-18 narrow strap-like tepals"
+    },
+    "saucermagnolia": {
+      "flowerShape": "goblet",
+      "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=261557",
+      "says": "Flowers are pink with white interiors",
+      "data": "baseCol and innerCol estimates"
+    },
+    "yulanmagnolia": {
+      "flowerShape": "goblet",
+      "source": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282526",
+      "says": "goblet-shaped white flowers (to 4-6\" across), typically with 9 thick white petals"
+    },
+    "magnolia:janemagnolia": {
+      "flowerShape": "goblet",
+      "source": "the record's own note",
+      "says": "purple-pink outside and pale within"
+    },
+    "southernmagnolia": {
+      "flowerShape": "bowl",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "8-12\" white bowls, six thick petals"
+    },
+    "sweetbaymagnolia": {
+      "flowerShape": "cupMag",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "cup-shaped... creamy white, waxy flowers (2-3\")"
+    },
+    "tuliptree": {
+      "flowerShape": "tulip",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "upright tulip cups, yellow-green with an orange band at the base of each petal"
+    },
+    "pomegranate": {
+      "flowerShape": "calyx",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "orange-red trumpets from a fleshy red calyx with pointed lobes"
+    },
+    "desertwillow": {
+      "flowerShape": "lipped",
+      "source": "the audit",
+      "says": "ruffled two-lipped trumpets, pink-lavender with a striped throat",
+      "data": "throatCol an estimate"
+    },
+    "floweringdogwood": {
+      "flowerShape": "bracts",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "four broad bracts, notched at the tip, opening flat"
+    },
+    "pawpaw": {
+      "flowerShape": "nodCup",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "cup-shaped purple flowers, 3 sepals and 6 petals in two tiers, nodding, before the leaves"
+    },
+    "maples": {
+      "keys": [
+        "redmaple",
+        "freemanmaple",
+        "silvermaple"
+      ],
+      "bloomArrange": "along",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "tiny red flowers in dense clusters that make the bare tree a red haze in March (silver maple greenish-yellow)"
+    },
+    "sugarmaple": {
+      "bloomArrange": "dangle",
+      "source": "MBG Plant Finder, as quoted in tree-flower-audit.md (causes 3-5)",
+      "says": "greenish flowers on long drooping stalks as the leaves emerge"
+    }
+  },
+  "amount": {
+    "about": "Cause 8. Counts were already 130-300 a tree after 0.9.229; what changed is how they sit and two colours.",
+    "hawthorn": {
+      "fruitCluster": 4,
+      "says": "heavy clusters of 1/4\" red fruit that persist throughout the winter (MBG, the audit)"
+    },
+    "crabapple": {
+      "fruitCluster": 3,
+      "says": "fruit in clusters (the audit)"
+    },
+    "floweringdogwood": {
+      "fruitCluster": 3,
+      "says": "real fruit sits in clusters at the twig ends (the audit)"
+    },
+    "europeanpear": {
+      "data": "Fall fruit yellow-green #a9b44c (was #b7a447, the colour of its fall leaves); green fruit in summer #8fa04a. Estimates."
+    },
+    "quince": {
+      "data": "Fall fruit a brighter yellow #e6d24c (was #d5b33f, near its fall leaves); green in summer #9fae5a. Estimates."
+    }
+  }
+}

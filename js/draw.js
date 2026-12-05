@@ -1536,15 +1536,6 @@ function drawTreeFruit(ctx,cx,cy,r,col,shape='round',rot=0){
     ctx.moveTo(cx-r*0.08,cy-r*0.82); ctx.quadraticCurveTo(cx+r*0.22,cy,cx-r*0.03,cy+r*0.84); ctx.stroke();
     return;
   }
-  if (shape==='bur'){
-    ctx.fillStyle=shade(col,-7); ctx.beginPath(); ctx.arc(cx,cy,r*0.86,0,7); ctx.fill();
-    ctx.strokeStyle=shade(col,14); ctx.lineWidth=Math.max(0.55,r*0.14); ctx.beginPath();
-    for (let i=0;i<8;i++){
-      const a=i*Math.PI/4+rot, x1=cx+Math.cos(a)*r*0.62, y1=cy+Math.sin(a)*r*0.62;
-      ctx.moveTo(x1,y1); ctx.lineTo(cx+Math.cos(a)*r*1.28,cy+Math.sin(a)*r*1.28);
-    }
-    ctx.stroke(); return;
-  }
   if (shape==='pomegranate'){
     drawFloret(ctx,cx,cy,r,col,{lift:34});
     ctx.fillStyle=shade(col,-18); ctx.beginPath();
@@ -1575,12 +1566,36 @@ function drawTreeFruit(ctx,cx,cy,r,col,shape='round',rot=0){
    A fruit smaller than TREE_FRUIT_FINE device px across draws its body alone:
    seams, veins, scales and fringes are drawn only where they can be seen; under
    TREE_FRUIT_SEEN a key's stalk, a wafer's seed and the light on an acorn go too,
-   being half a pixel by then. */
-const TREE_FRUIT_BATCH={flatpod:1, keys:1, wafer:1, acorn:1}, TREE_FRUIT_FINE=3, TREE_FRUIT_SEEN=2.4;
-function drawTreeFruitBatch(ctx,L,shape,items,col){
+   being half a pixel by then.
+   The rest of cause 6 (0.9.239), each a shape in the same batch:
+     gumball   sweetgum's bristly ball on a long stalk (look.stalkLen)
+     bur       a chestnut's long-spined bur; spiny, a beech's or buckeye's husk
+               (look.spines, spineLen); in fall look.huskOpen of them split,
+               valves splayed round the nut (nutCol, nutShape 'tri', nutEye)
+     cone      tuliptree's upright cone, a birch's cone-like catkin (coneHang,
+               coneLen, coneW, coneTip)
+     catkin    a birch's male catkins hanging through winter (catkinLen, catkinW)
+     hops      a hornbeam's drooping cluster of 3-lobed bracts (hopLen, hopBracts)
+     bract     a basswood's nutlets hanging from a strap bract (bractCol)
+     capsules  dry capsules on the old panicle, upright or hanging (capHang,
+               capLen, capN, capR, capTall)
+     cotton    a cottonwood's split capsules spilling cotton (cotLen, strandCol)
+     mulberry  an aggregate berry, some still red (unripe, unripeShare)
+     bud       a magnolia's fuzzy winter flower bud at the twig tip
+   look.winterFruit names the shape Winter's seed colour draws in, where it is a
+   different thing from the fruit: a birch's catkins, a magnolia's buds. */
+const TREE_FRUIT_BATCH={flatpod:1, keys:1, wafer:1, acorn:1, gumball:1, bur:1, spiny:1, cone:1, catkin:1, hops:1, bract:1,
+  capsules:1, cotton:1, mulberry:1, bud:1}, TREE_FRUIT_FINE=3, TREE_FRUIT_SEEN=2.4;
+// shapes that sit at a twig's tip rather than along it (a bud points the way the twig grows)
+const TREE_FRUIT_TIP={bud:1, catkin:1};
+function drawTreeFruitBatch(ctx,L,shape,items,col,open){
   const n=items.length/4; if (!n) return;
   const tf=ctx.getTransform ? ctx.getTransform() : null, ds=tf&&tf.a ? Math.hypot(tf.a,tf.b) : 1;
   const fine=i=>items[i*4+2]*ds>=TREE_FRUIT_FINE, seen=i=>items[i*4+2]*ds>=TREE_FRUIT_SEEN;
+  // a stroke's width, k fruit radii of the biggest fruit that shows it
+  const lwOf=k=>{ let w=0; for (let i=0;i<n;i++) if (seen(i)) w=Math.max(w,items[i*4+2]*k); return w; };
+  // which husks have split (open, a share: chosen by a golden-ratio walk, so the same ones whatever the count)
+  const isOpen=i=>!!open && ((i*0.6180339887+0.41)%1)<open;
   // one path a colour: emit(i) adds fruit i's part of it
   const fillPass=(style,emit,alpha)=>{ ctx.fillStyle=style; ctx.globalAlpha=alpha||1; ctx.beginPath(); for (let i=0;i<n;i++) emit(i); ctx.fill(); ctx.globalAlpha=1; };
   const strokePass=(style,w,emit)=>{ ctx.strokeStyle=style; ctx.lineWidth=Math.max(0.3,w); ctx.beginPath(); for (let i=0;i<n;i++) emit(i); ctx.stroke(); };
@@ -1668,6 +1683,194 @@ function drawTreeFruitBatch(ctx,L,shape,items,col){
       ctx.lineCap='butt'; if (fw) strokePass(shade(ccol,-12),fw,i=>{ if (!fine(i)) return; const g=geo(i);
         for (let k=0;k<13;k++){ const t=k/12*Math.PI, x0=g.ccx+Math.cos(t)*g.cw, y0=g.ccy+Math.sin(t)*g.hB;
           ctx.moveTo(x0,y0); ctx.lineTo(x0+Math.cos(t)*g.r*0.32,y0+Math.sin(t)*g.r*0.28+g.r*0.12); } }); }
+  } else if (shape==='gumball'){
+    // sweetgum: a hard bristly ball on a long thin stalk, hanging (MBG: to 1.5", on the tree through winter)
+    const st=L.stalkLen===undefined ? 2.2 : L.stalkLen;
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3]*0.45, R=r*0.72;
+      const bx=cx+Math.sin(a)*r*st, by=cy+Math.cos(a)*r*st+R*0.85; return {cx,cy,r,R,bx,by}; };
+    strokePass(shade(col,-22),lwOf(0.1),i=>{ if (!seen(i)) return; const g=geo(i); ctx.moveTo(g.cx,g.cy); ctx.lineTo(g.bx,g.by-g.R*0.9); });
+    // the ball, and where it is big enough to see them its points, all one fill
+    fillPass(col,i=>{ const g=geo(i); ctx.moveTo(g.bx+g.R,g.by); ctx.arc(g.bx,g.by,g.R,0,7);
+      if (!fine(i)) return;
+      for (let k=0;k<10;k++){ const t=k/10*6.283+i*0.7;
+        ctx.moveTo(g.bx+Math.cos(t-0.17)*g.R*0.9,g.by+Math.sin(t-0.17)*g.R*0.9);
+        ctx.lineTo(g.bx+Math.cos(t)*g.R*1.36,g.by+Math.sin(t)*g.R*1.36);
+        ctx.lineTo(g.bx+Math.cos(t+0.17)*g.R*0.9,g.by+Math.sin(t+0.17)*g.R*0.9); ctx.closePath(); } });
+    fillPass(shade(col,18),i=>{ if (!seen(i)) return; const g=geo(i), x=g.bx+LIT.x*g.R*0.38, y=g.by+LIT.y*g.R*0.38;
+      ctx.moveTo(x+g.R*0.3,y); ctx.ellipse(x,y,g.R*0.3,g.R*0.22,0,0,7); });
+    // the holes the seeds came out of
+    fillPass(shade(col,-34),i=>{ if (!fine(i)) return; const g=geo(i), d=g.r*0.085;
+      for (let k=0;k<3;k++){ const t=k*2.4+i, rr=g.R*(0.2+0.5*((k*0.37+0.1)%1)), x=g.bx+Math.cos(t)*rr, y=g.by+Math.sin(t)*rr*0.9;
+        ctx.moveTo(x+d,y); ctx.arc(x,y,d,0,7); } });
+  } else if (shape==='bur' || shape==='spiny'){
+    /* bur    a chestnut's: long dense spines all round, 2-3" (MBG), 2 or 3 nuts in it
+       spiny  a beech's small husk of soft spines round two triangular nuts, or a
+              buckeye's leathery husk with warty prickles round one glossy nut (MBG)
+       In fall look.huskOpen of them have split: their valves splay round the nut. */
+    const bur=shape==='bur', sp=L.spines||(bur ? 26 : 16), sl=L.spineLen===undefined ? (bur ? 0.55 : 0.25) : L.spineLen;
+    const nv=L.valves||(bur ? 4 : 3), ncol=L.nutCol||'#6a4326', tri=L.nutShape==='tri';
+    const geo=i=>({cx:items[i*4],cy:items[i*4+1],r:items[i*4+2],a:items[i*4+3]*0.5,R:items[i*4+2]*(bur ? 0.7 : 0.8),o:isOpen(i)});
+    const valve=(g,emit)=>{ for (let v=0;v<nv;v++){ const t=g.a-Math.PI/2+(v+0.5)/nv*6.283; emit(t,Math.cos(t),Math.sin(t)); } };
+    const bodyR=(g,i)=>fine(i)||!bur ? g.R : g.r*0.9;
+    // the shaded side, a little down and right of the body, so a husk holds against its own leaves
+    fillPass(shade(col,-30),i=>{ const g=geo(i); if (!seen(i)) return; const R=bodyR(g,i), x=g.cx+R*0.13, y=g.cy+R*0.12;
+      if (!g.o){ ctx.moveTo(x+R,y); ctx.ellipse(x,y,R,R*1.05,g.a,0,7); return; }
+      valve(g,(t,c,s)=>{ const o=nv>3 ? 0.6 : 0.5, vx=x+c*g.R*o, vy=y+s*g.R*o*0.88, a=nv>3 ? 0.58 : 0.66, b=nv>3 ? 0.36 : 0.5; ctx.moveTo(vx+c*g.R*a,vy+s*g.R*a); ctx.ellipse(vx,vy,g.R*a,g.R*b,t,0,7); }); });
+    fillPass(bur ? shade(col,-8) : col,i=>{ const g=geo(i);
+      if (!g.o){ const R=bodyR(g,i); ctx.moveTo(g.cx+R,g.cy); ctx.ellipse(g.cx,g.cy,R,R*1.05,g.a,0,7); return; }
+      valve(g,(t,c,s)=>{ const o=nv>3 ? 0.6 : 0.5, x=g.cx+c*g.R*o, y=g.cy+s*g.R*o*0.88, a=nv>3 ? 0.58 : 0.66, b=nv>3 ? 0.36 : 0.5; ctx.moveTo(x+c*g.R*a,y+s*g.R*a); ctx.ellipse(x,y,g.R*a,g.R*b,t,0,7); }); });
+    // inside an open husk, paler where it lay against the nut
+    fillPass(shade(col,26),i=>{ const g=geo(i); if (!g.o || !seen(i)) return;
+      valve(g,(t,c,s)=>{ const x=g.cx+c*g.R*0.38, y=g.cy+s*g.R*0.33; ctx.moveTo(x+c*g.R*0.42,y+s*g.R*0.42); ctx.ellipse(x,y,g.R*0.42,g.R*0.3,t,0,7); }); });
+    // spines: out from the husk, or from each open valve's end
+    let sw=0; for (let i=0;i<n;i++) if (seen(i)) sw=Math.max(sw,items[i*4+2]*(bur ? 0.075 : 0.06));
+    if (sw && sl) strokePass(bur ? shade(col,12) : shade(col,-10),sw,i=>{ if (!seen(i)) return; const g=geo(i), m=fine(i) ? sp : Math.ceil(sp/2);
+      if (!g.o){ for (let k=0;k<m;k++){ const t=k/m*6.283+g.a+((k*7)%3)*0.09, c=Math.cos(t), s=Math.sin(t), l=g.R*(1+sl*(0.7+0.6*((k*0.61)%1)));
+          ctx.moveTo(g.cx+c*g.R*(bur ? 0.6 : 0.85),g.cy+s*g.R*(bur ? 0.6 : 0.85)); ctx.lineTo(g.cx+c*l,g.cy+s*l); } return; }
+      valve(g,(t,c,s)=>{ for (let k=-2;k<=2;k++){ const u=t+k*0.22, x=g.cx+c*g.R*1.1, y=g.cy+s*g.R*0.98;
+        ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(u)*g.R*sl*0.9,y+Math.sin(u)*g.R*sl*0.9); } }); });
+    // the nut(s) an open husk shows
+    const nutR=g=>g.R*(tri ? 0.5 : bur ? 0.46 : 0.62);
+    fillPass(ncol,i=>{ const g=geo(i); if (!g.o) return; const R=nutR(g);
+      if (tri){ for (const d of [-1,1]){ const x=g.cx+d*R*0.48, y=g.cy+R*0.05;
+          ctx.moveTo(x,y-R*1.05); ctx.lineTo(x+R*0.72,y+R*0.72); ctx.lineTo(x-R*0.72,y+R*0.72); ctx.closePath(); } return; }
+      const k=bur ? 3 : 1; for (let j=0;j<k;j++){ const x=g.cx+(j-(k-1)/2)*R*1.05, y=g.cy+(j%2)*R*0.15;
+        ctx.moveTo(x+R*(bur ? 0.6 : 1),y); ctx.ellipse(x,y,R*(bur ? 0.6 : 1),R*(bur ? 0.78 : 0.9),0,0,7); } });
+    // a husk's light; a glossy nut's shine and a buckeye's pale eye
+    fillPass(shade(col,16),i=>{ if (!seen(i)) return; const g=geo(i); if (g.o) return; const x=g.cx+LIT.x*g.R*0.38, y=g.cy+LIT.y*g.R*0.4;
+      ctx.moveTo(x+g.R*0.3,y); ctx.ellipse(x,y,g.R*0.3,g.R*0.24,0,0,7); });
+    fillPass(shade(ncol,40),i=>{ const g=geo(i); if (!g.o || !seen(i) || tri) return; const R=nutR(g), x=g.cx+LIT.x*R*0.42, y=g.cy+LIT.y*R*0.42;
+      ctx.moveTo(x+R*0.28,y); ctx.ellipse(x,y,R*0.28,R*0.2,0,0,7); });
+    if (L.nutEye) fillPass(L.nutEye,i=>{ const g=geo(i); if (!g.o || !fine(i)) return; const R=nutR(g), x=g.cx-LIT.x*R*0.3, y=g.cy-LIT.y*R*0.25;
+      ctx.moveTo(x+R*0.42,y); ctx.ellipse(x,y,R*0.42,R*0.3,0.3,0,7); });
+  } else if (shape==='cone'){
+    /* tuliptree's dry, scaly, upright cone of samaras (MBG); a birch's cone-like
+       catkin, upright (river birch, Wikipedia) or hanging (paper birch, MBG).
+       look.coneHang, coneLen (in fruit radii), coneW (half-width), coneTip (the
+       tip's share of the width: a tuliptree's tapers, a birch's is a cylinder). */
+    const hang=!!L.coneHang, len=L.coneLen||2.4, w=L.coneW||0.42, tip=L.coneTip===undefined ? 0.35 : L.coneTip;
+    const wid=t=>t<0.18 ? 0.62+2.1*t : 1-(1-tip)*Math.pow((t-0.18)/0.82,1.3);
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3]*0.4+(hang ? 0 : Math.PI);
+      const dx=Math.sin(a), dy=Math.cos(a); return {cx,cy,r,dx,dy,nx:-dy,ny:dx,Lc:r*len,W:r*w}; };
+    const T=[0,0.1,0.25,0.45,0.65,0.85,1];
+    const body=(g,k)=>{ const p=t=>[g.cx+g.dx*g.Lc*t,g.cy+g.dy*g.Lc*t];
+      const [x0,y0]=p(0); ctx.moveTo(x0+g.nx*g.W*0.6*k,y0+g.ny*g.W*0.6*k);
+      for (const t of T){ const [x,y]=p(t), ww=g.W*wid(t)*k; ctx.lineTo(x+g.nx*ww,y+g.ny*ww); }
+      const [xe,ye]=p(1.06); ctx.quadraticCurveTo(xe,ye,...(()=>{ const [x,y]=p(1), ww=g.W*wid(1)*k; return [x-g.nx*ww,y-g.ny*ww]; })());
+      for (let j=T.length-2;j>=0;j--){ const t=T[j], [x,y]=p(t), ww=g.W*wid(t)*k; ctx.lineTo(x-g.nx*ww,y-g.ny*ww); }
+      ctx.closePath(); };
+    strokePass(shade(col,-25),lwOf(0.09),i=>{ if (!hang || !seen(i)) return; const g=geo(i); ctx.moveTo(g.cx-g.dx*g.r*0.35,g.cy-g.dy*g.r*0.35); ctx.lineTo(g.cx,g.cy); });
+    fillPass(col,i=>body(geo(i),1));
+    // the lit side, then the scales as chevrons where they can be seen
+    fillPass(shade(col,16),i=>{ if (!seen(i)) return; const g=geo(i), s=(g.nx*LIT.x+g.ny*LIT.y)<0 ? -1 : 1;
+      const p=t=>[g.cx+g.dx*g.Lc*t+g.nx*g.W*wid(t)*0.45*s,g.cy+g.dy*g.Lc*t+g.ny*g.W*wid(t)*0.45*s];
+      const [x0,y0]=p(0.12); ctx.moveTo(x0,y0); for (const t of [0.3,0.5,0.7,0.88]){ const [x,y]=p(t); ctx.lineTo(x,y); }
+      for (const t of [0.88,0.7,0.5,0.3,0.12]){ const x=g.cx+g.dx*g.Lc*t+g.nx*g.W*wid(t)*0.85*s, y=g.cy+g.dy*g.Lc*t+g.ny*g.W*wid(t)*0.85*s; ctx.lineTo(x,y); }
+      ctx.closePath(); });
+    strokePass(shade(col,-30),lwOf(0.07),i=>{ if (!fine(i)) return; const g=geo(i);
+      for (let k=1;k<6;k++){ const t=k/6.4, x=g.cx+g.dx*g.Lc*t, y=g.cy+g.dy*g.Lc*t, ww=g.W*wid(t)*0.85, f=g.Lc*0.07;
+        ctx.moveTo(x-g.nx*ww,y-g.ny*ww); ctx.lineTo(x+g.dx*f,y+g.dy*f); ctx.lineTo(x+g.nx*ww,y+g.ny*ww); } });
+  } else if (shape==='catkin'){
+    // a birch's male catkins, formed in late summer and hanging through winter (MBG: drooping, brownish)
+    const len=L.catkinLen||3.2, w=L.catkinW||0.2;
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3]*0.35;
+      return {cx,cy,r,dx:Math.sin(a),dy:Math.cos(a),bend:items[i*4+3]*r*0.5,Lc:r*len,W:r*w}; };
+    const pt=(g,t,side)=>{ const ww=g.W*Math.sin(Math.PI*(0.08+0.86*t))*side, b=Math.sin(Math.PI*t)*g.bend;
+      return [g.cx+g.dx*g.Lc*t-g.dy*(b+ww),g.cy+g.dy*g.Lc*t+g.dx*(b+ww)]; };
+    fillPass(col,i=>{ const g=geo(i); let [x,y]=pt(g,0,1); ctx.moveTo(x,y);
+      for (let k=1;k<=6;k++){ [x,y]=pt(g,k/6,1); ctx.lineTo(x,y); }
+      for (let k=6;k>=0;k--){ [x,y]=pt(g,k/6,-1); ctx.lineTo(x,y); } ctx.closePath(); });
+    strokePass(shade(col,-28),lwOf(0.06),i=>{ if (!fine(i)) return; const g=geo(i);
+      for (let k=1;k<6;k++){ const [x1,y1]=pt(g,k/6,0.9), [x2,y2]=pt(g,k/6+0.04,-0.9); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); } });
+  } else if (shape==='hops'){
+    // a hornbeam's nutlets, each in a 3-lobed bract, in drooping clusters to 5" (MBG)
+    const len=L.hopLen||3.4, nb=L.hopBracts||6;
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3]*0.4; return {cx,cy,r,dx:Math.sin(a),dy:Math.cos(a),Lc:r*len}; };
+    const bract=(g,b)=>{ const t=(b+0.6)/nb, s=g.r*(0.7-0.28*t), side=b%2 ? 1 : -1, x=g.cx+g.dx*g.Lc*t, y=g.cy+g.dy*g.Lc*t;
+      const ang=Math.atan2(g.dy,g.dx)-side*1.0; return {x,y,s,ang,c:Math.cos(ang),sn:Math.sin(ang)}; };
+    strokePass(shade(col,-30),lwOf(0.06),i=>{ if (!seen(i)) return; const g=geo(i); ctx.moveTo(g.cx,g.cy); ctx.lineTo(g.cx+g.dx*g.Lc,g.cy+g.dy*g.Lc); });
+    for (const half of [0,1]) fillPass(half ? col : shade(col,-14),i=>{ const g=geo(i);
+      for (let b=half;b<nb;b+=2){ const q=bract(g,b), mx=q.x+q.c*q.s*0.55, my=q.y+q.sn*q.s*0.55;
+        ctx.moveTo(mx+q.c*q.s*0.6,my+q.sn*q.s*0.6); ctx.ellipse(mx,my,q.s*0.6,q.s*0.24,q.ang,0,7);
+        if (!fine(i)) continue;
+        for (const d of [-0.62,0.62]){ const u=q.ang+d, lx=q.x+Math.cos(u)*q.s*0.28, ly=q.y+Math.sin(u)*q.s*0.28;
+          ctx.moveTo(lx+Math.cos(u)*q.s*0.26,ly+Math.sin(u)*q.s*0.26); ctx.ellipse(lx,ly,q.s*0.26,q.s*0.11,u,0,7); } } });
+    fillPass(shade(col,-38),i=>{ if (!fine(i)) return; const g=geo(i), d=g.r*0.09;
+      for (let b=0;b<nb;b++){ const q=bract(g,b); ctx.moveTo(q.x+d,q.y); ctx.arc(q.x,q.y,d,0,7); } });
+  } else if (shape==='bract'){
+    // a basswood's cyme of nutlets hanging from a papery strap-shaped bract (to 5", MBG)
+    const bcol=L.bractCol||mixCol(col,'#d9d3a2',0.55);
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], rot=items[i*4+3], a=rot*0.5+(rot<0 ? -0.55 : 0.55);
+      const dx=Math.sin(a), dy=Math.cos(a), Lb=r*3, mx=cx+dx*Lb*0.38, my=cy+dy*Lb*0.38;
+      return {cx,cy,r,dx,dy,nx:-dy,ny:dx,Lb,W:r*0.42,mx,my,fx:mx+Math.sin(rot*0.2)*r*1.3,fy:my+r*1.3}; };
+    fillPass(bcol,i=>{ const g=geo(i), ex=g.cx+g.dx*g.Lb, ey=g.cy+g.dy*g.Lb, qx=g.cx+g.dx*g.Lb*0.55, qy=g.cy+g.dy*g.Lb*0.55;
+      ctx.moveTo(g.cx,g.cy); ctx.quadraticCurveTo(qx+g.nx*g.W*1.5,qy+g.ny*g.W*1.5,ex,ey); ctx.quadraticCurveTo(qx-g.nx*g.W*1.5,qy-g.ny*g.W*1.5,g.cx,g.cy); });
+    strokePass(shade(bcol,-30),lwOf(0.07),i=>{ if (!seen(i)) return; const g=geo(i); ctx.moveTo(g.mx,g.my); ctx.lineTo(g.fx,g.fy);
+      if (fine(i)){ ctx.moveTo(g.cx,g.cy); ctx.lineTo(g.cx+g.dx*g.Lb*0.9,g.cy+g.dy*g.Lb*0.9); } });
+    fillPass(col,i=>{ const g=geo(i), R=g.r*0.27;
+      for (let k=0;k<4;k++){ const t=k/4*6.283+0.4, x=g.fx+Math.cos(t)*R*1.25, y=g.fy+R*0.9+Math.sin(t)*R*0.9;
+        ctx.moveTo(x+R,y); ctx.arc(x,y,R,0,7); } });
+  } else if (shape==='capsules'){
+    /* dry capsules on the panicle that flowered: a tree lilac's loose upright
+       clusters of brown capsules, a crape myrtle's round ones in its old upright
+       panicle, a sourwood's silver-grey ones down one side of its drooping,
+       splayed sprays (MBG, all held into winter). look.capHang, capLen (in fruit
+       radii), capN (capsules a cluster), capR (a capsule's radius). */
+    const hang=!!L.capHang, len=L.capLen||3, cn=L.capN||14, cr=L.capR||0.22;
+    // stalks and capsules for cluster i: emit(x0,y0,x1,y1,qx,qy) for each stalk, cap(x,y,s) for each capsule
+    const build=(i,stalk,cap)=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], rot=items[i*4+3], R=r*cr;
+      if (hang){ const F=5, Lc=r*len, side=rot<0 ? -1 : 1;
+        for (let f=0;f<F;f++){ const u=f/(F-1), ox=side*Lc*(0.15+0.55*u), qx=cx+ox*0.75, qy=cy-Lc*0.1, ex=cx+ox, ey=cy+Lc*(0.55+0.35*(1-u));
+          stalk(cx,cy,ex,ey,qx,qy);
+          const per=Math.max(2,Math.round(cn/F)); for (let k=0;k<per;k++){ const t=0.35+0.65*(k+0.5)/per, w=1-t,
+            x=w*w*cx+2*w*t*qx+t*t*ex, y=w*w*cy+2*w*t*qy+t*t*ey; cap(x,y+R*0.9,R); } }
+        return; }
+      const a=Math.PI+rot*0.3, dx=Math.sin(a), dy=Math.cos(a), Lc=r*len, ex=cx+dx*Lc, ey=cy+dy*Lc;
+      stalk(cx,cy,ex,ey,(cx+ex)/2,(cy+ey)/2);
+      const B=4, per=Math.max(2,Math.round(cn/(B+1)));
+      for (let b=0;b<B;b++){ const t=0.18+b*0.2, side=b%2 ? 1 : -1, bl=Lc*0.42*(1-t*0.75), ang=a+side*0.95,
+          bx=cx+dx*Lc*t, by=cy+dy*Lc*t, tx=bx+Math.sin(ang)*bl, ty=by+Math.cos(ang)*bl;
+        stalk(bx,by,tx,ty,(bx+tx)/2,(by+ty)/2);
+        for (let k=0;k<per;k++){ const s=(k+1)/per; cap(bx+(tx-bx)*s,by+(ty-by)*s,R*(0.85+0.3*((k*0.53+b*0.31)%1))); } }
+      for (let k=0;k<per;k++){ const s=0.72+0.28*(k+0.5)/per; cap(cx+dx*Lc*s,cy+dy*Lc*s,R); } };
+    strokePass(shade(col,-28),lwOf(0.07),i=>{ if (!seen(i)) return; build(i,(x0,y0,x1,y1,qx,qy)=>{ ctx.moveTo(x0,y0); ctx.quadraticCurveTo(qx,qy,x1,y1); },()=>{}); });
+    fillPass(col,i=>build(i,()=>{},(x,y,R)=>{ ctx.moveTo(x+R,y); ctx.ellipse(x,y,R,R*(L.capTall||1.15),0,0,7); }));
+    fillPass(shade(col,-26),i=>{ if (!fine(i)) return; build(i,()=>{},(x,y,R)=>{ const d=R*0.32; ctx.moveTo(x+d,y+R*0.75); ctx.arc(x,y+R*0.75,d,0,7); }); });
+  } else if (shape==='cotton'){
+    // a female cottonwood's catkins of capsules split open, spilling white cotton (MBG: May in St. Louis)
+    const len=L.cotLen||3.2;
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3]*0.4; return {cx,cy,r,dx:Math.sin(a),dy:Math.cos(a),Lc:r*len}; };
+    strokePass(L.strandCol||'#7c7650',lwOf(0.08),i=>{ if (!seen(i)) return; const g=geo(i); ctx.moveTo(g.cx,g.cy); ctx.lineTo(g.cx+g.dx*g.Lc,g.cy+g.dy*g.Lc); });
+    fillPass(col,i=>{ const g=geo(i);
+      for (let k=0;k<6;k++){ const t=0.12+k*0.16, x=g.cx+g.dx*g.Lc*t, y=g.cy+g.dy*g.Lc*t;
+        for (let j=0;j<4;j++){ const u=k*2.1+j*1.7+i, R=g.r*(0.32+0.16*((j*0.37+k*0.21)%1)), ox=Math.cos(u)*g.r*0.34, oy=Math.sin(u)*g.r*0.26;
+          ctx.moveTo(x+ox+R,y+oy); ctx.ellipse(x+ox,y+oy,R,R*0.85,0,0,7); } } },0.82);
+  } else if (shape==='mulberry'){
+    // red mulberry: blackberry-like fruit to 1" long, reddish ripening dark purple (MBG); look.unripe and unripeShare
+    const un=L.unripe||null, us=un ? (L.unripeShare||0.3) : 0;
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3]*0.5;
+      return {cx,cy,r,a,mx:cx+Math.sin(a)*r*1.05,my:cy+Math.cos(a)*r*1.05,rx:r*0.5,ry:r*0.92}; };
+    const red=i=>us && ((i*0.6180339887+0.17)%1)<us;
+    strokePass(shade(col,-10),lwOf(0.08),i=>{ if (!seen(i)) return; const g=geo(i); ctx.moveTo(g.cx,g.cy); ctx.lineTo(g.mx-Math.sin(g.a)*g.ry*0.9,g.my-Math.cos(g.a)*g.ry*0.9); });
+    for (const c of us ? [col,un] : [col]){
+      const mine=i=>(c===col)!==red(i);
+      fillPass(c,i=>{ if (!mine(i)) return; const g=geo(i); ctx.moveTo(g.mx+Math.cos(-g.a)*g.rx,g.my+Math.sin(-g.a)*g.rx); ctx.ellipse(g.mx,g.my,g.rx,g.ry,-g.a,0,7); });
+      // its drupelets, a lit bead each, where they can be seen
+      fillPass(shade(c,24),i=>{ if (!mine(i) || !fine(i)) return; const g=geo(i), d=g.r*0.12, ca=Math.cos(-g.a), sa=Math.sin(-g.a);
+        for (let row=0;row<5;row++) for (let col2=0;col2<2;col2++){ const u=(col2-0.5+(row%2)*0.25)*g.rx*0.9, v=(row-2)*g.ry*0.36;
+          const x=g.mx+u*ca-v*sa, y=g.my+u*sa+v*ca; ctx.moveTo(x+d,y); ctx.arc(x,y,d,0,7); } });
+    }
+  } else if (shape==='bud'){
+    // a deciduous magnolia's winter flower bud at its twig's tip: tan and fuzzy, about
+    // 1/2" (star magnolia), silky, under 1" (saucer; both NC State). rot is the twig's direction.
+    const geo=i=>{ const cx=items[i*4], cy=items[i*4+1], r=items[i*4+2], a=items[i*4+3], dx=Math.cos(a), dy=Math.sin(a);
+      return {cx,cy,r,dx,dy,nx:-dy,ny:dx,Lb:r*1.6,W:r*0.5}; };
+    fillPass(col,i=>{ const g=geo(i), ex=g.cx+g.dx*g.Lb, ey=g.cy+g.dy*g.Lb, mx=g.cx+g.dx*g.Lb*0.38, my=g.cy+g.dy*g.Lb*0.38;
+      ctx.moveTo(g.cx+g.nx*g.W*0.5,g.cy+g.ny*g.W*0.5); ctx.quadraticCurveTo(mx+g.nx*g.W*1.5,my+g.ny*g.W*1.5,ex,ey);
+      ctx.quadraticCurveTo(mx-g.nx*g.W*1.5,my-g.ny*g.W*1.5,g.cx-g.nx*g.W*0.5,g.cy-g.ny*g.W*0.5); ctx.closePath(); });
+    fillPass(shade(col,30),i=>{ if (!seen(i)) return; const g=geo(i), s=(g.nx*LIT.x+g.ny*LIT.y)<0 ? -1 : 1, mx=g.cx+g.dx*g.Lb*0.4, my=g.cy+g.dy*g.Lb*0.4;
+      ctx.moveTo(mx+g.nx*g.W*0.55*s+g.dx*g.Lb*0.25,my+g.ny*g.W*0.55*s+g.dy*g.Lb*0.25);
+      ctx.ellipse(mx+g.nx*g.W*0.55*s,my+g.ny*g.W*0.55*s,g.Lb*0.25,g.W*0.28,Math.atan2(g.dy,g.dx),0,7); });
   }
   ctx.restore();
 }
@@ -8507,6 +8710,7 @@ const TB_MAX=TREE_BITS.FLORETS, TB_FLORETS=360;
               peach, apricot, almond, flowering apricot, European plum, redbud
      'umbel'  clusters on thin stalks from one point, hanging a little: the
               cherries, American and Japanese plum (look.stalkCol, the stalks)
+     'dangle' the same hanging straight down on long stalks: sugar maple (0.9.239)
    With none, a site is a round truss near the twig's tip, as before. A floret
    spends the same random numbers whichever, so only where it lands changes.
    Kevin approved it from a sample (Dec 2026). */
@@ -8523,26 +8727,261 @@ const TB_SHAPES={
   star:{rings:[[4,0.78,0.58,0.56,0,0]], eye:[0.3,1,null]},
   cup:{rings:[[4,0.78,0.58,0.76,0,0]], eye:[0.3,1,null]},
 };
+/* Racemes, panicles and catkins (0.9.239; the tree audit's cause 3). They were
+   chains and columns of the cluster's lit balls. A tree names its flower
+   cluster's form (look.bloomForm) and the form says which way it points, how
+   long and wide it is, and what its flowers are:
+     dir   'up' a candle or plume, 'hang' a raceme or catkin, 'splay' spikes
+           fanned up and out and arching over (a chestnut's catkins), 'fingers'
+           slender sprays spread to one side and drooping (sourwood)
+     n     spikes a site, fanned by `fan` radians
+     len   its length and w its half-width, in floret radii (fr)
+     prof  'cone' widest at its base, 'taper' widest where it starts and narrow
+           at its end, 'cyl' even, 'end' a cyme gathered at the end of a stalk
+     fl    'dot' a floret, 'urn' a hanging bell with a dark mouth, 'ruffle' a
+           crimped flower, 'strap' a fringe petal (stroked)
+     per   flowers a spike; fr their size, in the tree's floret radii
+     core  a darker body under the flowers, so a spike reads as one thing;
+     stem  its stalk drawn (sourwood's sprays, strawberry tree's panicles);
+     bract a pale strap bract the cluster hangs from (basswood)
+   A record may override len, n and per (formLen, formN, formPer), and colour
+   the core (coreCol: a loquat's rust-woolly panicle) or the stalks (stalkCol).
+   Each spike's flowers come from a stream of their own, so a site keeps its
+   place in the crown as the bloom rises. Everything is batched for the whole
+   tree: one fill a tone for the cores, the flowers and the mouths, one stroke
+   for the stalks and one a tone for fringe petals. */
+const TB_FORMS={
+  wisteria:{dir:'hang', n:1, len:6.5, w:0.85, prof:'taper', fl:'dot', per:24, fr:0.55, core:1},
+  fringe:{dir:'hang', n:3, fan:0.7, len:3.4, w:0.75, prof:'cyl', fl:'strap', per:9, fr:0.55},
+  fingers:{dir:'fingers', n:5, len:4.4, w:0.3, prof:'cyl', fl:'urn', per:8, fr:0.42, stem:1},
+  bractCyme:{dir:'hang', n:1, len:2, w:1.15, prof:'end', fl:'dot', per:8, fr:0.55, stem:1, bract:1},
+  tassel:{dir:'hang', n:1, fan:0.5, len:4.6, w:0.24, prof:'cyl', fl:'dot', per:14, fr:0.34, core:1},
+  catkinUp:{dir:'splay', n:4, fan:1.8, len:6, w:0.26, prof:'cyl', fl:'dot', per:6, fr:0.5, core:1},
+  urns:{dir:'hang', n:1, len:2.2, w:0.8, prof:'taper', fl:'urn', per:8, fr:0.55, stem:1},
+  candle:{dir:'up', n:1, len:4.4, w:0.85, prof:'cone', fl:'dot', per:18, fr:0.5, core:1},
+  plume:{dir:'up', n:1, len:5.4, w:1.35, prof:'cone', fl:'dot', per:32, fr:0.46, core:1},
+  crepe:{dir:'up', n:1, len:5, w:1.25, prof:'cone', fl:'ruffle', per:18, fr:0.62, core:1},
+};
+const TB_FL={dot:0, urn:1, ruffle:2, strap:3};
+// a spike: x0,y0, control, end, half-width, tone, kind of profile
+const TBF_SP=new Float64Array(1600*8), _tbK=new Uint8Array(TB_MAX), _tbA=new Float64Array(TB_MAX);
+const tbProf=(p,t)=>p==='cone' ? 1-0.82*t : p==='taper' ? 1-0.7*Math.pow(t,1.2) : p==='end' ? 0.25+0.75*t : 0.6+0.4*Math.sin(Math.PI*t);
+function tbQuad(o,t){ const u=1-t, x=u*u*TBF_SP[o]+2*u*t*TBF_SP[o+2]+t*t*TBF_SP[o+4], y=u*u*TBF_SP[o+1]+2*u*t*TBF_SP[o+3]+t*t*TBF_SP[o+5];
+  let dx=2*u*(TBF_SP[o+2]-TBF_SP[o])+2*t*(TBF_SP[o+4]-TBF_SP[o+2]), dy=2*u*(TBF_SP[o+3]-TBF_SP[o+1])+2*t*(TBF_SP[o+5]-TBF_SP[o+3]);
+  const l=Math.sqrt(dx*dx+dy*dy)||1; return [x,y,dx/l,dy/l]; }
+/* Lay one site's spikes and their flowers: spikes into TBF_SP from `ns`, flowers
+   into the _tb arrays from `nF`; returns [ns, nF]. */
+function tbFormSite(F,L,px,py,lean,b,fr,len,side,frnd,ns,nF,crown){
+  const nSp=Math.max(1,Math.round(L.formN||F.n)), per=Math.max(1,Math.round(L.formPer||F.per)), W=fr*F.w, kind=TB_FL[F.fl]||0;
+  for (let s=0;s<nSp && ns<1600;s++){
+    const f=nSp>1 ? s/(nSp-1)-0.5 : 0, r1=frnd(), r2=frnd();
+    let Lsp=len*(0.82+0.3*r1), ang, qa, droop=0;
+    if (F.dir==='up'){ ang=-Math.PI/2+lean*0.45+(r2-0.5)*0.35+f*(F.fan||0); qa=ang; }
+    else if (F.dir==='splay'){ ang=-Math.PI/2+f*(F.fan||2)+(r2-0.5)*0.3; qa=ang; droop=0.38; }
+    else if (F.dir==='fingers'){ const a0=0.15+0.9*(f+0.5)+(r2-0.5)*0.2; ang=side>0 ? a0 : Math.PI-a0; qa=ang; droop=0.42; }
+    else { ang=Math.PI/2+lean*0.25+(r2-0.5)*0.3+f*(F.fan||0); qa=ang+side*0.18;
+      // a hanging cluster stops short of the ground, which a young tree's low twigs are near
+      Lsp=Math.min(Lsp,Math.max(fr*1.2,-py-fr*2)); }
+    let x0=px, y0=py;
+    if (F.bract){ // the cluster's stalk leaves its bract part way along
+      const ba=(side>0 ? 0.55 : Math.PI-0.55)+(r2-0.5)*0.3; x0=px+Math.cos(ba)*fr*1.1; y0=py+Math.sin(ba)*fr*1.1; }
+    // inside the crown, as the rest of the blossom is: a spike that would leave it is
+    // shorter, never bent (bent toward the middle, a candle at the crown's edge lay down)
+    const top=crown.yMid-(crown.half||1)*1.05;
+    let k=1, qx, qy, x1, y1;
+    for (let it=0;it<5;it++){
+      qx=x0+Math.cos(qa)*Lsp*0.55*k; qy=y0+Math.sin(qa)*Lsp*0.55*k;
+      x1=x0+Math.cos(ang)*Lsp*k; y1=y0+(Math.sin(ang)+droop)*Lsp*k;
+      if (Math.abs(x1)<=crown.hw(y1)+fr && y1>=top) break;
+      k*=0.72; }
+    const o=ns*8; TBF_SP[o]=x0; TBF_SP[o+1]=y0; TBF_SP[o+2]=qx; TBF_SP[o+3]=qy; TBF_SP[o+4]=x1; TBF_SP[o+5]=y1; TBF_SP[o+6]=W; TBF_SP[o+7]=b; ns++;
+    for (let j=0;j<per;j++){
+      const v1=frnd(), v2=frnd(), v3=frnd();
+      if (nF>=TB_MAX) continue;
+      let t=F.prof==='end' ? 0.72+0.28*v3 : (j+0.35+0.3*v3)/per;
+      const [x,y,tx,ty]=tbQuad(o,t), nx=-ty, ny=tx, w=W*tbProf(F.prof,t);
+      // flowers down a sourwood's spray hang from its underside
+      let off=(v1-0.5)*2*w; if (kind===TB_FL.urn && F.dir==='fingers'){ off=Math.abs(off)*(ny>0 ? 1 : -1); }
+      if (F.prof==='end'){ const a=v1*6.283; _tbX[nF]=x+Math.cos(a)*w*Math.sqrt(v2); _tbY[nF]=y+Math.sin(a)*w*0.8*Math.sqrt(v2)+w*0.4; }
+      else { _tbX[nF]=x+nx*off; _tbY[nF]=y+ny*off; }
+      const lit=(nx*LIT.x+ny*LIT.y)*off;
+      _tbR[nF]=fr*F.fr*(0.85+0.3*v2)*(F.prof==='cone' ? 1-0.35*t : 1); _tbS[nF]=kind===TB_FL.urn ? 1.3 : 0.86;
+      _tbB[nF]=Math.max(0,Math.min(2,b+(lit>w*0.25 ? 1 : lit<-w*0.35 ? -1 : 0))); _tbK[nF]=kind; _tbA[nF]=(v3-0.5)*0.9;
+      nF++;
+    }
+  }
+  return [ns,nF];
+}
+/* Draw what tbFormSite laid out, for the whole tree. */
+function drawTreeForms(ctx,L,S,col,F,fr,nF,ns){
+  ctx.save(); ctx.lineCap='round';
+  if (F.bract){ // the pale strap bracts, down and out from each site
+    ctx.fillStyle=L.bractCol||mixCol(col,'#b8c27a',0.55); ctx.beginPath();
+    for (let s=0;s<ns;s++){ const o=s*8, x=TBF_SP[o], y=TBF_SP[o+1], dx=x-TBF_SP[o+4]>0 ? -1 : 1;
+      const ex=x+dx*fr*1.9, ey=y+fr*1.6, mx=(x+ex)/2-dx*fr*0.1, my=(y+ey)/2;
+      ctx.moveTo(x-dx*fr*0.8,y-fr*0.6); ctx.quadraticCurveTo(mx+fr*0.5,my-fr*0.5,ex,ey); ctx.quadraticCurveTo(mx-fr*0.5,my+fr*0.5,x-dx*fr*0.8,y-fr*0.6); }
+    ctx.fill(); }
+  if (F.stem){ ctx.strokeStyle=L.stalkCol||mixCol(col,'#7d8a55',0.55); ctx.lineWidth=Math.max(0.35,fr*0.12); ctx.beginPath();
+    for (let s=0;s<ns;s++){ const o=s*8; ctx.moveTo(TBF_SP[o],TBF_SP[o+1]); ctx.quadraticCurveTo(TBF_SP[o+2],TBF_SP[o+3],TBF_SP[o+4],TBF_SP[o+5]); }
+    ctx.stroke(); }
+  if (F.core){ // the body under the flowers, a little narrower than they spread
+    ctx.fillStyle=L.coreCol||shade(col,-26); ctx.beginPath();
+    for (let s=0;s<ns;s++){ const o=s*8, W=TBF_SP[o+6]*0.72;
+      for (let k=0;k<=6;k++){ const t=k/6, [x,y,tx,ty]=tbQuad(o,t), w=W*tbProf(F.prof,t); k ? ctx.lineTo(x-ty*w,y+tx*w) : ctx.moveTo(x-ty*w,y+tx*w); }
+      for (let k=6;k>=0;k--){ const t=k/6, [x,y,tx,ty]=tbQuad(o,t), w=W*tbProf(F.prof,t)*(k===6 ? 0.4 : 1); ctx.lineTo(x+ty*w,y-tx*w); }
+      ctx.closePath(); }
+    ctx.fill(); }
+  if (F.fl==='strap'){ // a fringetree's petals, each a stroke hanging from its place
+    for (let b=0;b<3;b++){ ctx.strokeStyle=shade(col,TB_DROP[b]+6); ctx.lineWidth=Math.max(0.35,fr*F.fr*0.34); ctx.beginPath();
+      for (let i=0;i<nF;i++){ if (_tbB[i]!==b) continue; const r=_tbR[i], a=Math.PI/2+_tbA[i];
+        ctx.moveTo(_tbX[i],_tbY[i]); ctx.lineTo(_tbX[i]+Math.cos(a)*r*2.3,_tbY[i]+Math.sin(a)*r*2.3); }
+      ctx.stroke(); }
+    ctx.restore(); return; }
+  for (let b=0;b<3;b++){ ctx.fillStyle=shade(col,TB_DROP[b]+4); ctx.beginPath();
+    for (let i=0;i<nF;i++){ if (_tbB[i]!==b) continue; const r=_tbR[i], q=r*_tbS[i];
+      ctx.moveTo(_tbX[i]+r,_tbY[i]); ctx.ellipse(_tbX[i],_tbY[i],r,q,0,0,7); }
+    ctx.fill(); }
+  if (F.fl==='urn'){ // the bell's mouth, at its foot
+    ctx.fillStyle=L.mouthCol||shade(col,-34); ctx.beginPath();
+    for (let i=0;i<nF;i++){ const r=_tbR[i], x=_tbX[i], y=_tbY[i]+r*_tbS[i]*0.78; if (r<0.9) continue; ctx.moveTo(x+r*0.42,y); ctx.ellipse(x,y,r*0.42,r*0.2,0,0,7); }
+    ctx.fill(); }
+  else if (F.fl==='ruffle'){ // a crimped petal's lit fold
+    ctx.fillStyle=shade(col,18); ctx.beginPath();
+    for (let i=0;i<nF;i++){ if (_tbB[i]===0) continue; const r=_tbR[i]*0.55, x=_tbX[i]+LIT.x*_tbR[i]*0.35+Math.cos(_tbA[i]*3)*r*0.4, y=_tbY[i]+LIT.y*_tbR[i]*0.3;
+      ctx.moveTo(x+r,y); ctx.ellipse(x,y,r,r*0.6,0,0,7); }
+    ctx.fill(); }
+  else { // a lit floret on the light side
+    ctx.fillStyle=shade(col,TB_LIFT[2]); ctx.beginPath();
+    for (let i=0;i<nF;i++){ if (_tbB[i]!==2 || _tbR[i]<1.15) continue; const r=_tbR[i], hr=r*0.5, hx=_tbX[i]+LIT.x*r*0.34, hy=_tbY[i]+LIT.y*r*_tbS[i]*0.34;
+      ctx.moveTo(hx+hr,hy); ctx.ellipse(hx,hy,hr,hr*_tbS[i],0,0,7); }
+    ctx.fill(); }
+  ctx.restore();
+}
+/* The named tree flowers (0.9.239; the tree audit's cause 4). One flat star
+   with a gold eye stood for five magnolias, a flat cross for the tuliptree, an
+   upturned flowerpot for the pomegranate and desert willow, a plus sign for the
+   dogwood. Each is drawn as the flower it is, batched a tone at a time:
+     strapStar  star magnolia: 12-18 narrow strap tepals round a small centre
+     bowl       southern magnolia: a broad bowl of thick overlapping petals
+     cupMag     sweetbay: a small cupped flower
+     bracts     dogwood: four broad bracts, each notched at its tip
+     goblet     saucer and yulan magnolia: an upright goblet, the inside of the
+                far tepals showing at its mouth (look.innerCol), a darker base
+                outside (look.baseCol: saucer's purple-pink)
+     tulip      tuliptree: an upright cup with the orange band (the season's eye)
+     calyx      pomegranate: crumpled petals from a fleshy calyx with pointed lobes
+     lipped     desert willow: a ruffled, two-lipped trumpet, its throat marked
+     nodCup     pawpaw: a nodding six-petalled cup
+   They keep the size and count named flowers had (0.9.229, Kevin's choice): drawn at
+   the blossom's smaller size and more of them, a dogwood's and a star magnolia's
+   bloom went to specks. TB_SHAPE_SMALL would name a shape that takes the smaller
+   size; none does. */
+const TB_SHAPE_SMALL={};
+Object.assign(TB_SHAPES,{
+  strapStar:{rings:[[13,0.5,0.56,0.2,0,0],[7,0.28,0.42,0.24,0.24,7]], eye:[0.16,1,'#cfc47a']},
+  bowl:{rings:[[6,0.34,0.62,0.66,0,-6],[3,0.18,0.48,0.66,Math.PI/6,8]], eye:[0.22,1.35,'#d9c27a']},
+  cupMag:{rings:[[6,0.28,0.5,0.74,0,-4],[3,0.14,0.4,0.74,Math.PI/6,8]], eye:[0.2,1.3,null]},
+  bracts:{rings:[[4,0.42,0.56,0.8,Math.PI/4,0]], eye:[0.18,1,'#9fae5c'], notch:'#9c5050'},
+});
+const TB_SHAPE_PAINT={
+  goblet:(ctx,L,S,col,fr,n,sx,sy,sb,sa)=>tbCupPaint(ctx,L,S,col,fr,n,sx,sy,sb,sa,0.36,L.baseCol||null,L.innerCol||shade(col,32)),
+  tulip:(ctx,L,S,col,fr,n,sx,sy,sb,sa)=>tbCupPaint(ctx,L,S,col,fr,n,sx,sy,sb,sa,0.55,S.eye||null,shade(col,26),true),
+  calyx:(ctx,L,S,col,fr,n,sx,sy,sb,sa)=>{
+    for (let b=0;b<3;b++){
+      // the calyx: a fleshy vase, its pointed lobes standing round the rim
+      ctx.fillStyle=shade(L.calyxCol||shade(col,-32),TB_DROP[b]+6); ctx.beginPath();
+      for (let i=0;i<n;i++){ if (sb[i]!==b) continue; const x=sx[i], y=sy[i];
+        ctx.moveTo(x-fr*0.16,y); ctx.lineTo(x-fr*0.34,y-fr*0.62);
+        for (let k=0;k<5;k++){ const u=-0.36+k*0.18; ctx.lineTo(x+fr*(u-0.05),y-fr*0.72); ctx.lineTo(x+fr*u,y-fr*0.92); ctx.lineTo(x+fr*(u+0.05),y-fr*0.72); }
+        ctx.lineTo(x+fr*0.34,y-fr*0.62); ctx.lineTo(x+fr*0.16,y); ctx.closePath(); }
+      ctx.fill();
+      // the crumpled petals over its mouth
+      ctx.fillStyle=shade(col,TB_DROP[b]+14); ctx.beginPath();
+      for (let i=0;i<n;i++){ if (sb[i]!==b) continue; const x=sx[i], y=sy[i]-fr*0.82, t=(sa[i]-0.5)*0.4;
+        for (let p=0;p<5;p++){ const a=-Math.PI/2+(p/4-0.5)*2.5+t, px=x+Math.cos(a)*fr*0.4, py=y+Math.sin(a)*fr*0.34;
+          ctx.moveTo(px+Math.cos(a)*fr*0.38,py+Math.sin(a)*fr*0.38); ctx.ellipse(px,py,fr*0.38,fr*0.27,a,0,7); } }
+      ctx.fill(); }
+  },
+  lipped:(ctx,L,S,col,fr,n,sx,sy,sb,sa)=>{
+    const dirOf=i=>sa[i]<0.5 ? -1 : 1;
+    for (let b=0;b<3;b++){
+      // the tube, then the flared mouth: two small upper lobes and three broad lower ones
+      ctx.fillStyle=shade(col,TB_DROP[b]-6); ctx.beginPath();
+      for (let i=0;i<n;i++){ if (sb[i]!==b) continue; const d=dirOf(i), x=sx[i]+d*fr*0.32, y=sy[i]-fr*0.3;
+        ctx.moveTo(x+fr*0.42,y); ctx.ellipse(x,y,fr*0.42,fr*0.15,-d*0.75,0,7); }
+      ctx.fill();
+      ctx.fillStyle=shade(col,TB_DROP[b]+8); ctx.beginPath();
+      for (let i=0;i<n;i++){ if (sb[i]!==b) continue; const d=dirOf(i), mx=sx[i]+d*fr*0.72, my=sy[i]-fr*0.68;
+        for (const [ox,oy,r] of [[-0.18,-0.22,0.2],[0.12,-0.26,0.2],[-0.3,0.08,0.26],[0.02,0.16,0.27],[0.3,0.02,0.25]]){
+          const x=mx+d*ox*fr, y=my+oy*fr; ctx.moveTo(x+r*fr,y); ctx.ellipse(x,y,r*fr,r*fr*0.82,0,0,7); } }
+      ctx.fill(); }
+    // the marked throat
+    ctx.fillStyle=L.throatCol||S.eye||shade(col,-34); ctx.beginPath();
+    for (let i=0;i<n;i++){ const d=dirOf(i), x=sx[i]+d*fr*0.7, y=sy[i]-fr*0.66; ctx.moveTo(x+fr*0.13,y); ctx.ellipse(x,y,fr*0.13,fr*0.09,0,0,7); }
+    ctx.fill();
+  },
+  nodCup:(ctx,L,S,col,fr,n,sx,sy,sb,sa)=>{
+    ctx.strokeStyle=shade(col,-30); ctx.lineWidth=Math.max(0.3,fr*0.08); ctx.beginPath();
+    for (let i=0;i<n;i++){ ctx.moveTo(sx[i],sy[i]); ctx.lineTo(sx[i],sy[i]+fr*0.45); } ctx.stroke();
+    for (let b=0;b<3;b++){ ctx.fillStyle=shade(col,TB_DROP[b]+6); ctx.beginPath();
+      for (let i=0;i<n;i++){ if (sb[i]!==b) continue; const x=sx[i], y=sy[i]+fr*0.95;
+        for (const [ox,oy,rx,ry,t] of [[-0.28,-0.04,0.27,0.46,0.42],[0.28,-0.04,0.27,0.46,-0.42],[0,0,0.3,0.5,0]]){
+          ctx.moveTo(x+ox*fr+rx*fr,y+oy*fr); ctx.ellipse(x+ox*fr,y+oy*fr,rx*fr,ry*fr,t,0,7); } }
+      ctx.fill(); }
+    ctx.fillStyle=shade(col,-34); ctx.beginPath();
+    for (let i=0;i<n;i++){ const x=sx[i], y=sy[i]+fr*1.38; ctx.moveTo(x+fr*0.36,y); ctx.ellipse(x,y,fr*0.36,fr*0.12,0,0,7); }
+    ctx.fill();
+  },
+};
+/* An upright cup or goblet seen a little from above: the two far tepals, the
+   lit inside of the mouth between them, the near tepal over that, and a band
+   of colour round the base (saucer magnolia's purple, tuliptree's orange). */
+function tbCupPaint(ctx,L,S,col,fr,n,sx,sy,sb,sa,open,band,inner,flare){
+  for (let b=0;b<3;b++){
+    ctx.fillStyle=shade(col,TB_DROP[b]-2); ctx.beginPath();
+    for (let i=0;i<n;i++){ if (sb[i]!==b) continue; const x=sx[i], y=sy[i];
+      for (const d of [-1,1]){ const cx=x+d*fr*(0.3+open*0.18), cy=y-fr*(flare ? 0.66 : 0.8), t=d*(0.3+open*0.4);
+        ctx.moveTo(cx+fr*0.34,cy); ctx.ellipse(cx,cy,fr*0.34,fr*(flare ? 0.62 : 0.82),t,0,7); } }
+    ctx.fill();
+    ctx.fillStyle=shade(inner,TB_DROP[b]+4); ctx.beginPath();
+    for (let i=0;i<n;i++){ if (sb[i]!==b) continue; const x=sx[i], y=sy[i]-fr*(flare ? 1.15 : 1.42), w=fr*(0.42+open*0.3);
+      ctx.moveTo(x+w,y); ctx.ellipse(x,y,w,fr*0.17,0,0,7); }
+    ctx.fill();
+    ctx.fillStyle=shade(col,TB_DROP[b]+6); ctx.beginPath();
+    for (let i=0;i<n;i++){ if (sb[i]!==b) continue; const x=sx[i], y=sy[i]-fr*(flare ? 0.58 : 0.68);
+      ctx.moveTo(x+fr*0.4,y); ctx.ellipse(x,y,fr*0.4,fr*(flare ? 0.56 : 0.72),0,0,7); }
+    ctx.fill(); }
+  if (band){ ctx.fillStyle=band; ctx.beginPath();
+    for (let i=0;i<n;i++){ const x=sx[i], y=sy[i]-fr*(flare ? 0.36 : 0.3); ctx.moveTo(x+fr*0.4,y); ctx.ellipse(x,y,fr*0.4,fr*(flare ? 0.2 : 0.3),0,0,7); }
+    ctx.fill(); }
+  // the light down the near tepal
+  ctx.fillStyle=shade(col,22); ctx.beginPath();
+  for (let i=0;i<n;i++){ if (sb[i]===0) continue; const x=sx[i]+LIT.x*fr*0.16, y=sy[i]-fr*(flare ? 0.72 : 0.86);
+    ctx.moveTo(x+fr*0.1,y); ctx.ellipse(x,y,fr*0.1,fr*0.36,0,0,7); }
+  ctx.fill();
+}
 function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed){
   const col=S.bloom, style=L.bloomStyle||'cluster', shape=L.flowerShape, N=tips.length;
   if (!N) return;
-  const tb=shape ? {fs:vs,g:1} : treeBitScale(vs), fr=(L.flowerSize||1.8)*tb.fs;
+  const tb=shape && !TB_SHAPE_SMALL[shape] ? {fs:vs,g:1} : treeBitScale(vs), fr=(L.flowerSize||1.8)*tb.fs;
   const arr=!shape && style==='cluster' ? L.bloomArrange||null : null;
+  const form=!shape && L.bloomForm ? TB_FORMS[L.bloomForm]||null : null;
+  const kf=form ? Math.max(1,Math.round(L.formN||form.n))*Math.max(1,Math.round(L.formPer||form.per)) : 0;
   const k=shape ? 1 : Math.max(1,Math.min(12,Math.round(L.flowerCluster||(arr==='along'?2:arr==='umbel'?4:style==='cluster'?6:style==='catkin'?6:8))));
   // a site's footprint: a truss of florets with sky between them; the long
   // styles are about two florets wide
-  const rcl=shape ? fr*1.4 : style==='cluster' ? fr*0.9*Math.sqrt(k) : fr*2.4;
-  const len=style==='panicle' ? fr*(3.8+k*0.32) : style==='pendantRaceme' ? fr*(3.4+k*0.4) : fr*4.6;
+  const rcl=shape ? fr*1.4 : form ? fr*(form.dir==='up'||form.dir==='hang' ? 2.4 : 3.2) : style==='cluster' ? fr*0.9*Math.sqrt(k) : fr*2.4;
+  const len=form ? fr*(L.formLen||form.len) : style==='panicle' ? fr*(3.8+k*0.32) : style==='pendantRaceme' ? fr*(3.4+k*0.4) : fr*4.6;
   const dens=(L.flowerN||(S.fol?10:14))/30;
   // capped at TB_FLORETS a tree, at the size florets had before 0.9.228: the
   // big nut and shade trees asked for up to 1400, which bought nothing at
   // garden scale but 7ms a bake. The cap rises by g as the florets shrink
   // (TREE_BITS), so a capped tree keeps the colour it had. A named
   // flowerShape is a dozen fills a flower, so it stops at 24.
-  const full=Math.max(2,Math.min(shape ? 24 : Math.floor(Math.min(TREE_BITS.FLORETS,TB_FLORETS*tb.g)/k),Math.round(dens*0.6*crown.area/(Math.PI*rcl*rcl))));
+  const full=Math.max(2,Math.min(shape ? (TB_SHAPE_SMALL[shape] ? Math.min(240,Math.round(24*tb.g)) : 24) : Math.floor(Math.min(TREE_BITS.FLORETS,TB_FLORETS*tb.g)/(form ? kf : k)),Math.round(dens*0.6*crown.area/(Math.PI*rcl*rcl))));
   const nS=Math.max(1,Math.min(full,Math.round(full*blv)));
   const brnd=mulberry((seed^0xb1055)>>>0), W=crown.W||1, half=crown.half||1, rc=crown.rc;
-  let nF=0, nSt=0;
+  let nF=0, nSt=0, nSp=0;
   const sx=new Float64Array(nS), sy=new Float64Array(nS), sb=new Uint8Array(nS), sa=new Float64Array(nS),
     ux=new Float64Array(nS), uy=new Float64Array(nS), on=new Uint8Array(nS);
   for (let i=0;i<nS;i++){
@@ -8562,13 +9001,17 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
       const cx=t[0]+(t[0]-t[2])*0.12, cy=t[1]+(t[1]-t[3])*0.12, a=u2*6.283, r=rc*0.8*Math.sqrt(u3);
       px=cx+Math.cos(a)*r; py=cy+Math.sin(a)*r*0.6-rc*0.25; ux[i]=1; uy[i]=0;
     }
-    // inside the crown, as its clumps are: the sprite box is cut to that outline
+    // inside the crown, as its clumps are: the sprite box is cut to that outline. A
+    // form tree's site is drawn in toward the crown's middle (pushed along x alone,
+    // the sites by the narrow top all landed on one line, a white column up the apex)
+    if (form) for (let it=0;it<6 && Math.abs(px)>Math.max(0,crown.hw(py)+fr-rcl*1.35);it++){ px*=0.82; py=crown.yMid+(py-crown.yMid)*0.82; }
     const lim=Math.max(0,crown.hw(py)+fr-rcl*1.35);
     if (Math.abs(px)>lim) px=Math.sign(px)*lim;
     const g=(px/W)*LIT.x+((py-crown.yMid)/half)*LIT.y+(u5-0.5)*0.7;
     sx[i]=px; sy[i]=py; sb[i]=g<-0.22 ? 0 : g<0.22 ? 1 : 2; sa[i]=u6;
     // its florets, drawn from the stream right after it, so each site owns a
     // fixed run of it and a rising bloom adds sites without moving any floret
+    if (form){ [nSp,nF]=tbFormSite(form,L,px,py,px/W,sb[i],fr,len,u6<0.5 ? -1 : 1,mulberry(((seed^0x5b1e)+i*7919)>>>0),nSp,nF,crown); continue; }
     if (shape || style==='catkin') continue;
     const side=u6<0.5 ? -1 : 1;
     // a hanging chain stops short of the ground, which a young tree's low twigs are near
@@ -8587,6 +9030,11 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
           // side by side down the twig, close against it
           const p=(j-(k-1)/2)*fr*1.7+(v1-0.5)*fr*0.4, q=(v2-0.5)*fr*1.1;
           x=ux[i]*p-uy[i]*q; y=uy[i]*p+ux[i]*q;
+        } else if (arr==='dangle'){
+          // a sugar maple's: hanging on long thin stalks from one point (0.9.239)
+          const ang=(k>1 ? j/(k-1)-0.5 : 0)*0.9+(v1-0.5)*0.4, lp=fr*(2.2+1.4*v2);
+          x=Math.sin(ang)*lp; y=Math.cos(ang)*lp;
+          if (nSt<TB_STALK.length){ TB_STALK[nSt++]=px; TB_STALK[nSt++]=py; TB_STALK[nSt++]=px+x*0.9; TB_STALK[nSt++]=py+y*0.9; }
         } else if (arr==='umbel'){
           // fanned on stalks from one point, hanging a little
           const ang=(k>1 ? j/(k-1)-0.5 : 0)*2.2+(v1-0.5)*0.5, lp=fr*(1.4+0.7*v2);
@@ -8610,8 +9058,8 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
   if (bare>0.05){
     // a sparse bloomer's twigs are far apart, so its wash is fainter or it reads as discs
     const a=0.12*bare*Math.min(1,blv*1.4)*Math.min(1,0.4+0.6*dens);
-    const dy=style==='panicle' ? -len*0.45 : style==='cluster' ? 0 : len*0.45;
-    const ry0=style==='cluster' ? rcl*1.6 : Math.max(rcl*1.5,len*0.7);
+    const dy=form ? (form.dir==='up' ? -len*0.45 : form.dir==='splay' ? -len*0.2 : len*0.4) : style==='panicle' ? -len*0.45 : style==='cluster' ? 0 : len*0.45;
+    const ry0=style==='cluster' && !form ? rcl*1.6 : Math.max(rcl*1.5,len*0.7);
     ctx.save(); ctx.fillStyle=col;
     for (const m of [1.3,0.85]){
       ctx.globalAlpha=a; ctx.beginPath();
@@ -8627,8 +9075,10 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
     }
     ctx.restore();
   }
+  if (form){ drawTreeForms(ctx,L,S,col,form,fr,nF,nSp); return; }
   if (shape){
-    const T=TB_SHAPES[shape];
+    const T=TB_SHAPES[shape], Pn=TB_SHAPE_PAINT[shape];
+    if (Pn){ Pn(ctx,L,S,col,fr,nS,sx,sy,sb,sa); return; }
     if (!T){
       for (let b=0;b<3;b++) for (let i=0;i<nS;i++) if (sb[i]===b)
         drawShrubFlower(ctx,sx[i],sy[i],fr,shade(col,TB_DROP[b]+6),shape,null,(sa[i]-0.5)*0.5,S.eye,L.flowerPetals);
@@ -8645,6 +9095,12 @@ function drawTreeBlossom(ctx, L, S, crown, tips, alongLimb, blv, vs, bare, seed)
       }
       ctx.fill();
     }
+    if (T.notch){ // a dogwood bract's notched tip
+      ctx.fillStyle=L.notchCol||T.notch; ctx.beginPath();
+      for (let i=0;i<nS;i++) for (const [n,rr,pr,sq,turn] of T.rings) for (let p=0;p<n;p++){
+        const a=(sa[i]-0.5)*0.5+p/n*Math.PI*2+turn, x=sx[i]+Math.cos(a)*(rr+pr*0.86)*fr, y=sy[i]+Math.sin(a)*(rr*0.72+pr*0.86)*fr;
+        ctx.moveTo(x+fr*0.1,y); ctx.ellipse(x,y,fr*0.1,fr*0.065,a,0,7); }
+      ctx.fill(); }
     const [er,esq,ecol]=T.eye;
     ctx.fillStyle=S.eye||ecol||shade(col,20); ctx.beginPath();
     for (let i=0;i<nS;i++){ ctx.moveTo(sx[i]+er*fr,sy[i]); ctx.ellipse(sx[i],sy[i],er*fr,er*fr*esq,0,0,7); }
@@ -17540,28 +17996,31 @@ function drawPlant(ctx, x, y, key, growth, season, seed, sway, variant, bloomLvl
          maple is not in samaras under its own flowers. Every fruit spends its
          random numbers whether drawn or not, so none moves as the share grows. */
       const fFrom=heldT ? Math.ceil(seeds*(heldT.from ? blv : 0)) : 0, fCol=heldT ? heldT.col : S.seed;
-      if (L.fruitShape){
+      const fShape=(season==='Winter' && L.winterFruit) || L.fruitShape;
+      if (fShape){
         /* Fruit must not jump when bloom rises or fades, so it gets its own RNG
            stream instead of inheriting however many draws the flower pass used.
            seedN remains the total glyph budget; fruitCluster only packs that
            budget into bunches, so orchard trees remain cheap enough to sprite. */
-        const frnd=mulberry(seed+0x6f72), bunch=Math.max(1,Math.min(4,Math.round(L.fruitCluster||1)));
+        const atTip=TREE_FRUIT_TIP[fShape], frnd=mulberry(seed+0x6f72), bunch=fShape==='bud' ? 1 : Math.max(1,Math.min(4,Math.round(L.fruitCluster||1)));
         const sites=[];
         for (let i=0;i<Math.ceil(seeds/bunch);i++){
-          const [tx2,ty2]=tips[i%tips.length], f=0.50+frnd()*0.45;
-          sites.push(alongLimb(tx2,ty2,f,tips[i%tips.length]));
+          const tp=tips[i%tips.length], [tx2,ty2]=tp, f=atTip ? 0.97+frnd()*0.03 : 0.50+frnd()*0.45, s=alongLimb(tx2,ty2,f,tp);
+          // a bud points the way its twig grows
+          if (fShape==='bud'){ const q=alongLimb(tx2,ty2,f-0.12,tp); s.push(Math.atan2(s[1]-q[1],s[0]-q[0])); }
+          sites.push(s);
         }
-        // pods, keys, wafers and acorns are drawn for the whole tree at once (drawTreeFruitBatch)
-        const batch=TREE_FRUIT_BATCH[L.fruitShape] ? [] : null;
+        // these shapes are drawn for the whole tree at once (drawTreeFruitBatch)
+        const batch=TREE_FRUIT_BATCH[fShape] ? [] : null;
         for (let i=0;i<seeds;i++){
-          const [bx,by]=sites[Math.floor(i/bunch)], member=i%bunch;
+          const site=sites[Math.floor(i/bunch)], [bx,by]=site, member=i%bunch;
           const a=member/bunch*Math.PI*2+(frnd()-0.5)*0.45;
-          const rr=bunch===1?0:seedR*(0.65+0.22*bunch), fr=seedR*(0.88+frnd()*0.20), rot=(frnd()-0.5)*1.1;
+          const rr=bunch===1?0:seedR*(0.65+0.22*bunch), fr=seedR*(0.88+frnd()*0.20), rot=site.length>2 ? site[2]+(frnd(),0) : (frnd()-0.5)*1.1;
           if (i<fFrom) continue;
           const fx=bx+Math.cos(a)*rr, fy=by+Math.sin(a)*rr*0.72;
-          if (batch) batch.push(fx,fy,fr,rot); else drawTreeFruit(ctx,fx,fy,fr,fCol,L.fruitShape,rot);
+          if (batch) batch.push(fx,fy,fr,rot); else drawTreeFruit(ctx,fx,fy,fr,fCol,fShape,rot);
         }
-        if (batch) drawTreeFruitBatch(ctx,L,L.fruitShape,batch,fCol);
+        if (batch) drawTreeFruitBatch(ctx,L,fShape,batch,fCol,season==='Fall' ? (L.huskOpen||0) : 0);
       } else if (habit){
         // on the twigs that carry them, not scattered through the crown box,
         // where bare-crown acorns and gumballs used to hang in the air

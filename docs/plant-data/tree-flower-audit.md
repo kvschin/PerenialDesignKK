@@ -102,6 +102,31 @@ its fruit, from the drawing, and are they drawn in the right months?
   20 ft white oak had none. A tree or shrub now bears from `WOODY_BEARS`, judged
   on its real size (`treeRealGrowth`), and a habit tree's fruit is counted by its
   crown, so a young one carries it as thickly as a grown one.
+- **0.9.239, the rest** (causes 3, 4, 5, the rest of 6, and 8). Fruit: sweetgum's
+  gum balls on long stalks; chestnut burs, beech and buckeye husks, split in fall
+  round their nuts (a buckeye's dark nut with its pale eye); tuliptree's upright
+  cones; birch cones (river birch's upright in late spring, paper birch's hanging in
+  late summer) and their male catkins through winter; hornbeam's hanging bract
+  clusters; basswood's nutlets under their strap bract; dry capsules on the old
+  panicles of tree lilac, crape myrtle and sourwood; cottonwood's cotton after its
+  catkins; red mulberry's blackberry-like fruit, some still red; the deciduous
+  magnolias' fuzzy winter buds at the twig tips. Racemes and panicles: yellowwood's
+  hanging wisteria-like panicles, fringetree's fringe of strap petals, sourwood's
+  splayed one-sided sprays of urns, basswood's cymes under a pale bract, slender
+  hanging catkins on the nut trees, birches, cottonwood and mulberry, chestnut's
+  spreading catkins, strawberry tree's hanging urns, upright candles on buckeye,
+  loquat (its rust-woolly stalks) and Carolina cherry laurel, tree lilac's fluffy
+  plumes, crape myrtle's crinkled cones. Named flowers: star magnolia's strap tepals,
+  saucer, yulan and 'Jane' as upright goblets (paler inside, saucer's and 'Jane''s
+  darker base), southern magnolia's bowl, sweetbay's cup, tuliptree's tulip cup with
+  its orange band, pomegranate's crumpled petals from a red calyx, desert willow's
+  lipped trumpet, dogwood's four notched bracts, pawpaw's nodding cup. Named flowers
+  keep their size and count (Kevin's choice in 0.9.229). Maples: red, Freeman and
+  silver maple a haze of tiny tufts along the bare twigs, sugar maple's flowers
+  dangling on long stalks. Amount: hawthorn, crabapple and dogwood fruit in clusters;
+  pear and quince fruit no longer the colour of their fall leaves. Sources in
+  `tree-fruit-sources.json`. Not done: redbud's flowers on old wood, apple and pear
+  flowering as their leaves expand, strawberry tree's warty fruit.
 
 The grades below are the audit as it was taken on 0.9.227.
 
@@ -468,9 +493,10 @@ arborvitae cones are tiny, as the real ones are.
    Done in 0.9.233, but for the fruit that waits on its shape (item 4).
 4. Cause 6 (fruit shapes): pods, samaras and acorns first, since those are the
    fails. Done in 0.9.236; the husks, balls, cones, catkins, capsules and cotton
-   are left.
-5. Causes 3, 4 and 5 (racemes, magnolias and trumpets, maples).
-6. Cause 8 (fruit amount).
+   in 0.9.239.
+5. Causes 3, 4 and 5 (racemes, magnolias and trumpets, maples). Done in 0.9.239.
+6. Cause 8 (fruit amount). Done in 0.9.239: the count was already right after
+   0.9.229; the clusters and pear and quince colours were left.
 
 ## Reproducing the sheets
 
